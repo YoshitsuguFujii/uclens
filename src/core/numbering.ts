@@ -1,0 +1,58 @@
+import type { ExtensionLine } from './model';
+
+export const USE_CASE_ID = String.raw`[A-Za-z][A-Za-z_]*-?\d+`;
+
+/** UC の番号から数字を除いた、番号の付け方（UC-012 なら UC）。 */
+export function useCasePrefix(id: string): string {
+  return id.replace(/-?\d+$/, '').toUpperCase();
+}
+
+/** 主成功シナリオの番号か * のあとに、条件（英字）とステップ（数字）が交互に続く。 */
+export const EXTENSION_ID = String.raw`(?:\*|\d+)[A-Za-z](?:\d+[A-Za-z])*\d*`;
+
+/** 番号を並べるか、範囲を示す文字。 */
+export const NUMBER_SEPARATORS = '・〜～~–';
+
+/** 番号の後ろの、行の中身との区切り。半角の後ろに英数字が続くものは、小数・日付・時刻・ファイル名とみなす。 */
+export const endOfNumber = (halfWidth: string, fullWidth: string) => String.raw`(?:[${fullWidth}]|[${halfWidth}](?![\dA-Za-z]))`;
+
+const NUMBER = String.raw`(?:${EXTENSION_ID}|\d+)`;
+const NUMBERS = String.raw`${NUMBER}(?:\s*[${NUMBER_SEPARATORS}、,-]\s*(?:${NUMBER}|[A-Za-z]\d*))*`;
+const NUMBERED_LINE = new RegExp(String.raw`^\s*(?:\*\*|__)?\\?(${NUMBERS})(?:\*\*|__)?${endOfNumber('.):', '．）：')}`);
+/** 「2a へ戻る。」「2b.txt に残す。」のような文の続きと見分けるため、条件の書き方（: で終わる）のときだけ、番号とみなす。 */
+const CONDITION_WITH_UNCLEAR_NUMBER = new RegExp(
+  String.raw`^\s*(?:\*\*|__)?\\?(${EXTENSION_ID})(?:\*\*|__)?[\s.):].*[:：](?:\*\*|__)?\s*$`,
+);
+const MARKDOWN_LIST_ITEM = /^\s*\d+[.)](?:\s|$)/;
+
+/** ステップか拡張の番号らしく始まるのに、1 つの番号とは言い切れない行の、その番号の部分。 */
+export function unreadableNumber(line: string): string | null {
+  if (MARKDOWN_LIST_ITEM.test(line)) return null;
+  const [, number = null] = NUMBERED_LINE.exec(line) ?? CONDITION_WITH_UNCLEAR_NUMBER.exec(line) ?? [];
+  return number;
+}
+
+/** 全部を「1.」と書き、通し番号にするのを表示に任せる流儀。 */
+export function isAutoNumbered(numbers: string[]): boolean {
+  return numbers.every((number) => number === '1');
+}
+
+export function describeExtensionId(id: string): Pick<ExtensionLine, 'kind' | 'anchor' | 'branch' | 'depth'> {
+  const parts = id.match(/\*|\d+|[A-Za-z]/g) ?? [];
+  const [anchor = '', condition = ''] = parts;
+  return {
+    kind: parts.length % 2 === 0 ? 'condition' : 'step',
+    anchor,
+    branch: anchor + condition,
+    depth: parts.length - 2,
+  };
+}
+
+export function describeNumbers(numbers: string[]): string {
+  const steps = numbers.filter((number) => /^\d+$/.test(number));
+  const extensions = numbers.filter((number) => !steps.includes(number));
+  return [
+    ...(steps.length > 0 ? [`ステップ ${steps.join('・')}`] : []),
+    ...(extensions.length > 0 ? [`拡張 ${extensions.join('・')}`] : []),
+  ].join('、');
+}

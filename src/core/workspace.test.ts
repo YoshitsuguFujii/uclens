@@ -1,0 +1,260 @@
+import { describe, expect, it } from 'vitest';
+import { fixtureSnapshot } from '../../fixtures';
+import type { MarkdownFile } from './snapshot';
+import { buildWorkspace, entryDocument, surroundingsOf, unreadablePaths } from './workspace';
+
+const demo = buildWorkspace(fixtureSnapshot);
+const demoPath = (id: string) => {
+  const useCase = demo.useCases.find((candidate) => candidate.id === id);
+  if (!useCase) throw new Error(`${id} が無い`);
+  return useCase.path;
+};
+
+const build = (files: MarkdownFile[]) => buildWorkspace({ rootPath: '/work/use-cases', coverage: 'directory', files, unloaded: [] });
+const useCase = (id: string, level: string, body: string): MarkdownFile => ({
+  path: `${id}.md`,
+  text: `# ${id}: 名前\n\n- レベル: ${level}\n\n## 主成功シナリオ\n\n${body}`,
+});
+const withoutLevel = (id: string, body: string): MarkdownFile => ({ path: `${id}.md`, text: `# ${id}: 名前\n\n## 主成功シナリオ\n\n${body}` });
+const plain = (path: string): MarkdownFile => ({ path, text: '# 文書' });
+const hierarchy = (files: MarkdownFile[]) => build(files).relations.filter((relation) => relation.kind === 'hierarchy');
+
+it('UC は番号の順、ほかの文書は README を先頭にしたパスの順に並べる', () => {
+  const { useCases, plainDocuments } = build([
+    { ...useCase('UC-10', '要約', '1. 頼む。'), path: 'a/UC-10.md' },
+    { ...useCase('UC-9', '要約', '1. 頼む。'), path: 'b/UC-9.md' },
+    plain('notes/b.md'),
+    plain('a.md'),
+    plain('README.md'),
+  ]);
+
+  expect(useCases.map(({ id }) => id)).toEqual(['UC-9', 'UC-10']);
+  expect(plainDocuments.map(({ path }) => path)).toEqual(['README.md', 'a.md', 'notes/b.md']);
+});
+
+it('濁点を分けて表すファイル名（NFD）にも、合成した文字のリンクでたどれる', () => {
+  const files = [{ path: 'ガイド.md'.normalize('NFD'), text: '# ガイド' }, { path: 'a.md', text: '[ガイド](./ガイド.md)' }];
+
+  expect(build(files).relations).toEqual([{ kind: 'reference', from: 'a.md', to: 'ガイド.md' }]);
+});
+
+describe('最初に見せる文書', () => {
+  it.each([
+    ['直下の README', [plain('README.markdown'), plain('hut/README.md'), useCase('UC-010', '要約', '1. 頼む。')], 'README.markdown'],
+    ['直下に README が無ければ、番号が最初の UC', [plain('hut/README.md'), useCase('UC-10', '要約', '1. 頼む。'), useCase('UC-9', '要約', '1. 頼む。')], 'UC-9.md'],
+    ['UC も無ければ、最初の文書', [plain('b.md'), plain('a.md')], 'a.md'],
+    ['文書が無ければ、無し', [], undefined],
+  ])('%s', (_, files, path) => {
+    expect(entryDocument(build(files))?.path).toBe(path);
+  });
+});
+
+it('在るのに読めなかったものだけを、読み込めなかったものとして挙げる', () => {
+  const unloaded = [
+    { path: 'hut/UC-010.md', reason: 'unreadable' as const },
+    { path: 'hut/図.png', reason: 'notMarkdown' as const },
+    { path: 'node_modules', reason: 'skippedDirectory' as const },
+    { path: 'shared', reason: 'outsideRoot' as const },
+  ];
+
+  expect(unreadablePaths(buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [], unloaded }))).toEqual(['hut/UC-010.md']);
+});
+
+describe('スコープ', () => {
+  it('README に書かれた名前を使い、説明の括弧は含めない', () => {
+    expect(demo.useCases.find(({ id }) => id === 'UC-009')?.scope).toEqual({ directory: 'hut-operations', name: '山小屋の運営' });
+  });
+
+  it('README に名前が無ければ、レベルのディレクトリを除いたディレクトリ名を使う', () => {
+    const [found] = build([{ path: 'hut/summary/UC-010.md', text: '# UC-010: 名前\n\n- レベル: 要約' }]).useCases;
+
+    expect(found?.scope).toEqual({ directory: 'hut', name: 'hut' });
+  });
+
+  it('レベル名でないディレクトリは、そのままスコープにする', () => {
+    expect(build([{ ...useCase('UC-010', '要約', '1. 頼む。'), path: 'service/hut/UC-010.md' }]).useCases[0]?.scope).toEqual({
+      directory: 'service/hut',
+      name: 'hut',
+    });
+  });
+
+  it('README のディレクトリ名は、末尾に / があっても読む', () => {
+    const files = [{ path: 'README.md', text: '- `hut/`: 山小屋' }, { ...useCase('UC-010', '要約', '1. 頼む。'), path: 'hut/UC-010.md' }];
+
+    expect(build(files).useCases[0]?.scope.name).toBe('山小屋');
+  });
+
+  it('README が上の階層にもあるときは、UC に近い方の名前を使う', () => {
+    const files = [
+      { path: 'README.md', text: '- `hut`: 遠い名前' },
+      { path: 'service/README.md', text: '- `hut`: 近い名前' },
+      { ...useCase('UC-010', '要約', '1. 頼む。'), path: 'service/hut/UC-010.md' },
+    ];
+
+    expect(build(files).useCases[0]?.scope.name).toBe('近い名前');
+  });
+
+  it('読み込んだ場所の直下に UC があるときは、その場所の名前を使う', () => {
+    expect(build([useCase('UC-010', '要約', '1. 頼む。')]).useCases[0]?.scope.name).toBe('use-cases');
+  });
+});
+
+describe('上位・下位', () => {
+  it('明記された上位と、上位のステップ内のリンクからの推定を区別する', () => {
+    expect(surroundingsOf(demo, demoPath('UC-005')).uppers).toEqual([
+      { kind: 'hierarchy', upper: demoPath('UC-001'), lower: demoPath('UC-005'), evidence: 'stated', callingNumbers: ['4'] },
+      { kind: 'hierarchy', upper: demoPath('UC-002'), lower: demoPath('UC-005'), evidence: 'inferred', callingNumbers: ['2'] },
+    ]);
+  });
+
+  it('「上位の UC」「下位の UC」以外の項目のリンクは、階層にしない', () => {
+    expect(surroundingsOf(demo, demoPath('UC-006'))).toMatchObject({ uppers: [], lowers: [] });
+  });
+
+  it('「下位の UC」の欄のリンクから、下位の関係を作る', () => {
+    const upper = useCase('UC-010', '要約', '1. 頼む。\n\n## 関連情報\n\n- 下位の UC: [UC-011](./UC-011.md)');
+
+    expect(hierarchy([upper, useCase('UC-011', 'ユーザー目的', '1. 示す。')])).toEqual([
+      { kind: 'hierarchy', upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'stated', callingNumbers: [] },
+    ]);
+  });
+
+  it('コメントにした「上位の UC」の欄は関係に使わず、同じ一覧の残りの欄は使う', () => {
+    const related = '- 上位の UC: [UC-010](./UC-010.md) ステップ 1\n<!--\n- 上位の UC: [UC-012](./UC-012.md) ステップ 1\n-->';
+    const lower = useCase('UC-011', 'ユーザー目的', `1. 示す。\n\n## 関連情報\n\n${related}`);
+
+    expect(hierarchy([useCase('UC-010', '要約', '1. 頼む。'), lower, useCase('UC-012', '要約', '1. 頼む。')])).toEqual([
+      { kind: 'hierarchy', upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'stated', callingNumbers: ['1'] },
+    ]);
+  });
+
+  it('「上位の UC」の欄に並べて書かれた番号を、どれも呼び出し元の番号にする', () => {
+    const upper = useCase('UC-010', '要約', '1. 頼む。\n2. 示す。\n3. 決める。\n\n## 拡張\n\n3a. 雨:');
+    const lower = useCase('UC-011', 'ユーザー目的', '1. 示す。\n\n## 関連情報\n\n- 上位の UC: [UC-010](./UC-010.md) ステップ 1、ステップ 3 の拡張 3a');
+
+    expect(hierarchy([upper, lower])).toEqual([
+      { kind: 'hierarchy', upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'stated', callingNumbers: ['1', '3', '3a'] },
+    ]);
+  });
+
+  it.each([
+    ['ラベルの無い項目が混ざる', '- 小屋番の手引きを参照\n- 上位の UC: [UC-010](./UC-010.md) ステップ 1'],
+    ['一覧の前に文がある', '2026 年に見直した。\n\n- 上位の UC: [UC-010](./UC-010.md) ステップ 1'],
+    ['一覧の前にコードがある', '```\n- 上位の UC: なし\n```\n\n- 上位の UC: [UC-010](./UC-010.md) ステップ 1'],
+    ['文を挟んだ 2 つ目の一覧にある', '- 二次アクター: 運送会社\n\n呼び出し元:\n\n- 上位の UC: [UC-010](./UC-010.md) ステップ 1'],
+  ])('「上位の UC」の欄は、%sときも関係に使う', (_, related) => {
+    const lower = useCase('UC-011', 'ユーザー目的', `1. 示す。\n\n## 関連情報\n\n${related}`);
+
+    expect(hierarchy([useCase('UC-010', '要約', '1. 頼む。'), lower])).toEqual([
+      { kind: 'hierarchy', upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'stated', callingNumbers: ['1'] },
+    ]);
+  });
+
+  it('同じ UC を複数のステップから呼ぶときは、1 つの関係にまとめる', () => {
+    const upper = useCase('UC-010', '要約', '1. [示す](./UC-011.md)。\n2. もう一度[示す](./UC-011.md)。');
+
+    expect(hierarchy([upper, useCase('UC-011', '要約', '1. 示す。')])).toMatchObject([{ evidence: 'inferred', callingNumbers: ['1', '2'] }]);
+  });
+
+  it('明記された上位が 2 つあるときは、それぞれの番号を、その UC を呼び出す番号にする', () => {
+    const uppers = ['UC-010', 'UC-011'].map((id) => useCase(id, '要約', '1. 頼む。\n2. 示す。\n\n## 拡張\n\n1a. 雨:\n2a. 雪:'));
+    const lower = useCase(
+      'UC-012',
+      'ユーザー目的',
+      '1. 示す。\n\n## 関連情報\n\n- 上位の UC: [UC-010](./UC-010.md) ステップ 1 の拡張 1a。[UC-011](./UC-011.md) ステップ 2 の拡張 2a',
+    );
+
+    expect(hierarchy([...uppers, lower])).toMatchObject([
+      { upper: 'UC-010.md', callingNumbers: ['1', '1a'] },
+      { upper: 'UC-011.md', callingNumbers: ['2', '2a'] },
+    ]);
+  });
+
+  it('上位と下位の両方に明記された関係を、1 つにまとめる', () => {
+    const upper = useCase('UC-010', '要約', '1. 頼む。\n\n## 関連情報\n\n- 下位の UC: [UC-011](./UC-011.md)');
+    const lower = useCase('UC-011', 'ユーザー目的', '1. 示す。\n\n## 関連情報\n\n- 上位の UC: [UC-010](./UC-010.md) ステップ 1');
+
+    expect(hierarchy([upper, lower])).toEqual([
+      { kind: 'hierarchy', upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'stated', callingNumbers: ['1'] },
+    ]);
+  });
+
+  it('「下位の UC」の欄に UC でない文書へのリンクがあっても、階層にしない', () => {
+    const upper = useCase('UC-010', '要約', '1. 頼む。\n\n## 関連情報\n\n- 下位の UC: [一覧](./README.md)');
+
+    expect(hierarchy([upper, plain('README.md')])).toEqual([]);
+  });
+
+  it('同じレベルの UC がステップで互いにリンクしているときは、どちらも上位と推定せず、参照元にする', () => {
+    const files = [useCase('UC-010', '要約', '1. [示す](./UC-011.md)。'), useCase('UC-011', '要約', '1. [頼む](./UC-010.md)。')];
+
+    expect(hierarchy(files)).toEqual([]);
+    expect(surroundingsOf(build(files), 'UC-010.md').referrers.map(({ path }) => path)).toEqual(['UC-011.md']);
+  });
+
+  it('明記された関係と逆向きの推定を、重ねて出さない', () => {
+    const upper = useCase('UC-010', '要約', '1. 頼む。');
+    const lower = useCase('UC-011', '要約', '1. [全体](./UC-010.md)に従う。\n\n## 関連情報\n\n- 上位の UC: [UC-010](./UC-010.md)');
+
+    expect(hierarchy([upper, lower])).toMatchObject([{ upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'stated' }]);
+  });
+
+  it.each([
+    ['ステップの補足', '1. 頼む。\n   - [示す](./UC-011.md)', '1'],
+    ['リンクの定義に見えるステップ', '1. [先に]: [示す](./UC-011.md)。', '1'],
+    ['拡張', '1. 頼む。\n\n## 拡張\n\n1a. 急ぎ:\n  1a1. [示す](./UC-011.md)。', '1a1'],
+  ])('%sの中のリンクからも、下位を推定する', (_, body, number) => {
+    expect(hierarchy([useCase('UC-010', '要約', body), useCase('UC-011', '要約', '1. 示す。')])).toMatchObject([
+      { upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'inferred', callingNumbers: [number] },
+    ]);
+  });
+
+  it.each([
+    ['リンク先', useCase('UC-010', 'サブ機能', '1. [示す](./UC-011.md)。'), withoutLevel('UC-011', '1. 示す。')],
+    ['リンク元', withoutLevel('UC-010', '1. [示す](./UC-011.md)。'), useCase('UC-011', '要約', '1. 示す。')],
+  ])('%sのレベルが分からないときは、ステップの中のリンクから下位と推定する', (_, upper, lower) => {
+    expect(hierarchy([upper, lower])).toMatchObject([{ upper: 'UC-010.md', lower: 'UC-011.md', evidence: 'inferred' }]);
+  });
+
+  it('自分自身へのリンクは、階層にも参照にもしない', () => {
+    expect(build([useCase('UC-010', '要約', '1. [この UC](./UC-010.md)を見直す。')]).relations).toEqual([]);
+  });
+
+  it('ステップの中のリンク先のレベルが 1 段だけ高いときも、下位と推定しない', () => {
+    expect(hierarchy([useCase('UC-010', 'ユーザー目的', '1. [全体](./UC-011.md)のために調べる。'), useCase('UC-011', '要約', '1. 開ける。')])).toEqual([]);
+  });
+
+  it('ステップの中に、レベルの高い UC へのリンクや、リンクの無い番号があっても、下位と推定しない', () => {
+    const lower = useCase('UC-010', 'サブ機能', '1. [全体](./UC-011.md)のために調べる。');
+    const upper = useCase('UC-011', '要約', '1. UC-012 で決めた日に開ける。');
+
+    expect(hierarchy([lower, upper, useCase('UC-012', '要約', '1. 決める。')])).toEqual([]);
+  });
+});
+
+describe('参照元', () => {
+  it('階層に出る UC を除いて、リンクしている文書を挙げる', () => {
+    const { referrers } = surroundingsOf(demo, demoPath('UC-003'));
+
+    expect(referrers.map(({ title }) => title)).toEqual(['予約を変更・取り消す', 'アクターと目的の一覧', '小屋への聞き取りの記録', 'UC-003 の実装で足りないこと']);
+  });
+});
+
+it('範囲外のリンク・リンク切れ・解析できない節を、行番号とともに挙げる', () => {
+  const text = `# UC-010: 名前
+
+## 主成功シナリオ
+
+1. [決めた理由](../reasons.md)を読む。
+2. [料金](./fee.md)を見る。
+
+## 拡張
+
+2a1. 料金が無い。`;
+
+  expect(build([{ path: 'UC-010.md', text }]).problems).toEqual([
+    { kind: 'outsideLink', path: 'UC-010.md', line: 5, href: '../reasons.md' },
+    { kind: 'missingLink', path: 'UC-010.md', line: 6, href: './fee.md' },
+    { kind: 'unparsedSection', path: 'UC-010.md', line: 9, reason: '2a1 の元になる 2a が無い' },
+  ]);
+});

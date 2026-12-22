@@ -1,0 +1,104 @@
+import type { UnloadedReason } from './snapshot';
+
+/** 高い目的から順に並べる。 */
+export const LEVEL_ORDER = ['summary', 'userGoal', 'subfunction'] as const;
+
+export type Level = (typeof LEVEL_ORDER)[number];
+
+export type FieldRole = 'level' | 'primaryActor' | 'scope' | 'upperUseCase' | 'lowerUseCase';
+
+/**
+ * 「ラベル: 値」の箇条書きの 1 項目。text はラベルと同じ行から続く文、detail はその下の箇条書きや段落（Markdown）。
+ * ラベルの無い項目は、全体が detail に入る。
+ */
+export type Field = { label: string | null; role: FieldRole | null; text: string; detail: string };
+
+/** detail は、本文の後ろに字下げで続く箇条書きや段落（Markdown）。無ければ空文字列。 */
+export type Step = { number: string; text: string; detail: string };
+
+export type ExtensionLine = {
+  id: string;
+  kind: 'condition' | 'step';
+  /** 主成功シナリオの番号。どのステップでも起きる拡張は '*'。 */
+  anchor: string;
+  /** 根元の条件の番号（2b2a1 なら 2b）。 */
+  branch: string;
+  /** 根元の条件が 0、その直下のステップが 1。 */
+  depth: number;
+  text: string;
+  detail: string;
+};
+
+/** heading・lead・tail は Markdown。lead と tail は、番号の付いた行の前後にある文章。 */
+export type Section =
+  | { kind: 'fields'; heading: string | null; fields: Field[] }
+  | { kind: 'steps'; heading: string; lead: string; steps: Step[]; tail: string }
+  | { kind: 'extensions'; heading: string; lead: string; lines: ExtensionLine[]; tail: string }
+  | { kind: 'markdown'; heading: string | null; markdown: string; unparsed: UnparsedSection | null };
+
+export function fieldsOf(sections: Section[]): Field[] {
+  return sections.flatMap((section) => (section.kind === 'fields' ? section.fields : []));
+}
+
+export type UnparsedSection = { reason: string; line: number };
+
+type DocumentBase = {
+  path: string;
+  title: string;
+  source: string;
+  /** 節ごとに描くときに、節の外にあるリンクの定義を補う。 */
+  linkDefinitions: string;
+};
+
+export type PlainDocument = DocumentBase & { kind: 'document' };
+
+export type ParsedUseCase = DocumentBase & {
+  kind: 'useCase';
+  id: string;
+  level: Level | null;
+  sections: Section[];
+  /** 「上位の UC」「下位の UC」の欄。節を Markdown のまま見せるときも、その中の欄を含む。 */
+  relationFields: Field[];
+  stepNumbers: ReadonlySet<string>;
+  extensionIds: ReadonlySet<string>;
+};
+
+export type ParsedDocument = PlainDocument | ParsedUseCase;
+
+export type Scope = { directory: string; name: string };
+
+export type UseCase = ParsedUseCase & { scope: Scope };
+
+export type Destination =
+  | { kind: 'document'; path: string; fragment: string | null }
+  | { kind: 'step'; path: string; number: string }
+  | { kind: 'extension'; path: string; id: string };
+
+export function topOf(path: string): Destination {
+  return { kind: 'document', path, fragment: null };
+}
+
+export type BlockedLink =
+  | { kind: 'outside'; href: string }
+  | { kind: 'missing'; href: string }
+  | { kind: 'external'; href: string }
+  | { kind: 'unavailable'; href: string; reason: Exclude<UnloadedReason, 'outsideRoot'> | 'directory' };
+
+export type LinkTarget = Destination | BlockedLink;
+
+/** callingNumbers は、上位の UC で下位を呼ぶステップか拡張の番号。書かれていなければ空。 */
+export type HierarchyRelation = {
+  kind: 'hierarchy';
+  upper: string;
+  lower: string;
+  evidence: 'stated' | 'inferred';
+  callingNumbers: string[];
+};
+
+export type ReferenceRelation = { kind: 'reference'; from: string; to: string };
+
+export type Relation = HierarchyRelation | ReferenceRelation;
+
+export type Problem =
+  | { kind: 'missingLink' | 'outsideLink'; path: string; line: number; href: string }
+  | { kind: 'unparsedSection'; path: string; line: number; reason: string };
