@@ -1,0 +1,16 @@
+import type { WorkspaceSnapshot } from '../core/snapshot';
+
+/** openedPath は、開いた場所の絶対パス。何も開けていないときの失敗では null。message は利用者に見せる文。 */
+export type LoadResult =
+  | { kind: 'nothingOpened' }
+  | { kind: 'loaded'; openedPath: string; snapshot: WorkspaceSnapshot }
+  | { kind: 'failed'; openedPath: string | null; message: string };
+
+/** openFailed は、開いている場所を保ったまま、別の場所を開けなかったこと。 */
+export type SourceEvent = { kind: 'changed' } | { kind: 'openFailed'; message: string };
+
+export type FileSource = {
+  load: () => Promise<LoadResult>;
+  /** 監視が始まってから解決し、止める関数を返す。 */
+  watch: (listener: (event: SourceEvent) => void) => Promise<() => void>;
+};

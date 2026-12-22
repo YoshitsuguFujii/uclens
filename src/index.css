@@ -1,0 +1,301 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#ffffff, #1b2024);
+  --side: light-dark(#eceff0, #111517);
+  --ink: light-dark(#1b2227, #dde2e5);
+  --muted: light-dark(#5d6972, #8e99a1);
+  --faint: light-dark(#98a2a9, #646f77);
+  --line: light-dark(#dce1e4, #2b3338);
+  --hover: light-dark(#e2e7e9, #232a2f);
+  --selected: light-dark(#d3e4ea, #1f3a45);
+  --accent: light-dark(#1c6c87, #64b3cd);
+  --branch: light-dark(#96640f, #d3a24b);
+  --branch-surface: light-dark(#fbf4e4, #2a2416);
+  --bad: light-dark(#a8402f, #e08572);
+  --summary: light-dark(#6c84a6, #9db2cf);
+  --user-goal: light-dark(#1c6c87, #64b3cd);
+  --subfunction: light-dark(#47508f, #9aa2e0);
+  --label-column: 7.5em;
+  --reading-size: 18px;
+  --reading-measure: 48;
+}
+
+@theme inline {
+  --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-side: var(--side);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-accent: var(--accent);
+  --color-branch: var(--branch);
+  --color-branch-surface: var(--branch-surface);
+  --color-bad: var(--bad);
+  --color-summary: var(--summary);
+  --color-user-goal: var(--user-goal);
+  --color-subfunction: var(--subfunction);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    cursor: default;
+    text-align: left;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-radius: 3px;
+  }
+}
+
+@layer components {
+  /* 左にラベルか番号、右に本文を置く列。本文のどの行でも、右の列の左端がそろう */
+  .labeled-row {
+    display: grid;
+    grid-template-columns: var(--label-column) minmax(0, 1fr);
+  }
+
+  article {
+    overflow-wrap: anywhere;
+  }
+
+  .reading {
+    width: 100%;
+    min-width: 0;
+    font-size: var(--reading-size);
+    line-height: 1.85;
+    line-break: strict;
+  }
+
+  .reading-document {
+    max-width: calc(var(--reading-measure) * 1em);
+    margin-inline: auto;
+  }
+
+  .reading-use-case {
+    max-width: calc(var(--label-column) + var(--reading-measure) * 1em);
+  }
+
+  /* anywhere のままだと、どの列も 1 文字の幅まで縮み、横に動かす表にならない */
+  article table {
+    overflow-wrap: normal;
+  }
+
+  .markdown > * + * {
+    margin-top: 1em;
+  }
+
+  .markdown :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .markdown :is(h1, h2, h3, h4, h5, h6) + * {
+    margin-top: 0.6em;
+  }
+
+  .markdown h1 {
+    font-size: 1.6em;
+  }
+
+  .markdown h2 {
+    margin-top: 2.2em;
+    padding-bottom: 0.35em;
+    font-size: 1.3em;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .markdown h3 {
+    margin-top: 2em;
+    font-size: 1.12em;
+  }
+
+  .markdown :is(h4, h5, h6) {
+    margin-top: 1.7em;
+  }
+
+  .markdown :is(ul, ol) {
+    padding-left: 1.4em;
+  }
+
+  .markdown ul {
+    list-style: disc;
+  }
+
+  .markdown ol {
+    list-style: decimal;
+  }
+
+  .markdown li::marker {
+    color: var(--muted);
+  }
+
+  .markdown li + li,
+  .markdown li > :is(ul, ol) {
+    margin-top: 0.45em;
+  }
+
+  /* 下に項目を持つ項目は 1 つのまとまりなので、次の項目との間を広く取る */
+  .markdown li:has(> :is(ul, ol)) + li {
+    margin-top: 1em;
+  }
+
+  .markdown li > :is(p, ul, ol, pre, .table-scroll) + * {
+    margin-top: 0.6em;
+  }
+
+  .markdown code {
+    font: 0.86em/1.6 ui-monospace, Menlo, monospace;
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+    background: var(--side);
+  }
+
+  .markdown pre {
+    overflow-x: auto;
+    padding: 0.8em 1em;
+    line-height: 1.55;
+    border-radius: 6px;
+    background: var(--side);
+  }
+
+  .markdown pre code {
+    padding: 0;
+    background: none;
+  }
+
+  .markdown blockquote {
+    padding-left: 1em;
+    border-left: 3px solid var(--line);
+    color: var(--muted);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .markdown table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+    line-height: 1.7;
+  }
+
+  .markdown :is(th, td) {
+    padding: 0.6em 1.2em 0.6em 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .markdown th {
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* 枝の形にできなかった節では、1 行が 1 つの条件やステップなので、改行を残す */
+  .keep-line-breaks p {
+    white-space: pre-line;
+  }
+
+  /* 主成功シナリオの番号をつなぐ縦線 */
+  .flow-step {
+    position: relative;
+  }
+
+  .flow-step::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--label-column) - 25px);
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--line);
+  }
+
+  .flow-step:first-child::before {
+    top: 0.5lh;
+  }
+
+  .flow-step:last-child::before {
+    bottom: auto;
+    height: 0.5lh;
+  }
+
+  /* ステップから出る拡張の枝。縦線は最後の枝の位置で止める */
+  .branch {
+    --branch-joint: calc(0.47lh + 1px);
+    position: relative;
+    padding-left: 14px;
+  }
+
+  .branch::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px solid var(--branch);
+  }
+
+  .branch:last-child::before {
+    bottom: auto;
+    height: var(--branch-joint);
+  }
+
+  .branch::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: var(--branch-joint);
+    width: 11px;
+    border-top: 1.5px solid var(--branch);
+  }
+
+  .arrival-flash {
+    border-radius: 6px;
+    animation: arrival-flash 1.6s ease-out;
+  }
+}
+
+@keyframes arrival-flash {
+  from {
+    background: var(--selected);
+  }
+}
+
+/* animation を none にすると animationend が起きず、印を外せない。動きの無い枠を、同じ長さだけ出す */
+@media (prefers-reduced-motion: reduce) {
+  .arrival-flash {
+    animation-name: arrival-outline;
+  }
+}
+
+@keyframes arrival-outline {
+  from,
+  to {
+    outline: 2px solid var(--accent);
+  }
+}

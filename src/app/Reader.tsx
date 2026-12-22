@@ -1,0 +1,126 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { topOf, type Destination } from '../core/model';
+import type { ScenarioView } from '../core/scenario';
+import { findDocument, type Workspace } from '../core/workspace';
+import { branchKey, branchToOpen } from './branches';
+import { DocumentView } from './DocumentView';
+import { arrivalOf, goBack, goForward, startHistory, visit } from './history';
+import { QuickOpen } from './QuickOpen';
+import { ReaderContext } from './ReaderContext';
+import { ReadingMenu } from './ReadingMenu';
+import { resized } from './readingSettings';
+import { reveal, visibleDestination } from './reveal';
+import { shortcutOf, type Shortcut } from './shortcuts';
+import { Sidebar } from './Sidebar';
+import { TopBar } from './TopBar';
+import { UseCasePage } from './UseCasePage';
+import { useReadingSettings } from './useReadingSettings';
+
+const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 'reset' } as const;
+
+/** children は、本文の上に出す知らせ。 */
+type ReaderProps = { workspace: Workspace; firstPath: string; children: ReactNode };
+
+export function Reader({ workspace, firstPath, children }: ReaderProps) {
+  const [history, setHistory] = useState(() => startHistory(topOf(firstPath)));
+  const [view, setView] = useState<ScenarioView>('flow');
+  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
+  const [isQuickOpen, setIsQuickOpen] = useState(false);
+  const [readingSettings, setReadingSettings] = useReadingSettings();
+  const main = useRef<HTMLElement>(null);
+
+  const { path } = history.current.destination;
+  const document = findDocument(workspace, path);
+
+  // 開いた枝の分だけ高さが変わるので、開いた状態が DOM に反映されてから、画面に出る前に位置を合わせる
+  useLayoutEffect(() => {
+    if (!main.current) return;
+    const arrival = arrivalOf(history);
+    if (arrival.kind === 'restore') main.current.scrollTop = arrival.scrollTop;
+    else if (!reveal(main.current, arrival.destination) && arrival.whenNotFound === 'top') main.current.scrollTop = 0;
+    main.current.focus({ preventScroll: true });
+  }, [history]);
+
+  const context = useMemo(() => {
+    const navigate = (destination: Destination) => {
+      const branch = branchToOpen(destination);
+      if (branch !== null) setOpenBranches((current) => new Set(current).add(branch));
+      const leavingScrollTop = main.current?.scrollTop ?? 0;
+      const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
+      setHistory((current) => visit(current, visible, leavingScrollTop));
+    };
+    return { workspace, navigate };
+  }, [workspace, view]);
+
+  const closeQuickOpen = () => {
+    setIsQuickOpen(false);
+    main.current?.focus({ preventScroll: true });
+  };
+
+  const travel = (move: typeof goBack) => {
+    const leavingScrollTop = main.current?.scrollTop ?? 0;
+    setHistory((current) => move(current, leavingScrollTop));
+  };
+  useShortcuts((shortcut) => {
+    // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
+    if (isQuickOpen) return;
+    if (shortcut === 'back') travel(goBack);
+    else if (shortcut === 'forward') travel(goForward);
+    else if (shortcut === 'quickOpen') setIsQuickOpen(true);
+    else setReadingSettings(resized(readingSettings, RESIZES[shortcut]));
+  });
+
+  const branchDisclosure = {
+    isOpen: (id: string) => openBranches.has(branchKey(path, id)),
+    toggle: (id: string) => setOpenBranches((current) => toggled(current, branchKey(path, id))),
+  };
+
+  return (
+    <ReaderContext value={context}>
+      <div className="flex h-full">
+        <Sidebar currentPath={path} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar
+            document={document}
+            onBack={history.back.length > 0 ? () => travel(goBack) : null}
+            onForward={history.forward.length > 0 ? () => travel(goForward) : null}
+            onQuickOpen={() => setIsQuickOpen(true)}
+            readingMenu={<ReadingMenu settings={readingSettings} onChange={setReadingSettings} />}
+          />
+          {children}
+          <main ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-auto px-7 pt-6 pb-24 outline-none">
+            {document?.kind === 'useCase' && (
+              <UseCasePage key={path} useCase={document} view={view} onViewChange={setView} disclosure={branchDisclosure} />
+            )}
+            {document?.kind === 'document' && <DocumentView key={path} document={document} />}
+            {!document && (
+              <p className="pt-10 text-center text-muted">
+                このファイルは、移動されたか削除されました（{path}）。左の一覧から、ほかの文書を選んでください。
+              </p>
+            )}
+          </main>
+        </div>
+      </div>
+      {isQuickOpen && <QuickOpen onClose={closeQuickOpen} />}
+    </ReaderContext>
+  );
+}
+
+function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
+  const next = new Set(keys);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
+function useShortcuts(run: (shortcut: Shortcut) => void) {
+  useEffect(() => {
+    const handle = (event: KeyboardEvent) => {
+      const shortcut = shortcutOf(event);
+      if (!shortcut) return;
+      event.preventDefault();
+      run(shortcut);
+    };
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  });
+}
