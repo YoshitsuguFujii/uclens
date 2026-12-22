@@ -1,0 +1,39 @@
+#!/bin/sh
+# UC Lens で、ディレクトリかファイルを開く。起動済みなら、同じアプリに渡す。
+set -eu
+
+usage() {
+  cat <<'USAGE'
+使い方: uclens <ディレクトリ | Markdown のファイル>
+
+  uclens docs/use-cases     その下の Markdown を、すべて読み込む
+  uclens docs/UC-001.md     ファイルを 1 つだけ読み込む
+
+環境変数 UCLENS_APP に .app のパスを入れると、そのアプリで開く。
+USAGE
+}
+
+case "${1:-}" in
+  -h | --help) usage; exit 0 ;;
+esac
+if [ $# -ne 1 ] || [ -z "$1" ]; then
+  usage >&2
+  exit 64
+fi
+
+if [ -d "$1" ]; then
+  path=$(CDPATH='' cd -- "$1" && pwd -P)
+elif [ -f "$1" ]; then
+  path=$(CDPATH='' cd -- "$(dirname -- "$1")" && pwd -P)/$(basename -- "$1")
+else
+  echo "uclens: 見つかりません: $1" >&2
+  exit 66
+fi
+
+if [ -n "${UCLENS_APP:-}" ]; then
+  exec open -a "$UCLENS_APP" "$path"
+fi
+if ! open -b com.yoshitsugufujii.uclens "$path"; then
+  echo "uclens: UC Lens.app を開けません。/Applications に入っているかを確かめてください" >&2
+  exit 69
+fi
