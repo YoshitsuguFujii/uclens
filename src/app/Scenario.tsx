@@ -20,7 +20,7 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
         {steps.map((step) => {
           const stepBranches = branches?.atStep.get(step.number);
           return (
-            <li key={step.number} data-step={step.number} className={`labeled-row pb-[0.7em] ${branches ? 'flow-step' : ''}`}>
+            <li key={step.number} data-step={step.number} className={`gutter-row pb-[0.7em] ${branches ? 'flow-step' : ''}`}>
               <span className={`z-1 justify-self-end pr-3 tabular-nums ${branches ? 'pt-[calc((1lh-24px)/2)]' : ''}`}>
                 {branches ? (
                   <span className="grid size-6 place-items-center rounded-full border-[1.5px] border-accent bg-surface text-xs font-semibold text-accent">
@@ -39,9 +39,11 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
         })}
       </ol>
       {branches && branches.atAnyStep.length > 0 && (
-        <div className="labeled-row mt-2 border-t border-dashed border-line pt-3">
-          <span className="text-[0.8em] text-muted">どのステップでも</span>
-          <BranchList list={branches.atAnyStep} useCase={useCase} disclosure={disclosure} />
+        <div className="gutter-row mt-2 border-t border-dashed border-line pt-3">
+          <div className="col-start-2 min-w-0">
+            <div className="font-semibold">どのステップでも</div>
+            <BranchList list={branches.atAnyStep} useCase={useCase} disclosure={disclosure} />
+          </div>
         </div>
       )}
     </>

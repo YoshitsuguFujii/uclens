@@ -19,7 +19,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure }: UseCase
   const headline = headlineFields(useCase);
   return (
     <article className="min-w-0">
-      <header className="labeled-row mb-3">
+      <header className="gutter-row mb-3">
         <div className="col-start-2">
           <div className="text-[0.8em] text-muted tabular-nums">{useCase.id}</div>
           <h1 className="mb-2 text-[1.6em] leading-normal font-semibold">{useCase.title}</h1>
@@ -111,7 +111,7 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
         <section>
           <SectionHeading heading={section.heading} useCase={useCase} />
           <Prose source={section.lead} useCase={useCase} />
-          <div className="labeled-row">
+          <div className="gutter-row">
             <div className="col-start-2">
               <ExtensionLines lines={layout.extensionLines} useCase={useCase} />
             </div>
@@ -124,7 +124,7 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
         <section>
           {section.heading !== null && <SectionHeading heading={section.heading} useCase={useCase} />}
           {section.unparsed && (
-            <p className="labeled-row text-muted">
+            <p className="gutter-row text-muted">
               <span className="col-start-2 text-[0.8em]">枝の形にできないため、原文のまま表示しています（{section.unparsed.reason}）</span>
             </p>
           )}
@@ -136,7 +136,7 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
 
 function SectionHeading({ heading, useCase, children }: { heading: string; useCase: UseCase; children?: ReactNode }) {
   return (
-    <div className="labeled-row mt-[2.6em] mb-[0.8em] items-center border-b border-line pb-1.5">
+    <div className="gutter-row mt-[2.6em] mb-[0.8em] items-center border-b border-line pb-1.5">
       <div className="col-start-2 flex items-center gap-3">
         <h2 className="text-[1.25em] leading-normal font-semibold">
           <InlineMarkdown source={heading} document={useCase} />
@@ -149,11 +149,11 @@ function SectionHeading({ heading, useCase, children }: { heading: string; useCa
 
 function Fields({ fields, useCase }: { fields: Field[]; useCase: UseCase }) {
   return (
-    <dl>
+    <dl className="gutter-row">
       {fields.map((field, index) => (
-        <div key={index} className="labeled-row items-baseline py-[0.45em]">
-          <dt className="pr-3 text-[0.8em] leading-normal text-muted">{field.label}</dt>
-          <dd className="markdown min-w-0">
+        <div key={index} className="col-start-2 min-w-0 py-[0.7em]">
+          <dt className="font-semibold">{field.label}</dt>
+          <dd className="markdown">
             {field.text !== '' && (
               <p>
                 <InlineMarkdown source={field.text} document={useCase} />
@@ -170,7 +170,7 @@ function Fields({ fields, useCase }: { fields: Field[]; useCase: UseCase }) {
 function Prose({ source, useCase, keepsLineBreaks = false }: { source: string; useCase: UseCase; keepsLineBreaks?: boolean }) {
   if (source === '') return null;
   return (
-    <div className={`labeled-row py-2 ${keepsLineBreaks ? 'keep-line-breaks' : ''}`}>
+    <div className={`gutter-row py-2 ${keepsLineBreaks ? 'keep-line-breaks' : ''}`}>
       <div className="col-start-2 min-w-0">
         <Markdown source={source} document={useCase} />
       </div>

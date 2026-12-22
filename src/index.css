@@ -17,7 +17,7 @@
   --summary: light-dark(#6c84a6, #9db2cf);
   --user-goal: light-dark(#1c6c87, #64b3cd);
   --subfunction: light-dark(#47508f, #9aa2e0);
-  --label-column: 7.5em;
+  --gutter: 2.8em;
   --reading-size: 18px;
   --reading-measure: 48;
 }
@@ -70,10 +70,10 @@
 }
 
 @layer components {
-  /* 左にラベルか番号、右に本文を置く列。本文のどの行でも、右の列の左端がそろう */
-  .labeled-row {
+  /* 左にステップの番号、右に題名・ラベル・本文を置く列。どの行でも、右の列の左端がそろう */
+  .gutter-row {
     display: grid;
-    grid-template-columns: var(--label-column) minmax(0, 1fr);
+    grid-template-columns: var(--gutter) minmax(0, 1fr);
   }
 
   article {
@@ -94,7 +94,7 @@
   }
 
   .reading-use-case {
-    max-width: calc(var(--label-column) + var(--reading-measure) * 1em);
+    max-width: calc(var(--gutter) + var(--reading-measure) * 1em);
   }
 
   /* anywhere のままだと、どの列も 1 文字の幅まで縮み、横に動かす表にならない */
@@ -228,7 +228,7 @@
   .flow-step::before {
     content: '';
     position: absolute;
-    left: calc(var(--label-column) - 25px);
+    left: calc(var(--gutter) - 25px);
     top: 0;
     bottom: 0;
     width: 2px;
