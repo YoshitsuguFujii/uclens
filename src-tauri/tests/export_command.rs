@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::fs::symlink;
 use std::path::Path;
 use std::process::Command;
 
@@ -56,6 +57,18 @@ fn 読めない文書があっても_書き出し_その相対パスを標準エ
 
     assert_eq!((code, stdout.as_str()), (Some(0), "out.html\n"));
     assert_eq!(stderr, "uclens: 読めなかったため、HTML に入っていません: 壊れた文字.md\n");
+}
+
+#[test]
+fn 場所の外を指すリンクがあっても_書き出し_その相対パスを標準エラーに出す() {
+    let work = hut();
+    fs::write(work.path().join("外.md"), "外の文書").unwrap();
+    symlink(work.path().join("外.md"), work.path().join("hut/共有.md")).unwrap();
+
+    let Finished { code, stdout, stderr } = export(work.path(), &["hut", "out.html"]);
+
+    assert_eq!((code, stdout.as_str()), (Some(0), "out.html\n"));
+    assert_eq!(stderr, "uclens: 開いた場所の外を指すリンクのため、HTML に入っていません: 共有.md\n");
 }
 
 #[test]

@@ -52,7 +52,8 @@ struct Contents {
 #[derive(Clone, Debug)]
 pub enum Root {
     Directory(PathBuf),
-    /// name は、利用者が渡したパスの末尾の名前。シンボリックリンクなら、file の名前と違う。
+    /// name は、渡されたパスの末尾の名前。シンボリックリンクなら、file の名前と違う。
+    /// アプリで開いたときは、macOS がリンクを解いてから渡すので、リンク先の名前になる。
     File {
         directory: PathBuf,
         file: PathBuf,
@@ -72,7 +73,7 @@ impl Root {
         }
         read_document(&canonical).map_err(|error| describe(path, &error))?;
         let directory = canonical.parent().unwrap_or(Path::new("/")).to_path_buf();
-        let name = path.file_name().unwrap_or(canonical.as_os_str()).to_string_lossy().into_owned();
+        let name = path.file_name().or(canonical.file_name()).unwrap_or_default().to_string_lossy().into_owned();
         Ok(Self::File { directory, file: canonical, name })
     }
 
@@ -171,7 +172,7 @@ fn read_document(file: &Path) -> io::Result<String> {
 }
 
 /// ルートからの相対パスだけで決める。消えたファイルの通知でも、同じ判定を使えるようにするため。
-fn is_document(relative: &Path) -> bool {
+pub fn is_document(relative: &Path) -> bool {
     is_markdown(relative) && !is_in_skipped_directory(relative)
 }
 
@@ -184,7 +185,7 @@ pub fn is_markdown(path: &Path) -> bool {
     path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown"))
 }
 
-fn is_skipped_directory(relative: &Path) -> bool {
+pub fn is_skipped_directory(relative: &Path) -> bool {
     relative.iter().any(|name| name == "node_modules" || name.to_string_lossy().starts_with('.'))
 }
 
