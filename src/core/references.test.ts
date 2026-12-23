@@ -223,7 +223,7 @@ describe('リンク', () => {
   describe('ルートの場所を渡されていないとき', () => {
     const linksFromHut = (hrefs: string[]) => targets(hrefs.map((href) => `[a](${href})`).join(' '), orderSupplies.path, { rootPath: null });
 
-    it('ルートの中を指す相対パスのリンクはたどれる', () => {
+    it('ルートの中の、読み込んだ文書を指す相対パスのリンクはたどれる', () => {
       expect(linksFromHut(['../notes/調査.md', './UC-011.md'])).toEqual([page(note.path), page(openHut.path)]);
     });
 
