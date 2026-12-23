@@ -1,5 +1,6 @@
 import { findInBlock } from '../core/findText';
 import { closedBranchContaining } from './branches';
+import type { MatchStart } from './findPosition';
 
 /** 閉じた枝の中も含め、書かれた順に返す。 */
 export function findRanges(container: HTMLElement, query: string): Range[] {
@@ -34,16 +35,23 @@ function inlineRunsOf(root: Element): Text[][] {
   return blocks;
 }
 
-export function startsAtSamePlace(one: Range, other: Range): boolean {
-  return one.startContainer === other.startContainer && one.startOffset === other.startOffset;
+export function startOf({ startContainer, startOffset }: Range): MatchStart {
+  return { node: startContainer, offset: startOffset };
 }
 
 export function closedBranchIdAt(range: Range): string | null {
   return closedBranchContaining(range.startContainer.parentElement)?.dataset.branch ?? null;
 }
 
-export function countRangesBeforeMatch(match: Range, ranges: Range[]): number {
-  return ranges.filter((range) => range.compareBoundaryPoints(Range.START_TO_START, match) < 0).length;
+export function nearestInSameNode({ node, offset }: MatchStart, ranges: Range[]): Range | undefined {
+  const distanceOf = ({ startOffset }: Range) => Math.abs(startOffset - offset);
+  return ranges.filter(({ startContainer }) => startContainer === node).sort((a, b) => distanceOf(a) - distanceOf(b))[0];
+}
+
+export function countRangesBefore({ node, offset }: MatchStart, ranges: Range[]): number {
+  return ranges.filter(({ startContainer, startOffset }) =>
+    startContainer === node ? startOffset < offset : (node.compareDocumentPosition(startContainer) & Node.DOCUMENT_POSITION_PRECEDING) !== 0,
+  ).length;
 }
 
 export function countRangesBeforeReadingPosition(container: HTMLElement, ranges: Range[]): number {

@@ -6,7 +6,7 @@ import type { FindInPage } from './useFindInPage';
 
 /** isBehindPanel は、Esc で先に閉じるものが手前に開いているか。 */
 export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPanel: boolean }) {
-  const { query, currentIndex, count, field, search, move, close } = find;
+  const { query, position, count, field, search, move, close } = find;
   const [text, setText] = useState(query);
 
   // 本文を読んでいるときも閉じられるように、入力欄ではなく window で受ける
@@ -46,7 +46,7 @@ export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPan
         }}
       />
       <span role="status" className="min-w-[7em] px-1.5 text-right text-xs text-muted tabular-nums">
-        {describeFound(query, currentIndex, count)}
+        {describeFound(query, position, count)}
       </span>
       <FindButton label="前の一致（Shift+Enter）" isDisabled={count === 0} onClick={() => move('previous')}>
         <PreviousMatchIcon />

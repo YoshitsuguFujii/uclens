@@ -17,6 +17,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 async function openApp(files: MarkdownFile[]) {
@@ -77,6 +78,127 @@ describe('最初の一致が、閉じた枝の中にあるとき', () => {
   });
 });
 
+describe('語を打ち足したり、打ち直したりしたとき', () => {
+  const moveToLastOf = async (texts: string[], separator = '\n\n') => {
+    await openApp([note(texts.join(separator))]);
+    await openFind();
+    await type('予');
+    for (let moved = 1; moved < texts.length; moved++) await press('Enter');
+    expect(status()).toBe(`${texts.length} / ${texts.length}`);
+  };
+
+  it.each([
+    ['別の段落', '\n\n'],
+    ['同じ段落', 'と'],
+  ])('いまの一致が、打ち足した語にも一致すれば、前の一致が%sにあっても、その一致に残る', async (_, separator) => {
+    await moveToLastOf(['予定', '予約一', '予約二'], separator);
+
+    await type('予約');
+
+    expect(status()).toBe('2 / 2');
+  });
+
+  it('一致の無い語になっても、直せば、最後に移った一致から探す', async () => {
+    await moveToLastOf(['予定', '予約一', '予約二']);
+
+    await type('予う');
+    expect(status()).toBe('見つかりません');
+    await type('予約');
+
+    expect(status()).toBe('2 / 2');
+  });
+
+  it('語を消してから打てば、最後に移った一致ではなく、読んでいる位置から探す', async () => {
+    await moveToLastOf(['予定', '予約一', '予約二']);
+
+    await type('');
+    await type('予約');
+
+    expect(status()).toBe('1 / 2');
+  });
+
+  describe('次の一致が、閉じた枝の中になったとき', () => {
+    const withLastStep = (lastStep: string): MarkdownFile => ({
+      path: 'UC-010.md',
+      text: `# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 予約を頼む。\n2. 予定を示す。\n3. ${lastStep}\n\n## 拡張\n\n2a. 雨:\n  2a1. 予約を延ばす。`,
+    });
+    const typeUntilClosedBranch = async () => {
+      const app = await openApp([withLastStep('予約を終える。')]);
+      await openFind();
+      await type('予');
+      await press('Enter');
+      expect(status()).toBe('2 / 4');
+
+      await type('予約');
+
+      expect(status()).toBe('3 件');
+      expect(element('[data-branch="2a"]').hidden).toBe(true);
+      return app;
+    };
+
+    it('Enter で、その一致へ移る', async () => {
+      await typeUntilClosedBranch();
+
+      await press('Enter');
+
+      expect(status()).toBe('2 / 3');
+      expect(element('[data-branch="2a"]').hidden).toBe(false);
+    });
+
+    it('移る前にファイルが書き換わっても、Enter で、その一致へ移る', async () => {
+      const { rewrite } = await typeUntilClosedBranch();
+      await rewrite([withLastStep('予約を終え、次の予約を待つ。')]);
+      expect(status()).toBe('4 件');
+
+      await press('Enter');
+
+      expect(status()).toBe('2 / 4');
+    });
+  });
+});
+
+describe('読んでいる位置から探し始めるとき', () => {
+  const TOP_OF_MAIN = 100;
+  const bottomAt = (y: number) => new DOMRect(0, y, 0, 0);
+
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(bottomAt(TOP_OF_MAIN));
+  });
+
+  it.each([
+    ['本文の上端までに終わる一致は、飛ばす', TOP_OF_MAIN, '2 / 2'],
+    ['1px でも見えている一致は、飛ばさない', TOP_OF_MAIN + 1, '1 / 2'],
+  ])('%s', async (_, bottomOfFirst, shown) => {
+    Range.prototype.getBoundingClientRect = function () {
+      return bottomAt(this.startContainer.textContent === '予約一' ? bottomOfFirst : TOP_OF_MAIN + 50);
+    };
+    await openApp([note('予約一\n\n予約二')]);
+    await openFind();
+
+    await type('予約');
+
+    expect(status()).toBe(shown);
+  });
+
+  it.each([
+    ['条件の行が本文の上端までに終わっていれば、飛ばす', TOP_OF_MAIN, '2 / 2'],
+    ['条件の行が 1px でも見えていれば、飛ばさない', TOP_OF_MAIN + 1, '2 件'],
+  ])('閉じた枝の中の一致は、%s', async (_, bottomOfCondition, shown) => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return bottomAt(this.querySelector(':scope > [data-extension="1a"]') ? bottomOfCondition : TOP_OF_MAIN);
+    });
+    Range.prototype.getBoundingClientRect = function () {
+      return bottomAt(this.startContainer.parentElement?.closest('[hidden]') ? 0 : TOP_OF_MAIN + 50);
+    };
+    await openApp([{ path: 'UC-010.md', text: '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 予約を示す。\n\n## 拡張\n\n1a. 雨:\n  1a1. 予約を延ばす。' }]);
+    await openFind();
+
+    await type('予約');
+
+    expect(status()).toBe(shown);
+  });
+});
+
 describe('検索の途中で、ファイルが書き換わったとき', () => {
   it('いまの一致が残っていれば、前に一致が増えても、その一致のままにする', async () => {
     const { rewrite } = await openApp([note('予約一\n\n- 予約二')]);
@@ -88,6 +210,22 @@ describe('検索の途中で、ファイルが書き換わったとき', () => {
     await rewrite([note('予約一と予約の控え\n\n- 予約二')]);
 
     expect(status()).toBe('3 / 3');
+  });
+
+  it.each([
+    ['後ろの文字が変わっても', '予約一と予約二', '予約一と予約二。', '2 / 2'],
+    ['前に文字が増えても', '予約一と予約二', '予約一と、次の予約二', '2 / 2'],
+    ['段落の先頭に一致が無くても', '今日も明日も予約', '今日も明日も予約。', '1 / 1'],
+  ])('いまの一致がある段落が書き換わったとき、%s、いちばん近い一致に残る', async (_, before, after, shown) => {
+    const { rewrite } = await openApp([note(before)]);
+    await openFind();
+    await type('予約');
+    if (shown === '2 / 2') await press('Enter');
+    expect(status()).toBe(shown);
+
+    await rewrite([note(after)]);
+
+    expect(status()).toBe(shown);
   });
 
   it('いまの一致が無くなれば、どの一致にもいないことにする', async () => {
