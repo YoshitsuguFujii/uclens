@@ -54,12 +54,10 @@ if [ $# -ne 1 ] || [ -z "$1" ]; then
   exit 64
 fi
 
-# 渡されたシンボリックリンクは解かない。解くと、アプリから書き出す HTML に実体の名前が入る
-cd -P .
 if [ -d "$1" ]; then
-  path=$(CDPATH='' cd -- "$1" && pwd)
+  path=$(CDPATH='' cd -- "$1" && pwd -P)
 elif [ -f "$1" ]; then
-  path=$(CDPATH='' cd -- "$(dirname -- "$1")" && pwd)/$(basename -- "$1")
+  path=$(CDPATH='' cd -- "$(dirname -- "$1")" && pwd -P)/$(basename -- "$1")
 else
   echo "uclens: 見つかりません: $1" >&2
   exit 66

@@ -1,6 +1,7 @@
+use std::env;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
 
@@ -57,12 +58,27 @@ pub struct Place {
 }
 
 impl Place {
-    /// 「.」や「..」で終わるパスからは名前が決まらないので、実体の名前にする。
     fn find(given: &Path) -> io::Result<Self> {
         let real = given.canonicalize()?;
-        let name = given.file_name().or(real.file_name()).map(|name| name.to_string_lossy().into_owned());
+        let seen = path_seen_in_shell(given, &real);
+        let name = given.file_name().or(seen.as_deref().unwrap_or(&real).file_name());
+        let name = name.map(|name| name.to_string_lossy().into_owned());
         Ok(Self { real, name })
     }
+}
+
+/// 「.」や「..」で終わるパスの、利用者のシェルに見えている形。シンボリックリンクから入った場所では、実体のパスと違う。
+fn path_seen_in_shell(given: &Path, real: &Path) -> Option<PathBuf> {
+    let mut seen = PathBuf::from(env::var_os("PWD")?);
+    for component in given.components() {
+        if component == Component::ParentDir {
+            seen.pop();
+        } else {
+            seen.push(component);
+        }
+    }
+    // PWD が古いときや、リンクの先から上へ戻ったときは、ほかの場所のパスになる
+    seen.canonicalize().is_ok_and(|resolved| resolved == real).then_some(seen)
 }
 
 /// 読み込んでよい範囲。
