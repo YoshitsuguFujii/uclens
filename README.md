@@ -78,6 +78,8 @@ The file contains the full text of every Markdown file that was read, so export 
 
 Links that point inside the exported location but to something that is not in the HTML are marked 「未収録」 (not included) and do not open.
 
+The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 119 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
+
 The copyright notices and license texts of UC Lens and of the packages inside the HTML are in a comment at the end of the file. They are not shown on the page.
 
 ## Screens
