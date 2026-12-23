@@ -48,37 +48,60 @@ struct Contents {
     unloaded: Vec<UnloadedEntry>,
 }
 
-/// 読み込んでよい範囲。どちらのパスも、シンボリックリンクを解いた絶対パス。
+/// name は、利用者が渡したパスの末尾の名前。real の名前と違うことがあり、「/」では無い。
+#[derive(Clone, Debug)]
+pub struct Place {
+    /// シンボリックリンクを解いた絶対パス。
+    pub real: PathBuf,
+    pub name: Option<String>,
+}
+
+impl Place {
+    /// 「.」や「..」で終わるパスからは名前が決まらないので、実体の名前にする。
+    fn find(given: &Path) -> io::Result<Self> {
+        let real = given.canonicalize()?;
+        let name = given.file_name().or(real.file_name()).map(|name| name.to_string_lossy().into_owned());
+        Ok(Self { real, name })
+    }
+}
+
+/// 読み込んでよい範囲。
 #[derive(Clone, Debug)]
 pub enum Root {
-    Directory(PathBuf),
-    File { directory: PathBuf, file: PathBuf },
+    Directory(Place),
+    /// ファイルがシンボリックリンクなら、directory の real は実体のあるディレクトリ、name は渡されたパスのもの。
+    File {
+        directory: Place,
+        file: Place,
+    },
 }
 
 impl Root {
     pub fn open(path: &Path) -> Result<Self, String> {
-        let canonical = path.canonicalize().map_err(|error| describe(path, &error))?;
-        if canonical.is_dir() {
-            fs::read_dir(&canonical).map_err(|error| describe(path, &error))?;
-            return Ok(Self::Directory(canonical));
+        let place = Place::find(path).map_err(|error| describe(path, &error))?;
+        if place.real.is_dir() {
+            fs::read_dir(&place.real).map_err(|error| describe(path, &error))?;
+            return Ok(Self::Directory(place));
         }
-        if !is_markdown(&canonical) {
+        if !is_markdown(&place.real) {
             return Err(format!("Markdown のファイルではありません: {}", path.display()));
         }
-        read_document(&canonical).map_err(|error| describe(path, &error))?;
-        let directory = canonical.parent().unwrap_or(Path::new("/")).to_path_buf();
-        Ok(Self::File { directory, file: canonical })
+        read_document(&place.real).map_err(|error| describe(path, &error))?;
+        let given_directory = Path::new(".").join(path.parent().unwrap_or(Path::new("/")));
+        let name = Place::find(&given_directory).map_err(|error| describe(path, &error))?.name;
+        let real = place.real.parent().unwrap_or(Path::new("/")).to_path_buf();
+        Ok(Self::File { directory: Place { real, name }, file: place })
     }
 
     pub fn directory(&self) -> &Path {
         match self {
-            Self::Directory(directory) | Self::File { directory, .. } => directory,
+            Self::Directory(directory) | Self::File { directory, .. } => &directory.real,
         }
     }
 
     pub fn opened_path(&self) -> &Path {
         match self {
-            Self::Directory(path) | Self::File { file: path, .. } => path,
+            Self::Directory(place) | Self::File { file: place, .. } => &place.real,
         }
     }
 
@@ -86,21 +109,21 @@ impl Root {
     pub fn covers(&self, path: &Path) -> bool {
         match self {
             Self::Directory(directory) => {
-                path.strip_prefix(directory).is_ok_and(|relative| is_document(relative) || !is_skipped_directory(relative))
+                path.strip_prefix(&directory.real).is_ok_and(|relative| is_document(relative) || !is_skipped_directory(relative))
             }
-            Self::File { file, .. } => path == file,
+            Self::File { file, .. } => path == file.real,
         }
     }
 
     pub fn load(&self) -> Result<Snapshot, String> {
         let mut contents = Contents::default();
         let coverage = match self {
-            Self::Directory(directory) => {
+            Self::Directory(Place { real: directory, .. }) => {
                 let mut ancestors = vec![directory.clone()];
                 read_directory(directory, &mut ancestors, "", &mut contents).map_err(|error| describe(directory, &error))?;
                 CoverageKind::Directory
             }
-            Self::File { directory, file } => {
+            Self::File { directory: Place { real: directory, .. }, file: Place { real: file, .. } } => {
                 let path = file.strip_prefix(directory).unwrap_or(file).to_string_lossy().into_owned();
                 let text = read_document(file).map_err(|error| describe(file, &error))?;
                 contents.files.push(MarkdownFile { path, text });

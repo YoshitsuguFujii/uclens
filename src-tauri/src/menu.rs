@@ -1,3 +1,6 @@
+use std::ffi::OsStr;
+use std::path::Path;
+
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
@@ -55,8 +58,8 @@ pub fn export_html(app: &AppHandle, opened: Result<Root, String>) {
 
 fn default_file_name(root: &Root) -> String {
     let name = match root {
-        Root::Directory(directory) => directory.file_name(),
-        Root::File { file, .. } => file.file_stem(),
+        Root::Directory(directory) => directory.name.as_ref().map(OsStr::new),
+        Root::File { file, .. } => file.name.as_ref().and_then(|name| Path::new(name).file_stem()),
     };
     format!("{}.html", name.unwrap_or("uclens".as_ref()).to_string_lossy())
 }
@@ -72,15 +75,22 @@ fn show_failure(app: &AppHandle, message: String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
+    use std::fs;
+    use std::os::unix::fs::symlink;
+    use tempfile::TempDir;
 
     #[test]
-    fn 書き出すファイルの名前の候補は_開いたディレクトリかファイルの名前から作る() {
-        let directory = PathBuf::from("/work/use-cases.v2");
-        let file = directory.join("UC-001.予約.md");
+    fn 書き出すファイルの名前の候補は_渡されたディレクトリかファイルの名前から作る() {
+        let temporary = TempDir::new().unwrap();
+        let directory = temporary.path().join("use-cases.v2");
+        fs::create_dir(&directory).unwrap();
+        fs::write(directory.join("UC-001.予約.md"), "本文").unwrap();
+        symlink(&directory, temporary.path().join("shared")).unwrap();
+        let default_name = |path: &Path| default_file_name(&Root::open(path).unwrap());
 
-        assert_eq!(default_file_name(&Root::Directory(directory.clone())), "use-cases.v2.html");
-        assert_eq!(default_file_name(&Root::File { directory, file }), "UC-001.予約.html");
-        assert_eq!(default_file_name(&Root::Directory(PathBuf::from("/"))), "uclens.html");
+        assert_eq!(default_name(&directory), "use-cases.v2.html");
+        assert_eq!(default_name(&directory.join("UC-001.予約.md")), "UC-001.予約.html");
+        assert_eq!(default_name(&temporary.path().join("shared")), "shared.html");
+        assert_eq!(default_name(Path::new("/")), "uclens.html");
     }
 }

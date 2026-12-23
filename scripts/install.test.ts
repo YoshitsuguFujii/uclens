@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -164,6 +164,25 @@ describe.runIf(process.platform === 'darwin')('uclens コマンドが開くア�
 
   it('UCLENS_APP が無ければ、アプリに同梱していないコマンドは Bundle ID で開く', () => {
     expect(openArguments(REPOSITORY_COMMAND)).toEqual(['-b', 'com.yoshitsugufujii.uclens', work]);
+  });
+
+  describe('シンボリックリンクの先の文書を開くとき', () => {
+    beforeEach(() => {
+      mkdirSync(join(work, '実体'));
+      writeFileSync(join(work, '実体/UC-001.md'), '');
+      symlinkSync(join(work, '実体'), join(work, 'shared'));
+      symlinkSync(join(work, '実体/UC-001.md'), join(work, '予約.md'));
+    });
+    const openedPath = (given: string, cwd = work) =>
+      execFileSync(REPOSITORY_COMMAND, [given], { cwd, env: commandEnvironment({ PWD: cwd }), encoding: 'utf8' }).trim().split('\n').at(-1);
+
+    it.each(['shared', 'shared/UC-001.md', '予約.md'])('%s を渡すと、リンクを解かずに、アプリに絶対パスを渡す', (given) => {
+      expect(openedPath(given)).toBe(join(work, given));
+    });
+
+    it('リンクから入った場所で「.」を渡すと、実体の絶対パスを渡す', () => {
+      expect(openedPath('.', join(work, 'shared'))).toBe(join(work, '実体'));
+    });
   });
 });
 

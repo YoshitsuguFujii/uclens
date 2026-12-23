@@ -24,8 +24,18 @@ pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
 }
 
 /// 読み込んだ文書のほかに、共有していないファイルの名前や、この Mac の中の場所が渡らないようにする。
-fn shareable(snapshot: Snapshot, root: &Root) -> Snapshot {
-    let root_path = root.directory().file_name().map_or("/".into(), |name| name.to_string_lossy().into_owned());
+/// 開いた場所がシンボリックリンクなら、実体の名前も、利用者が渡すつもりの無いものでありうる。
+fn shareable(mut snapshot: Snapshot, root: &Root) -> Snapshot {
+    let directory = match root {
+        Root::Directory(directory) => directory,
+        Root::File { directory, file } => {
+            if let ([opened], Some(name)) = (&mut snapshot.files[..], &file.name) {
+                opened.path.clone_from(name);
+            }
+            directory
+        }
+    };
+    let root_path = directory.name.clone().unwrap_or_else(|| "/".to_owned());
     Snapshot { root_path, unloaded: None, ..snapshot }
 }
 
@@ -144,6 +154,36 @@ mod tests {
                 "unloaded": null,
             })
         );
+    }
+
+    #[test]
+    fn シンボリックリンクを開いて書き出すと_渡したパスの名前だけが_html_に入る() {
+        let (temporary, directory) = use_cases(&[("買収計画X社/UC-001.md", "本文")]);
+        let shared = temporary.path().join("shared");
+        fs::create_dir(&shared).unwrap();
+        symlink(directory.join("買収計画X社"), shared.join("docs")).unwrap();
+        symlink(directory.join("買収計画X社/UC-001.md"), shared.join("予約.md")).unwrap();
+
+        for (opened, root_path, file) in
+            [("docs", "docs", "UC-001.md"), ("docs/UC-001.md", "docs", "UC-001.md"), ("予約.md", "shared", "予約.md")]
+        {
+            let html = export(&shared.join(opened));
+
+            let snapshot = embedded_snapshot(&html);
+            assert_eq!((&snapshot["rootPath"], &snapshot["files"][0]["path"]), (&json!(root_path), &json!(file)), "{opened}");
+            assert!(!html.contains("買収計画X社"), "{opened} を書き出すと、実体の名前が入る");
+        }
+    }
+
+    #[test]
+    fn 渡したパスが名前で終わらなければ_そのディレクトリの実体の名前が_html_に入る() {
+        let (_temporary, directory) = use_cases(&[("hut/summary/UC-001.md", "本文")]);
+
+        for (opened, root_path) in
+            [("hut/summary/..", "hut"), ("hut/summary/../summary/UC-001.md", "summary"), ("hut/summary/../../hut/.", "hut")]
+        {
+            assert_eq!(embedded_snapshot(&export(&directory.join(opened)))["rootPath"], root_path, "{opened}");
+        }
     }
 
     #[test]
