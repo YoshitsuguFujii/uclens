@@ -41,6 +41,7 @@ jobs:
           mkdir "$HOME"
           scripts/install.sh src-tauri/target/release/dist/uclens-macos-arm64.zip
           "$HOME/.local/bin/uclens" --help
+          "$HOME/.local/bin/uclens" export examples/ja -o "$RUNNER_TEMP/library.html"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release

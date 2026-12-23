@@ -1,9 +1,12 @@
+// @vitest-environment jsdom
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { stubMissingInJsdom } from '../src/app/testing.ts';
+import type { WorkspaceSnapshot } from '../src/core/snapshot';
 import { NOTICE_SEPARATOR } from './licenseNotices.ts';
 
 const REPOSITORY = join(import.meta.dirname, '..');
@@ -26,6 +29,26 @@ describe('書き出す HTML の土台', () => {
   }, 60_000);
 
   afterAll(() => rmSync(output, { recursive: true }));
+
+  it('文書を埋め込んで開くと、タブに場所の名前を、画面に文書の題名と本文を出す', async () => {
+    const snapshot: WorkspaceSnapshot = {
+      rootPath: 'use-cases',
+      coverage: 'directory',
+      files: [{ path: 'UC-010.md', text: '# UC-010: 荷上げを頼む\n\n## 主成功シナリオ\n\n1. 小屋番が日程を示す。' }],
+      unloaded: null,
+    };
+    stubMissingInJsdom();
+    document.open();
+    document.write(html.replace('__UCLENS_SNAPSHOT__', () => JSON.stringify(snapshot)));
+    document.close();
+
+    // jsdom は、type="module" のスクリプトを実行しない
+    new Function(document.querySelector('script[type="module"]')?.textContent ?? '')();
+
+    await vi.waitFor(() => expect(document.querySelector('main h1')?.textContent).toBe('荷上げを頼む'));
+    expect(document.querySelector('main [data-step="1"]')?.textContent).toBe('1小屋番が日程を示す。');
+    expect(document.title).toBe('use-cases - UC Lens');
+  });
 
   it('CSP で、通信と、埋め込んだスクリプトのほかの実行を止める', () => {
     const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)" \/>/)?.[1]?.split('; ');
