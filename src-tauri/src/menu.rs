@@ -4,9 +4,9 @@ use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem, S
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
-use crate::MAIN_WINDOW;
 use crate::export;
 use crate::workspace::Root;
+use crate::{MAIN_WINDOW, escape_controls};
 
 const EXPORT_HTML: &str = "export-html";
 
@@ -71,7 +71,7 @@ fn default_file_name(root: &Root) -> String {
 /// ダイアログはスクロールできないので、多いときは残りの件数だけを出す。
 fn omission_message(notices: &[String]) -> Option<String> {
     let (shown, rest) = notices.split_at(notices.len().min(10));
-    let mut message = shown.join("\n");
+    let mut message = shown.iter().map(|notice| escape_controls(notice)).collect::<Vec<_>>().join("\n");
     if !rest.is_empty() {
         message += &format!("\nほか {} 件", rest.len());
     }
@@ -104,6 +104,11 @@ mod tests {
         assert_eq!(omission_message(&notices[..2]).unwrap(), "1.md\n2.md");
         assert_eq!(omission_message(&notices[..10]).unwrap(), notices[..10].join("\n"));
         assert_eq!(omission_message(&notices).unwrap(), format!("{}\nほか 2 件", notices[..10].join("\n")));
+    }
+
+    #[test]
+    fn 入らなかったものの知らせでは_ファイルの名前に入った改行を_見える書き方に変える() {
+        assert_eq!(omission_message(&["a\n偽の行.md".to_owned()]).unwrap(), r"a\n偽の行.md");
     }
 
     #[test]

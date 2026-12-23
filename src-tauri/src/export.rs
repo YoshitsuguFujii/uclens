@@ -16,11 +16,12 @@ pub struct Omitted {
 }
 
 impl Omitted {
+    /// アプリのダイアログは途中で切るので、サイドバーに出ない outside_root を先に並べる。
     pub fn notices(&self) -> Vec<String> {
         let unreadable = self.unreadable.iter().map(|path| format!("読めなかったため、HTML に入っていません: {path}"));
         let outside_root =
             self.outside_root.iter().map(|path| format!("開いた場所の外を指すリンクのため、HTML に入っていません: {path}"));
-        unreadable.chain(outside_root).collect()
+        outside_root.chain(unreadable).collect()
     }
 }
 
@@ -264,6 +265,19 @@ mod tests {
         assert_eq!(omitted, Omitted { unreadable: vec![], outside_root });
         let html = fs::read_to_string(output).unwrap();
         assert!(!html.contains("外の中身") && !html.contains("共有"));
+    }
+
+    #[test]
+    fn 知らせは_場所の外を指すリンクを先に並べる() {
+        let omitted = Omitted { unreadable: vec!["壊れた.md".to_owned()], outside_root: vec!["共有.md".to_owned()] };
+
+        assert_eq!(
+            omitted.notices(),
+            [
+                "開いた場所の外を指すリンクのため、HTML に入っていません: 共有.md",
+                "読めなかったため、HTML に入っていません: 壊れた.md"
+            ]
+        );
     }
 
     #[test]
