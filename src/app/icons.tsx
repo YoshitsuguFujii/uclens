@@ -47,6 +47,12 @@ export const FindIcon = () => (
   </Icon>
 );
 
+export const ExportIcon = () => (
+  <Icon width={12}>
+    <path d="M6 7.5V1.2M3.6 3.4 6 1l2.4 2.4M1.5 6.5V11h9V6.5" />
+  </Icon>
+);
+
 export const PreviousMatchIcon = () => (
   <Icon width={12}>
     <path d="M2 8l4-4 4 4" />

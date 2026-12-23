@@ -13,4 +13,6 @@ export type FileSource = {
   load: () => Promise<LoadResult>;
   /** 監視が始まってから解決し、止める関数を返す。 */
   watch: (listener: (event: SourceEvent) => void) => Promise<() => void>;
+  /** 保存先を選ばせて、開いている場所を HTML に書き出す。失敗と、HTML に入らなかったものは、Native が知らせる。書き出せない環境では null。 */
+  exportHtml: (() => Promise<void>) | null;
 };

@@ -8,12 +8,12 @@ import type { WorkspaceState } from './workspaceState';
 
 export function App({ source, host }: { source: FileSource; host: Host }) {
   const { state, dismissOpenError } = useWorkspace(source);
-  return <Screen state={state} host={host} onDismissOpenError={dismissOpenError} />;
+  return <Screen state={state} host={host} onExport={source.exportHtml} onDismissOpenError={dismissOpenError} />;
 }
 
-type ScreenProps = { state: WorkspaceState; host: Host; onDismissOpenError: () => void };
+type ScreenProps = { state: WorkspaceState; host: Host; onExport: (() => void) | null; onDismissOpenError: () => void };
 
-export function Screen({ state, host, onDismissOpenError }: ScreenProps) {
+export function Screen({ state, host, onExport, onDismissOpenError }: ScreenProps) {
   switch (state.phase) {
     case 'loading':
       return null;
@@ -47,7 +47,7 @@ export function Screen({ state, host, onDismissOpenError }: ScreenProps) {
         );
       }
       return (
-        <Reader key={openedPath} workspace={workspace} firstPath={firstPath} host={host}>
+        <Reader key={openedPath} workspace={workspace} firstPath={firstPath} host={host} onExport={onExport}>
           {alerts}
         </Reader>
       );

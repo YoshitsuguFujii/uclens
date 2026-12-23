@@ -12,6 +12,7 @@ export function createMemorySource(initial: WorkspaceSnapshot): MemorySource {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    exportHtml: null,
     replace: (snapshot) => {
       current = snapshot;
       listeners.forEach((listener) => listener({ kind: 'changed' }));

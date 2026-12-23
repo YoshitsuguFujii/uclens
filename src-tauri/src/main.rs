@@ -50,6 +50,13 @@ fn load_workspace(state: State<'_, AppState>) -> LoadResult {
     }
 }
 
+/// 保存先も、書き出す場所も、画面から受け取らない。
+#[tauri::command]
+fn export_html(app: AppHandle) {
+    let opened = app.state::<AppState>().0.lock().unwrap().opened_root();
+    menu::export_html(&app, opened);
+}
+
 fn open_root(app: &AppHandle, path: &Path) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         let _ = window.unminimize();
@@ -119,11 +126,10 @@ fn run_app(path: Option<PathBuf>) {
         .menu(menu::build)
         .on_menu_event(|app, event| {
             if menu::is_export(&event) {
-                let opened = app.state::<AppState>().0.lock().unwrap().opened_root();
-                menu::export_html(app, opened);
+                export_html(app.clone());
             }
         })
-        .invoke_handler(tauri::generate_handler![load_workspace])
+        .invoke_handler(tauri::generate_handler![load_workspace, export_html])
         .setup(move |app| {
             if let Some(path) = path {
                 open_root(app.handle(), &path);
