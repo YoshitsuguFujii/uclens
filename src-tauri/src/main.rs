@@ -73,7 +73,10 @@ fn export_from_command_line(arguments: &[OsString]) -> ExitCode {
     };
     let output = Path::new(output);
     match Root::open(Path::new(source)).and_then(|root| export::write_html(&root, output)) {
-        Ok(()) => {
+        Ok(unreadable) => {
+            for path in unreadable {
+                eprintln!("uclens: 読めなかったため、HTML に入っていません: {path}");
+            }
             println!("{}", output.display());
             ExitCode::SUCCESS
         }

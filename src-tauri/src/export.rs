@@ -4,13 +4,14 @@ use std::path::Path;
 
 use percent_encoding::percent_decode_str;
 
-use crate::workspace::{MarkdownFile, Root, Snapshot, UnloadedEntry, is_markdown};
+use crate::workspace::{MarkdownFile, Root, Snapshot, UnloadedEntry, UnloadedReason, is_markdown};
 
 const VIEWER: &str = include_str!("../../dist-viewer/viewer.html");
 const SNAPSHOT_PLACE: &str = "__UCLENS_SNAPSHOT__";
 
 /// 開いた場所を、1 つの HTML に書き出す。output が既にあれば上書きする。
-pub fn write_html(root: &Root, output: &Path) -> Result<(), String> {
+/// 読めずに HTML に入らなかったものがあれば、その相対パスを返す。
+pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
     if is_markdown(output) {
         return Err(format!("Markdown のファイルには書き出しません: {}", output.display()));
     }
@@ -18,7 +19,10 @@ pub fn write_html(root: &Root, output: &Path) -> Result<(), String> {
     if snapshot.files.is_empty() {
         return Err(format!("読み込めた Markdown のファイルがありません: {}", root.opened_path().display()));
     }
-    fs::write(output, embed(&shareable(snapshot, root))).map_err(|error| describe(output, &error))
+    let unreadable = snapshot.unloaded.iter().filter(|entry| entry.reason == UnloadedReason::Unreadable);
+    let unreadable = unreadable.map(|entry| entry.path.clone()).collect();
+    fs::write(output, embed(&shareable(snapshot, root))).map_err(|error| describe(output, &error))?;
+    Ok(unreadable)
 }
 
 /// 読み込んだ文書のほかに、共有していないファイルの名前や、この Mac の中の場所が渡らないようにする。
@@ -156,6 +160,20 @@ mod tests {
 
         assert_eq!(embedded_snapshot(&html)["files"][0]["text"], text);
         assert!(!html.contains("<script>alert(1)"));
+    }
+
+    #[test]
+    fn 読めない文書があっても_html_を作り_読めなかったものの相対パスだけを返す() {
+        let (temporary, directory) = use_cases(&[("UC-001.md", "本文"), ("図.png", ""), ("node_modules/x.md", "")]);
+        fs::create_dir(directory.join("hut")).unwrap();
+        fs::write(directory.join("hut/壊れた文字.md"), b"\xff\xfe").unwrap();
+        let output = temporary.path().join("out.html");
+
+        let unreadable = write_html(&Root::open(&directory).unwrap(), &output).unwrap();
+
+        assert_eq!(unreadable, ["hut/壊れた文字.md"]);
+        let files = &embedded_snapshot(&fs::read_to_string(output).unwrap())["files"];
+        assert_eq!(files, &json!([{ "path": "UC-001.md", "text": "本文" }]));
     }
 
     #[test]
