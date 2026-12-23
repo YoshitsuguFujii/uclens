@@ -1,36 +1,50 @@
 import type { ReactNode } from 'react';
 import type { PlainDocument, UseCase } from '../core/model';
-import { BackIcon, ForwardIcon } from './icons';
+import { BackIcon, FindIcon, ForwardIcon } from './icons';
 import { LEVELS } from './level';
+import { keyLabelOf, withKeyLabel, type KeyEnvironment } from './shortcuts';
 
 type TopBarProps = {
   document: UseCase | PlainDocument | undefined;
+  keyEnvironment: KeyEnvironment;
   onBack: (() => void) | null;
   onForward: (() => void) | null;
+  onFind: () => void;
   onQuickOpen: () => void;
   readingMenu: ReactNode;
 };
 
-export function TopBar({ document, onBack, onForward, onQuickOpen, readingMenu }: TopBarProps) {
+export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, onQuickOpen, readingMenu }: TopBarProps) {
+  const findLabel = withKeyLabel('この文書の中を探す', 'find', keyEnvironment);
+  const quickOpenKey = keyLabelOf('quickOpen', keyEnvironment);
   return (
-    <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5">
-      <TravelButton label="戻る（⌘[）" onClick={onBack}>
+    <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5 print:hidden">
+      <TravelButton label={withKeyLabel('戻る', 'back', keyEnvironment)} onClick={onBack}>
         <BackIcon />
       </TravelButton>
-      <TravelButton label="進む（⌘]）" onClick={onForward}>
+      <TravelButton label={withKeyLabel('進む', 'forward', keyEnvironment)} onClick={onForward}>
         <ForwardIcon />
       </TravelButton>
       <nav aria-label="現在の場所" className="pointer-events-none min-w-0 flex-1 truncate pl-2 text-muted">
         {document && breadcrumbs(document).map((crumb) => <span key={crumb}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
         <span className="text-ink">{document?.kind === 'useCase' ? `${document.id} ${document.title}` : document?.title}</span>
       </nav>
+      <button
+        type="button"
+        title={findLabel}
+        aria-label={findLabel}
+        className="grid h-6 w-8 flex-none place-items-center rounded-md border border-line text-muted hover:bg-hover"
+        onClick={onFind}
+      >
+        <FindIcon />
+      </button>
       {readingMenu}
       <button
         type="button"
         className="flex h-6 flex-none items-center gap-3 rounded-md border border-line px-2.5 text-muted hover:bg-hover"
         onClick={onQuickOpen}
       >
-        ユースケースを探す <kbd className="font-sans text-faint">⌘P</kbd>
+        ユースケースを探す {quickOpenKey && <kbd className="font-sans text-faint">{quickOpenKey}</kbd>}
       </button>
     </header>
   );

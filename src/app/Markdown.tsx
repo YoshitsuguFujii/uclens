@@ -1,3 +1,4 @@
+import type { Element, ElementContent, Root as HtmlRoot } from 'hast';
 import { toJsxRuntime, type Components } from 'hast-util-to-jsx-runtime';
 import { createContext, use, useMemo, type ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
@@ -19,8 +20,39 @@ function useRendered(render: typeof renderMarkdown, source: string, document: Pa
   const { index } = useReader().workspace;
   return useMemo(() => {
     const { tree, links }: RenderedMarkdown = render(source, { document, index });
-    return <LinksContext value={links}>{toJsxRuntime(tree, { Fragment, jsx, jsxs, components: COMPONENTS })}</LinksContext>;
+    return <LinksContext value={links}>{toJsxRuntime(withItemTextApartFromBlocks(tree), { Fragment, jsx, jsxs, components: COMPONENTS })}</LinksContext>;
   }, [render, source, document, index]);
+}
+
+// 項目の文を、下の箇条書きやコードと同じ要素の直下に並べると、WebKit は、その文に検索の色を付けない
+function withItemTextApartFromBlocks<T extends HtmlRoot | Element>(node: T): T {
+  const children = node.children.map((child) => (child.type === 'element' ? withItemTextApartFromBlocks(child) : child));
+  const isItemWithBlocks = node.type === 'element' && node.tagName === 'li' && children.some(isBlock);
+  return { ...node, children: isItemWithBlocks ? groupedText(children as ElementContent[]) : children };
+}
+
+function groupedText(children: ElementContent[]): ElementContent[] {
+  const grouped: ElementContent[] = [];
+  let text: ElementContent[] = [];
+  const closeText = () => {
+    const isBlank = text.every((child) => child.type === 'text' && child.value.trim() === '');
+    grouped.push(...(isBlank ? text : [{ type: 'element' as const, tagName: 'div', properties: {}, children: text }]));
+    text = [];
+  };
+  for (const child of children) {
+    if (!isBlock(child)) {
+      text.push(child);
+      continue;
+    }
+    closeText();
+    grouped.push(child);
+  }
+  closeText();
+  return grouped;
+}
+
+function isBlock(node: HtmlRoot['children'][number]): boolean {
+  return node.type === 'element' && ['p', 'ul', 'ol', 'pre', 'blockquote', 'table', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(node.tagName);
 }
 
 const LinksContext = createContext<LinkTarget[]>([]);
@@ -32,7 +64,13 @@ const COMPONENTS: Partial<Components> = {
     return target ? <LinkView target={target}>{children}</LinkView> : <span>{children}</span>;
   },
   // 画像は読み込まない。外部のアドレスを指すと、通信が起きるため
-  img: ({ alt, src }) => <span className="text-muted">［画像: {alt || String(src)}］</span>,
+  img: ({ alt, src }) => (
+    <span className="text-muted">
+      <span data-find-skip>［画像: </span>
+      {alt || <span data-find-skip>{String(src)}</span>}
+      <span data-find-skip>］</span>
+    </span>
+  ),
   table: (properties) => (
     <div className="table-scroll">
       <table {...properties} />
@@ -75,7 +113,7 @@ function BlockedLinkView({ link, children }: { link: BlockedLink; children: Reac
       <span className={`underline underline-offset-3 ${isMissing ? 'text-bad decoration-wavy' : 'text-muted decoration-dashed'}`}>
         {children}
       </span>
-      <small className={`mx-1 rounded border px-1 text-[11px] whitespace-nowrap ${isMissing ? 'text-bad' : 'text-muted'}`}>{label}</small>
+      <small data-find-skip className={`mx-1 rounded border px-1 text-[11px] whitespace-nowrap ${isMissing ? 'text-bad' : 'text-muted'}`}>{label}</small>
     </span>
   );
 }
@@ -86,6 +124,8 @@ function describeBlockedLink(link: BlockedLink): { label: string; explanation: s
       return { label: '範囲外', explanation: '読み込んだ場所の外にあるため、開けません' };
     case 'missing':
       return { label: 'リンク切れ', explanation: 'リンク先のファイルがありません' };
+    case 'unverifiable':
+      return { label: '未収録', explanation: 'リンク先は、この HTML に入っていないか、絶対パスで書かれているため、開けません' };
     case 'external':
       return { label: '外部', explanation: '外部のページは開きません' };
     case 'unavailable':

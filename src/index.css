@@ -13,6 +13,9 @@
   --accent: light-dark(#1c6c87, #64b3cd);
   --branch: light-dark(#96640f, #d3a24b);
   --branch-surface: light-dark(#fbf4e4, #2a2416);
+  --find-match: light-dark(#ffe27a, #5e4c0c);
+  --find-current: light-dark(#f59a3c, #f0a94a);
+  --find-current-ink: #1b2227;
   --bad: light-dark(#a8402f, #e08572);
   --summary: light-dark(#6c84a6, #9db2cf);
   --user-goal: light-dark(#1c6c87, #64b3cd);
@@ -276,6 +279,48 @@
     border-radius: 6px;
     animation: arrival-flash 1.6s ease-out;
   }
+}
+
+@media print {
+  /* 印刷では背景が省かれるので、暗い配色の明るい文字は、紙の上で読めない */
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+  }
+
+  .table-scroll,
+  .markdown pre {
+    overflow: visible;
+  }
+
+  /* 紙では横に動かせないので、幅に収まるように折り返す */
+  .markdown pre {
+    white-space: pre-wrap;
+  }
+
+  .markdown table {
+    overflow-wrap: anywhere;
+  }
+
+  .markdown th {
+    white-space: normal;
+  }
+}
+
+::highlight(find-match) {
+  background-color: var(--find-match);
+  color: var(--ink);
+}
+
+::highlight(find-current) {
+  background-color: var(--find-current);
+  color: var(--find-current-ink);
 }
 
 @keyframes arrival-flash {

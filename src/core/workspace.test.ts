@@ -97,6 +97,17 @@ describe('スコープ', () => {
   it('読み込んだ場所の直下に UC があるときは、その場所の名前を使う', () => {
     expect(build([useCase('UC-010', '要約', '1. 頼む。')]).useCases[0]?.scope.name).toBe('use-cases');
   });
+
+  it('書き出した HTML では、直下の UC のスコープを、決まった名前にする', () => {
+    const { useCases } = buildWorkspace({
+      rootPath: null,
+      coverage: 'directory',
+      files: [useCase('UC-001', '要約', '1. 頼む。')],
+      unloaded: [],
+    });
+
+    expect(useCases.map(({ scope }) => scope.name)).toEqual(['ユースケース']);
+  });
 });
 
 describe('上位・下位', () => {
@@ -257,4 +268,10 @@ it('範囲外のリンク・リンク切れ・解析できない節を、行番�
     { kind: 'missingLink', path: 'UC-010.md', line: 6, href: './fee.md' },
     { kind: 'unparsedSection', path: 'UC-010.md', line: 9, reason: '2a1 の元になる 2a が無い' },
   ]);
+});
+
+it('書き出した HTML では、見つからないファイルへのリンクを、問題に挙げない', () => {
+  const files = [{ path: 'README.md', text: '[料金](./fee.md) [理由](/work/use-cases/reasons.md)' }];
+
+  expect(buildWorkspace({ rootPath: null, coverage: 'directory', files, unloaded: [] }).problems).toEqual([]);
 });

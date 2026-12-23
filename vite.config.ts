@@ -10,6 +10,7 @@ export default defineConfig({
     strictPort: true,
     watch: { ignored: ['**/src-tauri/**'] },
   },
-  build: { target: 'safari18' },
+  // polyfill は、対象の Safari では動かないうえ、Vite のコードを配布物に入れる
+  build: { target: 'safari18', modulePreload: { polyfill: false } },
   test: { include: ['{src,scripts}/**/*.test.ts'] },
 });

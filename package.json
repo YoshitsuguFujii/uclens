@@ -3,13 +3,15 @@
   "version": "0.1.1",
   "private": true,
   "license": "MIT",
+  "repository": "https://github.com/YoshitsuguFujii/uclens",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && npm run build:viewer",
+    "build:viewer": "vite build --config vite.viewer.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
@@ -39,6 +41,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",

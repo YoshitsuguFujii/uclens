@@ -42,6 +42,13 @@ git clone https://github.com/YoshitsuguFujii/uclens.git
 uclens uclens/examples/en
 ```
 
+For a larger set, try Yamadomari, a booking service for a fictional mountain hut. It is written in Japanese. Some of its links have no target on purpose, so that you can see how UC Lens shows them.
+
+```sh
+uclens uclens/fixtures
+uclens export uclens/fixtures -o yamadomari.html   # Export to HTML that opens in a browser
+```
+
 ## Use
 
 ```sh
@@ -54,10 +61,37 @@ If the app is already running, the same window switches to the new location.
 | Key | Action |
 |---|---|
 | ⌘P | Find a use case by number or name |
+| ⌘F | Find text in the current document (Ctrl+F when an exported HTML file is opened on Windows or Linux) |
 | ⌘[ / ⌘] | Back / forward |
 | ⌘+ / ⌘− / ⌘0 | Larger / smaller / default text |
 
+In an exported HTML file, only the find key works. The browser keeps the other keys.
+
 Directories that start with `.` and `node_modules` are skipped. Links that point outside the given location are marked as out of range and do not open.
+
+### Export to HTML
+
+You can share use cases with people who do not have UC Lens as a single HTML file. It opens in a browser with the same view as the app and never connects to the network.
+
+```sh
+uclens export docs/use-cases -o use-cases.html
+```
+
+In the app, choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar to export the location that is open.
+
+Printing the page prints the whole document, including the steps of collapsed extensions.
+
+If some Markdown files or directories cannot be read because of their encoding or permissions, the rest is still exported. `uclens export` prints the relative path of each unreadable item to standard error. The app lists them in the sidebar and in a dialog after the export.
+
+Targets of symbolic links that point outside the exported location are not read and are not in the HTML. `uclens export` prints the relative paths of such links to standard error when they are Markdown files or directories. The app lists them in a dialog after the export. When there are many, the dialog shows only the number of the rest; `uclens export` prints all of them. Links to a directory that cannot be found and links that point into a skipped directory are left out of the HTML without a message.
+
+The file contains the full text of every Markdown file that was read, including files whose names start with `.`, so export only a location you are willing to share. The only location information the app adds is the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac, no name of the opened directory, and no names of files that were not read. There is one exception: if you open a symbolic link to a Markdown file in the app and export it, the HTML contains the name of the file the link points to. Use `uclens export` to keep the name of the link instead. Use cases directly under the opened directory get the scope name 「ユースケース」 (use cases). Later changes to the Markdown are not reflected.
+
+In the exported HTML, relative links that point to a file inside the exported location that is not in the HTML, and links written as absolute paths starting with `/`, are marked 「未収録」 (not included) and do not open. Absolute-path links do not open even when their target is in the HTML, and they are left out of the parent/child diagram and the list of referring documents. When a single file is exported, relative links to other files are marked 「範囲外」 (out of range). Relative links that leave the exported location and come back, such as `../use-cases/a.md` when `docs/use-cases` is exported, are also marked 「範囲外」 and do not open.
+
+The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 128 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
+
+The copyright notices and license texts of UC Lens and of the packages inside the HTML are in a comment at the end of the file. They are not shown on the page.
 
 ## Screens
 
@@ -112,6 +146,7 @@ Headings may be numbered, as in `## 3. Main Success Scenario`. A section that ca
 npm run dev                                  # Show the fictional data in fixtures/ in a browser
 npm run tauri dev -- -- -- "$PWD/fixtures"  # Run as an app
 npm run lint && npm run typecheck && npm test
+npm run build:viewer                         # Build the base of the exported HTML. The app embeds it, so run this before cargo
 (cd src-tauri && cargo clippy --all-targets && cargo test)
 ```
 
@@ -121,11 +156,11 @@ To release, raise `version` in `package.json` and push a tag such as `v0.1.0`. G
 src/core/      Parses use cases and works out their relations. Depends on neither React nor Tauri
 src/app/       The user interface
 src/platform/  File sources (Tauri and in-memory)
-src-tauri/     Reads and watches files, checks that they are in range, receives the location to open
+src-tauri/     Reads and watches files, checks that they are in range, receives the location to open, exports HTML
 cli/           The uclens command
 scripts/       Builds the zip for release and installs it
 examples/      Samples to try, in English and Japanese
-fixtures/      Fictional use cases for tests and development
+fixtures/      Fictional use cases in Japanese, for tests, development, and trying the app
 ```
 
 ## License

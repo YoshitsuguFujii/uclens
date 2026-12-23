@@ -4,24 +4,27 @@ import type { ScenarioView } from '../core/scenario';
 import { findDocument, type Workspace } from '../core/workspace';
 import { branchKey, branchToOpen } from './branches';
 import { DocumentView } from './DocumentView';
+import { FindBar } from './FindBar';
 import { arrivalOf, goBack, goForward, startHistory, visit } from './history';
+import type { Host } from './host';
 import { QuickOpen } from './QuickOpen';
 import { ReaderContext } from './ReaderContext';
 import { ReadingMenu } from './ReadingMenu';
 import { resized } from './readingSettings';
 import { reveal, visibleDestination } from './reveal';
-import { shortcutOf, type Shortcut } from './shortcuts';
+import { shortcutOf, type KeyEnvironment, type Shortcut } from './shortcuts';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { UseCasePage } from './UseCasePage';
+import { useFindInPage } from './useFindInPage';
 import { useReadingSettings } from './useReadingSettings';
 
 const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 'reset' } as const;
 
 /** children は、本文の上に出す知らせ。 */
-type ReaderProps = { workspace: Workspace; firstPath: string; children: ReactNode };
+type ReaderProps = { workspace: Workspace; firstPath: string; host: Host; children: ReactNode };
 
-export function Reader({ workspace, firstPath, children }: ReaderProps) {
+export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
   const [history, setHistory] = useState(() => startHistory(topOf(firstPath)));
   const [view, setView] = useState<ScenarioView>('flow');
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
@@ -29,9 +32,12 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
   const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
   const [readingSettings, setReadingSettings] = useReadingSettings();
   const main = useRef<HTMLElement>(null);
+  const keyEnvironment = { host, isMac: navigator.userAgent.includes('Mac') };
 
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
+  const openBranch = useCallback((key: string) => setOpenBranches((current) => new Set(current).add(key)), []);
+  const find = useFindInPage(main, (id) => openBranch(branchKey(path, id)));
 
   // 開いた枝と図の分だけ高さが変わるので、開いた状態が DOM に反映されてから、画面に出る前に位置を合わせる
   useLayoutEffect(() => {
@@ -39,19 +45,20 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
     const arrival = arrivalOf(history);
     if (arrival.kind === 'restore') main.current.scrollTop = arrival.scrollTop;
     else if (!reveal(main.current, arrival.destination) && arrival.whenNotFound === 'top') main.current.scrollTop = 0;
-    main.current.focus({ preventScroll: true });
+    // 検索の欄を使いながら移ったときは、続けて次の一致へ移れるように、欄にフォーカスを残す
+    if (!(main.current.ownerDocument.activeElement instanceof HTMLInputElement)) main.current.focus({ preventScroll: true });
   }, [history]);
 
   const context = useMemo(() => {
     const navigate = (destination: Destination) => {
       const branch = branchToOpen(destination);
-      if (branch !== null) setOpenBranches((current) => new Set(current).add(branch));
+      if (branch !== null) openBranch(branch);
       const leavingScrollTop = main.current?.scrollTop ?? 0;
       const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
       setHistory((current) => visit(current, visible, leavingScrollTop));
     };
     return { workspace, navigate };
-  }, [workspace, view]);
+  }, [workspace, view, openBranch]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);
@@ -62,12 +69,17 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
     const leavingScrollTop = main.current?.scrollTop ?? 0;
     setHistory((current) => move(current, leavingScrollTop));
   };
-  useShortcuts((shortcut) => {
+  const openFind = () => {
+    setOpenPanel(null);
+    find.open();
+  };
+  useShortcuts(keyEnvironment, (shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
-    if (openPanel === 'quickOpen') return;
+    if (openPanel === 'quickOpen' && shortcut !== 'find') return;
     if (shortcut === 'back') travel(goBack);
     else if (shortcut === 'forward') travel(goForward);
     else if (shortcut === 'quickOpen') setOpenPanel('quickOpen');
+    else if (shortcut === 'find') openFind();
     else setReadingSettings(resized(readingSettings, RESIZES[shortcut]));
   });
 
@@ -83,16 +95,19 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
 
   return (
     <ReaderContext value={context}>
-      <div className="flex h-full">
+      <div className="flex h-full print:block">
         <Sidebar currentPath={path} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}
+            keyEnvironment={keyEnvironment}
             onBack={history.back.length > 0 ? () => travel(goBack) : null}
             onForward={history.forward.length > 0 ? () => travel(goForward) : null}
+            onFind={openFind}
             onQuickOpen={() => setOpenPanel('quickOpen')}
             readingMenu={
               <ReadingMenu
+                keyEnvironment={keyEnvironment}
                 settings={readingSettings}
                 onChange={setReadingSettings}
                 isOpen={openPanel === 'readingMenu'}
@@ -102,24 +117,27 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
             }
           />
           {children}
-          <main ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-auto px-7 pt-6 pb-24 outline-none">
-            {document?.kind === 'useCase' && (
-              <UseCasePage
-                key={path}
-                useCase={document}
-                view={view}
-                onViewChange={setView}
-                disclosure={branchDisclosure}
-                diagramDisclosure={diagramDisclosure}
-              />
-            )}
-            {document?.kind === 'document' && <DocumentView key={path} document={document} />}
-            {!document && (
-              <p className="pt-10 text-center text-muted">
-                このファイルは、移動されたか削除されました（{path}）。左の一覧から、ほかの文書を選んでください。
-              </p>
-            )}
-          </main>
+          <div className="relative min-h-0 flex-1">
+            <main ref={main} tabIndex={-1} className="h-full overflow-auto px-7 pt-6 pb-24 outline-none print:overflow-visible print:p-0">
+              {document?.kind === 'useCase' && (
+                <UseCasePage
+                  key={path}
+                  useCase={document}
+                  view={view}
+                  onViewChange={setView}
+                  disclosure={branchDisclosure}
+                  diagramDisclosure={diagramDisclosure}
+                />
+              )}
+              {document?.kind === 'document' && <DocumentView key={path} document={document} />}
+              {!document && (
+                <p className="pt-10 text-center text-muted">
+                  このファイルは、移動されたか削除されました（{path}）。左の一覧から、ほかの文書を選んでください。
+                </p>
+              )}
+            </main>
+            {find.isOpen && <FindBar find={find} isBehindPanel={openPanel !== null} />}
+          </div>
         </div>
       </div>
       {openPanel === 'quickOpen' && <QuickOpen onClose={closePanel} />}
@@ -133,10 +151,10 @@ function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
   return next;
 }
 
-function useShortcuts(run: (shortcut: Shortcut) => void) {
+function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => void) {
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
-      const shortcut = shortcutOf(event);
+      const shortcut = shortcutOf(event, environment);
       if (!shortcut) return;
       event.preventDefault();
       run(shortcut);

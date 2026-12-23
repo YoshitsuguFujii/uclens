@@ -8,6 +8,6 @@ export function searchUseCases(useCases: UseCase[], query: string): UseCase[] {
   });
 }
 
-function foldWidthAndCase(text: string): string {
+export function foldWidthAndCase(text: string): string {
   return text.normalize('NFKC').toLowerCase();
 }

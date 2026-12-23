@@ -5,7 +5,7 @@
   "version": "../package.json",
   "identifier": "com.yoshitsugufujii.uclens",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run build:viewer && npm run dev",
     "devUrl": "http://localhost:5317",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"

@@ -205,10 +205,38 @@ describe('リンク', () => {
     ]);
   });
 
+  it('書き出した HTML の相対パスのリンクでは、見つからないファイルだけを、確かめられないものにする', () => {
+    expect(targets('[a](./図.png) [b](./UC-012.md) [c](../notes/) [d](../../外.md)', orderSupplies.path, { rootPath: null })).toEqual([
+      { kind: 'unverifiable', href: './図.png' },
+      { kind: 'unverifiable', href: './UC-012.md' },
+      { kind: 'unavailable', href: '../notes/', reason: 'directory' },
+      { kind: 'outside', href: '../../外.md' },
+    ]);
+  });
+
   it('ファイルを 1 つだけ開いたときは、同じディレクトリのほかのファイルも範囲外にする', () => {
     expect(targets('[a](./UC-011.md)', orderSupplies.path, { coverage: 'file', files: [orderSupplies] })).toEqual([
       { kind: 'outside', href: './UC-011.md' },
     ]);
+  });
+
+  describe('ルートの場所を渡されていないとき', () => {
+    const linksFromHut = (hrefs: string[]) => targets(hrefs.map((href) => `[a](${href})`).join(' '), orderSupplies.path, { rootPath: null });
+
+    it('ルートの中の、読み込んだ文書を指す相対パスのリンクはたどれる', () => {
+      expect(linksFromHut(['../notes/調査.md', './UC-011.md'])).toEqual([page(note.path), page(openHut.path)]);
+    });
+
+    it.each(['../../notes/調査.md', '../../use-cases/notes/調査.md'])('ルートの外を指すリンク %s を、ルートの中の文書と取り違えない', (href) => {
+      expect(linksFromHut([href])).toEqual([{ kind: 'outside', href }]);
+    });
+
+    it.each(['/work/use-cases/notes/調査.md', '/use-cases/notes/調査.md', '/notes/調査.md'])(
+      '絶対パスのリンク %s は、ルートの中か外かを決めない',
+      (href) => {
+        expect(linksFromHut([href])).toEqual([{ kind: 'unverifiable', href }]);
+      },
+    );
   });
 
   it('節の外にある参照形式のリンクの定義を使う', () => {

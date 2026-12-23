@@ -24,7 +24,8 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
               <span className={`z-1 justify-self-end pr-3 tabular-nums ${branches ? 'pt-[calc((1lh-(--spacing(6)))/2)]' : ''}`}>
                 {branches ? (
                   <span className="grid size-6 place-items-center rounded-full border-[1.5px] border-accent bg-surface text-xs font-semibold text-accent">
-                    {step.number}
+                    {/* flex・grid やボタンの直下に文字を置くと、WebKit は、その文字に検索の色を付けない */}
+                    <span>{step.number}</span>
                   </span>
                 ) : (
                   <span className="font-semibold text-muted">{step.number}.</span>
@@ -41,7 +42,7 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
       {branches && branches.atAnyStep.length > 0 && (
         <div className="gutter-row mt-2 border-t border-dashed border-line pt-3">
           <div className="col-start-2 min-w-0">
-            <div className="font-semibold">どのステップでも</div>
+            <div data-find-skip className="font-semibold">どのステップでも</div>
             <BranchList list={branches.atAnyStep} useCase={useCase} disclosure={disclosure} />
           </div>
         </div>
@@ -75,22 +76,21 @@ function BranchView({ branch: { condition, lines }, useCase, disclosure }: { bra
         onClick={handleClick}
       >
         <button type="button" aria-expanded={isOpen} className="min-w-[1.8em] flex-none font-semibold text-branch tabular-nums">
-          {condition.id}
+          <span>{condition.id}</span>
         </button>
         <div className="min-w-0">
           <InlineMarkdown source={condition.text} document={useCase} />
         </div>
       </div>
-      {isOpen && (
-        <div className="pr-2.5 pl-1">
-          {condition.detail !== '' && (
-            <div className="pl-[3.4em]">
-              <Markdown source={condition.detail} document={useCase} />
-            </div>
-          )}
-          <ExtensionLines lines={lines} useCase={useCase} />
-        </div>
-      )}
+      {/* 閉じていても、中を検索で探せて、紙には出るように、DOM に置く */}
+      <div data-branch={condition.id} data-closed={isOpen ? undefined : ''} className={`pr-2.5 pl-1 ${isOpen ? '' : 'hidden print:block'}`}>
+        {condition.detail !== '' && (
+          <div className="pl-[3.4em]">
+            <Markdown source={condition.detail} document={useCase} />
+          </div>
+        )}
+        <ExtensionLines lines={lines} useCase={useCase} />
+      </div>
     </div>
   );
 }
@@ -120,7 +120,10 @@ export function ExtensionLines({ lines, useCase }: { lines: ExtensionLine[]; use
 function NumberedText({ line, useCase }: { line: Step | ExtensionLine; useCase: UseCase }) {
   return (
     <>
-      <InlineMarkdown source={line.text} document={useCase} />
+      {/* 文を、枝の一覧や続きの段落と同じ要素の直下に並べると、WebKit は、その文に検索の色を付けない */}
+      <div>
+        <InlineMarkdown source={line.text} document={useCase} />
+      </div>
       {line.detail !== '' && <Markdown source={line.detail} document={useCase} />}
     </>
   );

@@ -34,7 +34,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-10 bg-black/20 pt-[14vh]"
+      className="fixed inset-0 z-10 bg-black/20 pt-[14vh] print:hidden"
       onMouseDown={(event) => {
         // 既定の動作に任せると、閉じたあとに本文へ移したフォーカスが外れる
         event.preventDefault();

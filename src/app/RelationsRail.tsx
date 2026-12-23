@@ -11,7 +11,7 @@ export function RelationsRail({ useCase, surroundings: { uppers, lowers, referre
   return (
     <aside
       aria-label="ほかの文書との関係"
-      className="grid w-[295px] flex-none content-start gap-6 border-l border-line pl-[18px] text-[12.5px] xl:sticky xl:top-0 xl:max-h-[calc(100vh-86px)] xl:overflow-auto"
+      className="grid w-[295px] flex-none content-start gap-6 border-l border-line pl-[18px] text-[12.5px] xl:sticky xl:top-0 xl:max-h-[calc(100vh-86px)] xl:overflow-auto print:static print:max-h-none print:overflow-visible"
     >
       {uppers.length + lowers.length > 0 && (
         <section>

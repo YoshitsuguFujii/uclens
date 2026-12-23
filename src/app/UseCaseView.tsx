@@ -32,6 +32,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
             {hasActors && (
               <button
                 type="button"
+                data-find-skip
                 aria-expanded={diagramDisclosure.isOpen}
                 className="text-accent underline decoration-accent/35 underline-offset-3 hover:decoration-accent"
                 onClick={diagramDisclosure.toggle}
@@ -77,7 +78,14 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
       {(level || useCase.level) && (
         <span className={`inline-flex items-center gap-1.5 ${useCase.level ? LEVELS[useCase.level].color : ''}`}>
           <LevelMark level={useCase.level} />
-          {level ? <InlineMarkdown source={level.text} document={useCase} /> : useCase.level && LEVELS[useCase.level].label}
+          {level ? (
+            // flex の直下に文字を置くと、WebKit は、その文字に検索の色を付けない
+            <span>
+              <InlineMarkdown source={level.text} document={useCase} />
+            </span>
+          ) : (
+            useCase.level && <span data-find-skip>{LEVELS[useCase.level].label}</span>
+          )}
         </span>
       )}
       {primaryActor && (
@@ -85,7 +93,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
           {primaryActor.label}: <InlineMarkdown source={primaryActor.text} document={useCase} />
         </span>
       )}
-      {!hasScopeField && <span>スコープ: {useCase.scope.name}</span>}
+      {!hasScopeField && <span data-find-skip>スコープ: {useCase.scope.name}</span>}
       {children}
     </div>
   );
@@ -144,7 +152,7 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
         <section>
           {section.heading !== null && <SectionHeading heading={section.heading} useCase={useCase} />}
           {section.unparsed && (
-            <p className="gutter-row text-muted">
+            <p data-find-skip className="gutter-row text-muted">
               <span className="col-start-2 text-[0.8em]">枝の形にできないため、原文のまま表示しています（{section.unparsed.reason}）</span>
             </p>
           )}
@@ -161,7 +169,7 @@ function SectionHeading({ heading, useCase, children }: { heading: string; useCa
         <h2 className="text-[1.25em] leading-normal font-semibold">
           <InlineMarkdown source={heading} document={useCase} />
         </h2>
-        <span className="ml-auto">{children}</span>
+        <span data-find-skip className="ml-auto">{children}</span>
       </div>
     </div>
   );

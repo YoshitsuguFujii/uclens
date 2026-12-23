@@ -7,45 +7,58 @@ use serde::Serialize;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
-    root_path: String,
-    coverage: CoverageKind,
-    files: Vec<MarkdownFile>,
-    unloaded: Vec<UnloadedEntry>,
+    /// None は、書き出した HTML に渡すもの。この Mac の中の場所も、unloaded も入れない。
+    pub root_path: Option<String>,
+    pub coverage: CoverageKind,
+    pub files: Vec<MarkdownFile>,
+    pub unloaded: Vec<UnloadedEntry>,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-enum CoverageKind {
+pub enum CoverageKind {
     Directory,
     File,
 }
 
 #[derive(Debug, Serialize)]
-struct MarkdownFile {
-    path: String,
-    text: String,
+pub struct MarkdownFile {
+    pub path: String,
+    pub text: String,
 }
 
 #[derive(Debug, Serialize)]
-struct UnloadedEntry {
-    path: String,
-    reason: UnloadedReason,
+pub struct UnloadedEntry {
+    pub path: String,
+    pub reason: UnloadedReason,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-enum UnloadedReason {
+pub enum UnloadedReason {
     NotMarkdown,
     SkippedDirectory,
     OutsideRoot,
     Unreadable,
 }
 
-/// 読み込んでよい範囲。どちらのパスも、シンボリックリンクを解いた絶対パス。
+#[derive(Default)]
+struct Contents {
+    files: Vec<MarkdownFile>,
+    unloaded: Vec<UnloadedEntry>,
+}
+
+/// 読み込んでよい範囲。
 #[derive(Clone, Debug)]
 pub enum Root {
     Directory(PathBuf),
-    File { directory: PathBuf, file: PathBuf },
+    /// name は、渡されたパスの末尾の名前。シンボリックリンクなら、file の名前と違う。
+    /// アプリで開いたときは、macOS がリンクを解いてから渡すので、リンク先の名前になる。
+    File {
+        directory: PathBuf,
+        file: PathBuf,
+        name: String,
+    },
 }
 
 impl Root {
@@ -60,7 +73,8 @@ impl Root {
         }
         read_document(&canonical).map_err(|error| describe(path, &error))?;
         let directory = canonical.parent().unwrap_or(Path::new("/")).to_path_buf();
-        Ok(Self::File { directory, file: canonical })
+        let name = path.file_name().or(canonical.file_name()).unwrap_or_default().to_string_lossy().into_owned();
+        Ok(Self::File { directory, file: canonical, name })
     }
 
     pub fn directory(&self) -> &Path {
@@ -86,45 +100,52 @@ impl Root {
     }
 
     pub fn load(&self) -> Result<Snapshot, String> {
-        let mut snapshot = Snapshot {
-            root_path: self.directory().to_string_lossy().into_owned(),
-            coverage: CoverageKind::Directory,
-            files: Vec::new(),
-            unloaded: Vec::new(),
-        };
-        match self {
+        let mut contents = Contents::default();
+        let coverage = match self {
             Self::Directory(directory) => {
                 let mut ancestors = vec![directory.clone()];
-                read_directory(directory, &mut ancestors, "", &mut snapshot).map_err(|error| describe(directory, &error))?;
+                read_directory(directory, &mut ancestors, "", &mut contents).map_err(|error| describe(directory, &error))?;
+                CoverageKind::Directory
             }
-            Self::File { directory, file } => {
-                snapshot.coverage = CoverageKind::File;
+            Self::File { directory, file, .. } => {
+                // ファイルまで canonicalize して比べると、名前の大文字と小文字だけを変えたときも、違う場所になる
+                let is_link = file.symlink_metadata().map_err(|error| describe(file, &error))?.is_symlink();
+                if is_link || directory.canonicalize().map_err(|error| describe(directory, &error))? != *directory {
+                    return Err(format!("開いた場所が、開いたあとに変わっています。開き直してください: {}", file.display()));
+                }
                 let path = file.strip_prefix(directory).unwrap_or(file).to_string_lossy().into_owned();
                 let text = read_document(file).map_err(|error| describe(file, &error))?;
-                snapshot.files.push(MarkdownFile { path, text });
+                contents.files.push(MarkdownFile { path, text });
+                CoverageKind::File
             }
-        }
-        Ok(snapshot)
+        };
+        Ok(Snapshot {
+            root_path: Some(self.directory().to_string_lossy().into_owned()),
+            coverage,
+            files: contents.files,
+            unloaded: contents.unloaded,
+        })
     }
 }
 
 /// ancestors は、ルートから directory までの実体のパス。シンボリックリンクの循環を見つけるために持つ。
-fn read_directory(directory: &Path, ancestors: &mut Vec<PathBuf>, prefix: &str, snapshot: &mut Snapshot) -> io::Result<()> {
+fn read_directory(directory: &Path, ancestors: &mut Vec<PathBuf>, prefix: &str, contents: &mut Contents) -> io::Result<()> {
     let mut names: Vec<_> = fs::read_dir(directory)?.filter_map(|entry| Some(entry.ok()?.file_name())).collect();
     names.sort();
     for name in names {
         let path = format!("{prefix}{}", name.to_string_lossy());
-        if let Err(reason) = read_entry(&directory.join(&name), &path, ancestors, snapshot) {
-            snapshot.unloaded.push(UnloadedEntry { path, reason });
+        if let Err(reason) = read_entry(&directory.join(&name), &path, ancestors, contents) {
+            contents.unloaded.push(UnloadedEntry { path, reason });
         }
     }
     Ok(())
 }
 
-fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, snapshot: &mut Snapshot) -> Result<(), UnloadedReason> {
-    let canonical = entry
-        .canonicalize()
-        .map_err(|_| if is_markdown(entry) { UnloadedReason::Unreadable } else { UnloadedReason::NotMarkdown })?;
+fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, contents: &mut Contents) -> Result<(), UnloadedReason> {
+    let canonical = entry.canonicalize().map_err(|error| {
+        let is_missing = error.kind() == io::ErrorKind::NotFound;
+        if is_missing && !is_markdown(entry) { UnloadedReason::NotMarkdown } else { UnloadedReason::Unreadable }
+    })?;
     // シンボリックリンクの先の変化は、実体のパスで届く。実体の場所でも除外を決めないと、読んだのに監視しない文書ができる
     let real = canonical.strip_prefix(&ancestors[0]).map_err(|_| UnloadedReason::OutsideRoot)?;
     if canonical.is_dir() {
@@ -132,7 +153,7 @@ fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, snapshot: 
             return Err(UnloadedReason::SkippedDirectory);
         }
         ancestors.push(canonical.clone());
-        let result = read_directory(&canonical, ancestors, &format!("{path}/"), snapshot);
+        let result = read_directory(&canonical, ancestors, &format!("{path}/"), contents);
         ancestors.pop();
         return result.map_err(|_| UnloadedReason::Unreadable);
     }
@@ -144,7 +165,7 @@ fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, snapshot: 
         return Err(UnloadedReason::SkippedDirectory);
     }
     let text = read_document(&canonical).map_err(|_| UnloadedReason::Unreadable)?;
-    snapshot.files.push(MarkdownFile { path: path.to_owned(), text });
+    contents.files.push(MarkdownFile { path: path.to_owned(), text });
     Ok(())
 }
 
@@ -157,7 +178,7 @@ fn read_document(file: &Path) -> io::Result<String> {
 }
 
 /// ルートからの相対パスだけで決める。消えたファイルの通知でも、同じ判定を使えるようにするため。
-fn is_document(relative: &Path) -> bool {
+pub fn is_document(relative: &Path) -> bool {
     is_markdown(relative) && !is_in_skipped_directory(relative)
 }
 
@@ -170,7 +191,7 @@ pub fn is_markdown(path: &Path) -> bool {
     path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown"))
 }
 
-fn is_skipped_directory(relative: &Path) -> bool {
+pub fn is_skipped_directory(relative: &Path) -> bool {
     relative.iter().any(|name| name == "node_modules" || name.to_string_lossy().starts_with('.'))
 }
 
@@ -311,6 +332,19 @@ mod tests {
     }
 
     #[test]
+    fn 権限が無くて種類を確かめられないものは_読めないものとして挙げる() {
+        let root = directory_with(&[("UC-001.md", "本文"), ("鍵/hut/UC-002.md", "本文")]);
+        let locked = root.path().join("鍵");
+        symlink(locked.join("hut"), root.path().join("hut")).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o444)).unwrap();
+        let snapshot = load(root.path());
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+
+        assert_eq!(files(&snapshot), [("UC-001.md", "本文")]);
+        assert_eq!(unloaded(&snapshot), [("hut", &UnloadedReason::Unreadable), ("鍵/hut", &UnloadedReason::Unreadable)]);
+    }
+
+    #[test]
     fn markdown_でないファイルを指すシンボリックリンクは_名前が_markdown_でも読まない() {
         let root = directory_with(&[("メモ.txt", "メモ")]);
         symlink(root.path().join("メモ.txt"), root.path().join("UC-001.md")).unwrap();
@@ -383,7 +417,41 @@ mod tests {
 
         assert_eq!(files(&snapshot), [("UC-001.md", "本文")]);
         assert!(matches!(snapshot.coverage, CoverageKind::File));
-        assert_eq!(snapshot.root_path, root.path().canonicalize().unwrap().to_string_lossy());
+        assert_eq!(snapshot.root_path.unwrap(), root.path().canonicalize().unwrap().to_string_lossy());
+    }
+
+    #[test]
+    fn 開いたファイルが_あとからほかのファイルへのリンクに変わったら_リンク先を読まない() {
+        let outside = directory_with(&[("secret.md", "外の文書")]);
+        let directory = directory_with(&[("UC-001.md", "本文")]);
+        let file = directory.path().join("UC-001.md");
+        let root = Root::open(&file).unwrap();
+        fs::remove_file(&file).unwrap();
+        symlink(outside.path().join("secret.md"), &file).unwrap();
+
+        assert!(root.load().unwrap_err().starts_with("開いた場所が、開いたあとに変わっています"));
+    }
+
+    #[test]
+    fn 開いたファイルの名前の大文字と小文字だけを変えても_読み続ける() {
+        let directory = directory_with(&[("UC-001.md", "本文")]);
+        let file = directory.path().join("UC-001.md");
+        let root = Root::open(&file).unwrap();
+        fs::rename(&file, directory.path().join("uc-001.md")).unwrap();
+
+        assert_eq!(files(&root.load().unwrap()), [("UC-001.md", "本文")]);
+    }
+
+    #[test]
+    fn 開いたファイルのディレクトリが_あとからほかの場所へのリンクに変わったら_リンク先を読まない() {
+        let outside = directory_with(&[("UC-001.md", "外の文書")]);
+        let parent = directory_with(&[("hut/UC-001.md", "本文")]);
+        let hut = parent.path().join("hut");
+        let root = Root::open(&hut.join("UC-001.md")).unwrap();
+        fs::remove_dir_all(&hut).unwrap();
+        symlink(outside.path(), &hut).unwrap();
+
+        assert!(root.load().unwrap_err().starts_with("開いた場所が、開いたあとに変わっています"));
     }
 
     #[test]

@@ -10,6 +10,10 @@ export function branchToOpen(destination: Destination): string | null {
   return branchKey(destination.path, describeExtensionId(destination.id).branch);
 }
 
+export function closedBranchContaining(element: Element | null): HTMLElement | null {
+  return element?.closest<HTMLElement>('[data-closed]') ?? null;
+}
+
 export function togglesBranch(clicked: { closest: (selector: string) => unknown }, selection: { isCollapsed: boolean } | null): boolean {
   if (clicked.closest('a') !== null) return false;
   // キーボードで押したときのクリックは、ボタンに届く。本文のどこかを選択したままでも開閉できるようにする

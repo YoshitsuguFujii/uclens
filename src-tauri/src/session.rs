@@ -18,6 +18,15 @@ impl Session {
         Ok(Self::Opened { root, _watcher: watcher })
     }
 
+    /// 開いている場所が無ければ、利用者に見せる理由を返す。
+    pub fn opened_root(&self) -> Result<Root, String> {
+        match self {
+            Self::NothingOpened => Err("何も開いていません。ターミナルで uclens <ディレクトリ> を実行してください".to_owned()),
+            Self::Failed(message) => Err(message.clone()),
+            Self::Opened { root, .. } => Ok(root.clone()),
+        }
+    }
+
     /// 開けなかったとき、すでに開いている場所があれば、その場所と監視を保ったまま Err で理由を返す。
     pub fn switch_to(&mut self, opened: Result<Self, String>) -> Result<(), String> {
         match (opened, &self) {
@@ -74,5 +83,15 @@ mod tests {
         session.switch_to(Session::open(second.path(), || {})).unwrap();
 
         assert!(matches!(session, Session::Opened { root, .. } if root.directory() == second.path().canonicalize().unwrap()));
+    }
+
+    #[test]
+    fn 書き出す場所として_開いている場所を返し_無ければ理由を返す() {
+        let directory = TempDir::new().unwrap();
+        let opened = Session::open(directory.path(), || {}).unwrap();
+
+        assert_eq!(opened.opened_root().unwrap().directory(), directory.path().canonicalize().unwrap());
+        assert!(Session::NothingOpened.opened_root().unwrap_err().starts_with("何も開いていません"));
+        assert_eq!(Session::Failed("見つかりません: docs".to_owned()).opened_root().unwrap_err(), "見つかりません: docs");
     }
 }
