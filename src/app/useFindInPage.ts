@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { matchIndexToMoveTo, type FindDirection } from './findPosition';
-import { closedBranchIdAt, countRangesBeforeReadingPosition, findRanges, scrollToCenter, startsAtSamePlace } from './findRanges';
+import {
+  closedBranchIdAt,
+  countRangesBeforeMatch,
+  countRangesBeforeReadingPosition,
+  findRanges,
+  scrollToCenter,
+  startsAtSamePlace,
+} from './findRanges';
 
 /** currentIndex は、まだどの一致にも移っていなければ null。 */
 type Found = { ranges: Range[]; currentIndex: number | null };
@@ -83,10 +90,6 @@ function foundKeepingCurrent({ ranges: previousRanges, currentIndex }: Found, ra
   const previous = currentIndex === null ? undefined : previousRanges[currentIndex];
   const index = previous ? ranges.findIndex((range) => startsAtSamePlace(range, previous)) : -1;
   return { ranges, currentIndex: index === -1 ? null : index };
-}
-
-function countRangesBeforeMatch(place: Range, ranges: Range[]): number {
-  return ranges.filter((range) => range.compareBoundaryPoints(Range.START_TO_START, place) < 0).length;
 }
 
 function highlight({ ranges, currentIndex }: Found) {

@@ -16,6 +16,7 @@ use session::Session;
 use workspace::{Root, Snapshot};
 
 const SOURCE_EVENT: &str = "source-event";
+const MAIN_WINDOW: &str = "main";
 
 struct AppState(Mutex<Session>);
 
@@ -50,7 +51,7 @@ fn load_workspace(state: State<'_, AppState>) -> LoadResult {
 }
 
 fn open_root(app: &AppHandle, path: &Path) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         let _ = window.unminimize();
         let _ = window.set_focus();
     }

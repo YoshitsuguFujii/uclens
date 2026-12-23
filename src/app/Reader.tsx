@@ -36,7 +36,8 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
 
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
-  const find = useFindInPage(main, (id) => setOpenBranches((current) => new Set(current).add(branchKey(path, id))));
+  const openBranch = useCallback((key: string) => setOpenBranches((current) => new Set(current).add(key)), []);
+  const find = useFindInPage(main, (id) => openBranch(branchKey(path, id)));
 
   // 開いた枝と図の分だけ高さが変わるので、開いた状態が DOM に反映されてから、画面に出る前に位置を合わせる
   useLayoutEffect(() => {
@@ -51,13 +52,13 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
   const context = useMemo(() => {
     const navigate = (destination: Destination) => {
       const branch = branchToOpen(destination);
-      if (branch !== null) setOpenBranches((current) => new Set(current).add(branch));
+      if (branch !== null) openBranch(branch);
       const leavingScrollTop = main.current?.scrollTop ?? 0;
       const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
       setHistory((current) => visit(current, visible, leavingScrollTop));
     };
     return { workspace, host, navigate };
-  }, [workspace, host, view]);
+  }, [workspace, host, view, openBranch]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);

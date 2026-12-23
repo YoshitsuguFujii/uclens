@@ -2,6 +2,7 @@ use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem};
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
+use crate::MAIN_WINDOW;
 use crate::export;
 use crate::workspace::Root;
 
@@ -56,7 +57,7 @@ fn default_file_name(root: &Root) -> String {
 
 fn show_failure(app: &AppHandle, message: String) {
     let mut dialog = app.dialog().message(message).title("HTML に書き出せませんでした").kind(MessageDialogKind::Error);
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         dialog = dialog.parent(&window);
     }
     dialog.show(|_| {});

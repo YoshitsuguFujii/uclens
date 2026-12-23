@@ -4,12 +4,6 @@ export type Shortcut = 'back' | 'forward' | 'quickOpen' | 'find' | 'largerText' 
 
 export type KeyEnvironment = { host: Host; isMac: boolean };
 
-// 書き出した HTML では、印刷・履歴の移動・拡大と縮小のキーをブラウザに任せる
-const SHORTCUTS: Record<Host, ReadonlySet<Shortcut>> = {
-  app: new Set(['back', 'forward', 'quickOpen', 'find', 'largerText', 'smallerText', 'defaultText']),
-  exportedHtml: new Set(['find']),
-};
-
 const KEY_NAMES: Record<Shortcut, string> = {
   back: '[',
   forward: ']',
@@ -18,6 +12,12 @@ const KEY_NAMES: Record<Shortcut, string> = {
   largerText: '＋',
   smallerText: '−',
   defaultText: '0',
+};
+
+// 書き出した HTML では、印刷・履歴の移動・拡大と縮小のキーをブラウザに任せる
+const SHORTCUTS: Record<Host, ReadonlySet<Shortcut>> = {
+  app: new Set(Object.keys(KEY_NAMES) as Shortcut[]),
+  exportedHtml: new Set(['find']),
 };
 
 type KeyPress = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;

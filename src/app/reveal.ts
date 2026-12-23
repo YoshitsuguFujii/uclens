@@ -2,6 +2,7 @@ import GithubSlugger, { slug } from 'github-slugger';
 import { parseInlineMarkdown, plainText } from '../core/mdast';
 import type { Destination, ParsedDocument } from '../core/model';
 import { layOutScenario, type ScenarioView } from '../core/scenario';
+import { closedBranchContaining } from './branches';
 
 /** フローでは、拡張がすべて枝に付くと、拡張の節の見出しが出ない。その見出しを指すリンクは、最初の枝へ移す。 */
 export function visibleDestination(destination: Destination, document: ParsedDocument | undefined, view: ScenarioView): Destination {
@@ -39,7 +40,6 @@ function findHeading(container: HTMLElement, fragment: string): Element | null {
   return shownElements(container, 'article :is(h1, h2, h3, h4, h5, h6)').find((heading) => slugger.slug(heading.textContent) === fragment) ?? null;
 }
 
-/** 閉じた枝の中身は、検索のために DOM に置かれていても、移る先にしない。 */
 function shownElements(container: HTMLElement, selector: string): Element[] {
-  return [...container.querySelectorAll(selector)].filter((element) => element.closest('[hidden]') === null);
+  return [...container.querySelectorAll(selector)].filter((element) => closedBranchContaining(element) === null);
 }

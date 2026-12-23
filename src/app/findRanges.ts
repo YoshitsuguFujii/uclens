@@ -1,4 +1,5 @@
 import { findInBlock } from '../core/findText';
+import { closedBranchContaining } from './branches';
 
 /** 閉じた枝の中も含め、書かれた順に返す。 */
 export function findRanges(container: HTMLElement, query: string): Range[] {
@@ -38,14 +39,18 @@ export function startsAtSamePlace(one: Range, other: Range): boolean {
 }
 
 export function closedBranchIdAt(range: Range): string | null {
-  return closedPartAt(range)?.dataset.branch ?? null;
+  return closedBranchContaining(range.startContainer.parentElement)?.dataset.branch ?? null;
+}
+
+export function countRangesBeforeMatch(match: Range, ranges: Range[]): number {
+  return ranges.filter((range) => range.compareBoundaryPoints(Range.START_TO_START, match) < 0).length;
 }
 
 export function countRangesBeforeReadingPosition(container: HTMLElement, ranges: Range[]): number {
   const { top } = container.getBoundingClientRect();
   const firstAhead = ranges.findIndex((range) => {
     // 閉じた枝の中には位置が無いので、枝の条件の行で比べる
-    const shown = closedPartAt(range)?.parentElement ?? range;
+    const shown = closedBranchContaining(range.startContainer.parentElement)?.parentElement ?? range;
     return shown.getBoundingClientRect().bottom > top;
   });
   return firstAhead === -1 ? ranges.length : firstAhead;
@@ -59,8 +64,4 @@ export function scrollToCenter(container: HTMLElement, range: Range) {
   }
   const [target, frame] = [range.getBoundingClientRect(), container.getBoundingClientRect()];
   container.scrollTop += target.top + target.height / 2 - (frame.top + frame.height / 2);
-}
-
-function closedPartAt(range: Range): HTMLElement | null {
-  return range.startContainer.parentElement?.closest<HTMLElement>('[hidden]') ?? null;
 }
