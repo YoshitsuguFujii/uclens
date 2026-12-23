@@ -33,7 +33,7 @@ export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPan
         className="w-44 outline-none"
         onChange={({ target, nativeEvent }) => {
           setText(target.value);
-          // 変換の途中の文字で探すと、読んでいる位置が動き、関係の無い枝が開く
+          // 変換の途中の文字で探すと、読んでいる位置が、関係の無い一致へ動く
           if (!(nativeEvent instanceof InputEvent && nativeEvent.isComposing)) search(target.value);
         }}
         onCompositionEnd={({ currentTarget }) => search(currentTarget.value)}

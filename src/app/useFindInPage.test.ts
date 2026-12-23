@@ -50,6 +50,35 @@ async function type(text: string, { isComposing = false } = {}) {
 
 const note = (text: string): MarkdownFile => ({ path: 'README.md', text });
 
+describe('最初の一致が、閉じた枝の中にあるとき', () => {
+  const useCase = {
+    path: 'UC-010.md',
+    text: '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 予約を示す。\n\n## 拡張\n\n1a. 雨:\n  1a1. 予約を延ばす。',
+  };
+  const isBranchOpen = () => !element('[data-branch="1a"]').hidden;
+
+  it('打っている間は、枝を開かず、どの一致にも移らない', async () => {
+    await openApp([useCase]);
+    await openFind();
+
+    await type('予約');
+
+    expect(status()).toBe('2 件');
+    expect(isBranchOpen()).toBe(false);
+  });
+
+  it('Enter で移ると、枝を開く', async () => {
+    await openApp([useCase]);
+    await openFind();
+    await type('予約');
+
+    await press('Enter');
+
+    expect(status()).toBe('1 / 2');
+    expect(isBranchOpen()).toBe(true);
+  });
+});
+
 describe('検索の途中で、ファイルが書き換わったとき', () => {
   it('いまの一致が残っていれば、前に一致が増えても、その一致のままにする', async () => {
     const { rewrite } = await openApp([note('予約一\n\n- 予約二')]);

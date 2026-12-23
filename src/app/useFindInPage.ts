@@ -76,7 +76,11 @@ export function useFindInPage(main: RefObject<HTMLElement | null>, openBranch: (
       const ranges = findRanges(main.current, nextQuery);
       const previous = found.currentIndex === null ? undefined : found.ranges[found.currentIndex];
       const countBefore = previous ? countRangesBeforeMatch(previous, ranges) : countRangesBeforeReadingPosition(main.current, ranges);
-      moveTo(ranges, matchIndexToMoveTo('next', null, ranges.length, countBefore));
+      const index = matchIndexToMoveTo('next', null, ranges.length, countBefore);
+      const first = index === null ? undefined : ranges[index];
+      // 打っている途中の語で枝を開くと、打ち終えたあとも、関係の無い枝が開いたまま残る
+      const isInClosedBranch = first !== undefined && closedBranchIdAt(first) !== null;
+      moveTo(ranges, isInClosedBranch ? null : index);
     },
     move: (direction: FindDirection) => {
       if (!main.current) return;
