@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { licenseNotices, npmPackage, STYLE_PACKAGES } from './licenseNotices.ts';
+import { BUNDLED_DEV_PACKAGES, licenseNotices, npmPackage } from './licenseNotices.ts';
 
 const root = join(import.meta.dirname, '..');
 const cargo = (...args) =>
@@ -19,9 +19,9 @@ function linkedCrates() {
 
 function bundledPackages() {
   const { packages } = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
-  const stylePaths = STYLE_PACKAGES.map((name) => `node_modules/${name}`);
+  const bundledDevPaths = BUNDLED_DEV_PACKAGES.map((name) => `node_modules/${name}`);
   return Object.entries(packages)
-    .filter(([path, { dev }]) => path !== '' && (!dev || stylePaths.includes(path)))
+    .filter(([path, { dev }]) => path !== '' && (!dev || bundledDevPaths.includes(path)))
     .map(([path]) => npmPackage(join(root, path)));
 }
 

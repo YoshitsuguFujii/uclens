@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { htmlComment, licenseNotices, npmPackage, STYLE_PACKAGES } from './scripts/licenseNotices.ts';
+import { BUNDLED_DEV_PACKAGES, htmlComment, licenseNotices, npmPackage } from './scripts/licenseNotices.ts';
 
 const PACKAGES = join(import.meta.dirname, 'node_modules');
 /** これがそのまま入った HTML を、文字化けとみなして受け付けない置き場がある。 */
@@ -66,7 +66,7 @@ function viewerLicenses(moduleIds: string[]): string {
     const path = id.replace(/^\0/, `${PACKAGES}/`);
     return path.match(/^.*\/node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0] ?? [];
   });
-  const stylePackages = STYLE_PACKAGES.map((name) => join(PACKAGES, name));
-  const directories = new Set([import.meta.dirname, ...scriptPackages, ...stylePackages]);
+  const bundledDevPackages = BUNDLED_DEV_PACKAGES.map((name) => join(PACKAGES, name));
+  const directories = new Set([import.meta.dirname, ...scriptPackages, ...bundledDevPackages]);
   return `この HTML を表示するプログラム（UC Lens）と、その中に入っているパッケージのライセンス\n\n${licenseNotices([...directories].map(npmPackage))}`;
 }

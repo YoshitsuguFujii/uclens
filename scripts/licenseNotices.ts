@@ -11,8 +11,8 @@ export interface Dependency {
   directory: string;
 }
 
-/** CSS が画面に入るパッケージ。CSS の元のパッケージはビルドの結果に残らないので、ここで決める。 */
-export const STYLE_PACKAGES = ['tailwindcss'];
+/** 開発用の依存のうち、コードが配布物に入るもの。rolldown は補助のコードを JS に足し、tailwindcss は CSS の元になる。 */
+export const BUNDLED_DEV_PACKAGES = ['rolldown', 'tailwindcss'];
 
 export const NOTICE_SEPARATOR = `\n\n${'-'.repeat(80)}\n\n`;
 
