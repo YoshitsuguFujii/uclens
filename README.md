@@ -83,7 +83,7 @@ Printing the page prints the whole document, including the steps of collapsed ex
 
 If some Markdown files or directories cannot be read because of their encoding or permissions, the rest is still exported. `uclens export` prints the relative path of each unreadable item to standard error. The app lists them in the sidebar and in a dialog after the export.
 
-Targets of symbolic links that point outside the exported location are not read and are not in the HTML. `uclens export` prints the relative paths of such links to standard error when they are Markdown files or directories. The app lists them in a dialog after the export. The dialog lists up to 10 items and shows only the number of the rest. When the target of a link cannot be found, only links with a Markdown file name are reported.
+Targets of symbolic links that point outside the exported location are not read and are not in the HTML. `uclens export` prints the relative paths of such links to standard error when they are Markdown files or directories. The app lists them in a dialog after the export. When there are many, the dialog shows only the number of the rest; `uclens export` prints all of them. Links to a directory that cannot be found and links that point into a skipped directory are left out of the HTML without a message.
 
 The file contains the full text of every Markdown file that was read, including files whose names start with `.`, so export only a location you are willing to share. The only location information the app adds is the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac, no name of the opened directory, and no names of files that were not read. There is one exception: if you open a symbolic link to a Markdown file in the app and export it, the HTML contains the name of the file the link points to. Use `uclens export` to keep the name of the link instead. Use cases directly under the opened directory get the scope name 「ユースケース」 (use cases). Later changes to the Markdown are not reflected.
 
@@ -160,7 +160,7 @@ src-tauri/     Reads and watches files, checks that they are in range, receives 
 cli/           The uclens command
 scripts/       Builds the zip for release and installs it
 examples/      Samples to try, in English and Japanese
-fixtures/      Fictional use cases for tests and development
+fixtures/      Fictional use cases in Japanese, for tests, development, and trying the app
 ```
 
 ## License

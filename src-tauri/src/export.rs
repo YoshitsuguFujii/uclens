@@ -8,7 +8,7 @@ use crate::workspace::{Root, Snapshot, UnloadedEntry, UnloadedReason, is_documen
 const VIEWER: &str = include_str!("../../dist-viewer/viewer.html");
 const SNAPSHOT_PLACE: &str = "__UCLENS_SNAPSHOT__";
 
-/// HTML に入らなかった Markdown とディレクトリの、開いた場所からの相対パス。
+/// HTML に入らなかった Markdown とディレクトリの、開いた場所からの相対パス。種類を確かめられなかったものも入る。
 #[derive(Debug, PartialEq)]
 pub struct Omitted {
     pub unreadable: Vec<String>,
