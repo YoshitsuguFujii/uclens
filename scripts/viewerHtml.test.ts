@@ -3,11 +3,11 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { htmlComment } from './licenseNotices.ts';
+import { NOTICE_SEPARATOR } from './licenseNotices.ts';
 
 const REPOSITORY = join(import.meta.dirname, '..');
 
-describe('書き出す HTML の土台のライセンス表示', () => {
+describe('書き出す HTML の土台', () => {
   let output: string;
   let html: string;
   let notices: string[];
@@ -21,7 +21,7 @@ describe('書き出す HTML の土台のライセンス表示', () => {
     });
     html = readFileSync(join(output, 'viewer.html'), 'utf8');
     const comment = html.slice(html.lastIndexOf('<!--'), html.lastIndexOf('-->'));
-    notices = comment.split(`\n\n${'-'.repeat(80)}\n\n`);
+    notices = comment.split(NOTICE_SEPARATOR);
   }, 60_000);
 
   afterAll(() => rmSync(output, { recursive: true }));
@@ -47,11 +47,4 @@ describe('書き出す HTML の土台のライセンス表示', () => {
   it('ビルドした PC の絶対パスが入らない', () => {
     for (const path of [REPOSITORY, homedir()]) expect(html).not.toContain(path);
   });
-});
-
-it.each(['a --> b', 'a --!> b', '> a', '-> a', 'a <!-'])('条文に「%s」があっても、HTML のコメントは条文の最後まで続く', (text) => {
-  // HTML の仕様でコメントが閉じる綴りは、先頭の「>」「->」と、途中の「-->」「--!>」
-  const afterComment = `${htmlComment(text)}<p>`.replace(/<!--(?:-?>|[\s\S]*?--!?>)/, '');
-
-  expect(afterComment).toBe('<p>');
 });

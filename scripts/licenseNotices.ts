@@ -14,6 +14,8 @@ export interface Dependency {
 /** CSS が画面に入るパッケージ。CSS の元のパッケージはビルドの結果に残らないので、ここで決める。 */
 export const STYLE_PACKAGES = ['tailwindcss'];
 
+export const NOTICE_SEPARATOR = `\n\n${'-'.repeat(80)}\n\n`;
+
 /** 依存ごとの著作権表示と条文を、1 つの文章にする。配布してよいと言い切れない依存があれば、例外にする。 */
 export function licenseNotices(dependencies: Dependency[]): string {
   const licensed = dependencies.map(withLicenseTexts).sort((a, b) => a.name.localeCompare(b.name));
@@ -24,7 +26,7 @@ export function licenseNotices(dependencies: Dependency[]): string {
   if (concerns.length > 0) throw new Error(`配布してよいかを確かめる必要がある依存があります\n${concerns.join('\n')}`);
   const needsStandardTexts = licensed.some(({ licenseTexts }) => licenseTexts.length === 0);
   const standardTexts = Object.entries(needsStandardTexts ? STANDARD_TEXTS : {}).map(([name, text]) => `Standard license text: ${name}\n\n${text}`);
-  return `${[...licensed.map(licenseNotice), ...standardTexts].join(`\n\n${'-'.repeat(80)}\n\n`)}\n`;
+  return `${[...licensed.map(licenseNotice), ...standardTexts].join(NOTICE_SEPARATOR)}\n`;
 }
 
 /** 画面に出ない HTML のコメントにする。文章の中の綴りでコメントが閉じないように、「--」と「>」の間を空ける。 */
