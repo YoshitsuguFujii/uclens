@@ -45,7 +45,7 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
       {branches && branches.atAnyStep.length > 0 && (
         <div className="gutter-row mt-2 border-t border-dashed border-line pt-3">
           <div className="col-start-2 min-w-0">
-            <div className="font-semibold">どのステップでも</div>
+            <div data-find-skip className="font-semibold">どのステップでも</div>
             <BranchList list={branches.atAnyStep} useCase={useCase} disclosure={disclosure} />
           </div>
         </div>

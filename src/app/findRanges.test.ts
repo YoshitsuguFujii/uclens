@@ -23,15 +23,34 @@ it.each([
 });
 
 describe('画面が原文に足した文字', () => {
-  const body = '[見積](./見積.xlsx)を送る。';
+  const steps = '## 主成功シナリオ\n\n1. 頼む。';
 
-  it('一致しない', () => {
-    expect(found(body, 'リンク切れ')).toEqual([]);
-    expect(document.body.textContent).toContain('リンク切れ');
+  it.each([
+    ['開けないリンクの印', '[見積](./見積.xlsx)を送る。', 'リンク切れ'],
+    ['画像の代わりに出す印', '![小屋](./hut.png)', '画像'],
+    ['説明の無い画像の、ファイルのパス', '![](./hut.png)', 'hut.png'],
+    ['原文に無いスコープ', steps, 'スコープ'],
+    ['どのステップでも起きる拡張の見出し', `${steps}\n\n## 拡張\n\n*a. 雨:`, 'どのステップでも'],
+    ['枝の形にできない理由', '## 主成功シナリオ\n\n1. 頼む。\n1. 示す。\n3. 送る。', '枝の形にできない'],
+    ['見せ方の切り替え', `${steps}\n\n## 拡張\n\n1a. 雨:`, '原文の並び'],
+    ['図を開くボタン', `- 主アクター: 小屋番\n\n${steps}`, '図で見る'],
+  ])('%sには、一致しない', (_, body, added) => {
+    expect(found(body, added)).toEqual([]);
+    expect(document.body.textContent).toContain(added);
   });
 
-  it('前後の原文は、続けて読める語として一致する', () => {
-    expect(found(body, '見積を送る')).toHaveLength(1);
+  it('ディレクトリの名前から決めたレベルには、一致しない', () => {
+    document.body.innerHTML = renderUseCase(`# UC-010: 荷上げ\n\n${steps}`, 'flow', { path: 'summary/UC-010.md' });
+
+    expect(findRanges(document.body, '要約')).toEqual([]);
+    expect(document.body.textContent).toContain('要約');
+  });
+
+  it.each([
+    ['開けないリンクの印', '[見積](./見積.xlsx)を送る。', '見積を送る'],
+    ['画像の代わりに出す印', '荷を![小屋の図](./hut.png)で示す。', '荷を小屋の図で示す'],
+  ])('%sの前後の原文は、続けて読める語として一致する', (_, body, query) => {
+    expect(found(body, query)).toHaveLength(1);
   });
 });
 

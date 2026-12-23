@@ -32,7 +32,13 @@ const COMPONENTS: Partial<Components> = {
     return target ? <LinkView target={target}>{children}</LinkView> : <span>{children}</span>;
   },
   // 画像は読み込まない。外部のアドレスを指すと、通信が起きるため
-  img: ({ alt, src }) => <span className="text-muted">［画像: {alt || String(src)}］</span>,
+  img: ({ alt, src }) => (
+    <span className="text-muted">
+      <span data-find-skip>［画像: </span>
+      {alt || <span data-find-skip>{String(src)}</span>}
+      <span data-find-skip>］</span>
+    </span>
+  ),
   table: (properties) => (
     <div className="table-scroll">
       <table {...properties} />

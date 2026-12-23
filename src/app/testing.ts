@@ -6,14 +6,14 @@ import { buildWorkspace, type Workspace } from '../core/workspace';
 import { ReaderContext } from './ReaderContext';
 import { UseCasePage } from './UseCasePage';
 
-type UseCaseOptions = { isOpen?: boolean; isDiagramOpen?: boolean; keepsClosedBranchesInDom?: boolean };
+type UseCaseOptions = { path?: string; isOpen?: boolean; isDiagramOpen?: boolean; keepsClosedBranchesInDom?: boolean };
 
 export function renderUseCase(
   text: string,
   view: ScenarioView,
-  { isOpen = true, isDiagramOpen = false, keepsClosedBranchesInDom = false }: UseCaseOptions = {},
+  { path = 'UC-010.md', isOpen = true, isDiagramOpen = false, keepsClosedBranchesInDom = false }: UseCaseOptions = {},
 ): string {
-  const workspace = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [{ path: 'UC-010.md', text }], unloaded: [] });
+  const workspace = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [{ path, text }], unloaded: [] });
   const [useCase] = workspace.useCases;
   if (!useCase) throw new Error('UC として読めていない');
   const disclosure = { isOpen: () => isOpen, toggle: () => {}, keepsClosedBranchesInDom };

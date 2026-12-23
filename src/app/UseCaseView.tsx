@@ -78,7 +78,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
       {(level || useCase.level) && (
         <span className={`inline-flex items-center gap-1.5 ${useCase.level ? LEVELS[useCase.level].color : ''}`}>
           <LevelMark level={useCase.level} />
-          {level ? <InlineMarkdown source={level.text} document={useCase} /> : useCase.level && LEVELS[useCase.level].label}
+          {level ? <InlineMarkdown source={level.text} document={useCase} /> : useCase.level && <span data-find-skip>{LEVELS[useCase.level].label}</span>}
         </span>
       )}
       {primaryActor && (
@@ -86,7 +86,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
           {primaryActor.label}: <InlineMarkdown source={primaryActor.text} document={useCase} />
         </span>
       )}
-      {!hasScopeField && <span>スコープ: {useCase.scope.name}</span>}
+      {!hasScopeField && <span data-find-skip>スコープ: {useCase.scope.name}</span>}
       {children}
     </div>
   );
