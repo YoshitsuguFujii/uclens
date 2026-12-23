@@ -173,3 +173,30 @@ describe('ほかの文書へ移ったとき', () => {
     expect(document.activeElement).toBe(element('main'));
   });
 });
+
+describe('ユースケースを探す欄を開いている間', () => {
+  const openQuickOpen = async () => {
+    await openApp([note('予約'), { path: 'b.md', text: '# 二つ目' }]);
+    await act(async () => element('nav [title="b.md"]').click());
+    await press('p', { metaKey: true });
+    element('[role=dialog]');
+  };
+
+  it('⌘F を押すと、欄を閉じて、文書の中の検索を開く', async () => {
+    await openQuickOpen();
+
+    await openFind();
+
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('⌘[ を押しても、欄を開いたまま、文書を移らない', async () => {
+    await openQuickOpen();
+
+    await press('[', { metaKey: true });
+
+    expect(document.querySelector('[role=dialog]')).not.toBeNull();
+    expect(element('main').textContent).toBe('二つ目');
+  });
+});

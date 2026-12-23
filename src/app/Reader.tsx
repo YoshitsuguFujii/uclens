@@ -75,7 +75,7 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
   };
   useShortcuts(keyEnvironment, (shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
-    if (openPanel === 'quickOpen') return;
+    if (openPanel === 'quickOpen' && shortcut !== 'find') return;
     if (shortcut === 'back') travel(goBack);
     else if (shortcut === 'forward') travel(goForward);
     else if (shortcut === 'quickOpen') setOpenPanel('quickOpen');
