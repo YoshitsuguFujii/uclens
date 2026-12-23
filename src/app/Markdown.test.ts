@@ -1,10 +1,9 @@
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { WorkspaceSnapshot } from '../core/snapshot';
 import { buildWorkspace } from '../core/workspace';
 import { Markdown } from './Markdown';
-import { ReaderContext } from './ReaderContext';
+import { renderInReader } from './testing';
 
 type Place = Pick<WorkspaceSnapshot, 'rootPath' | 'unloaded'>;
 
@@ -17,7 +16,7 @@ function markOf(href: string, place: Place) {
   const workspace = buildWorkspace({ coverage: 'directory', files, ...place });
   const [document] = workspace.plainDocuments;
   if (!document) throw new Error('文書として読めていない');
-  const html = renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, createElement(Markdown, { source, document })));
+  const html = renderInReader(workspace, createElement(Markdown, { source, document }));
   return {
     title: html.match(/title="([^"]*)"/)?.[1],
     label: html.match(/<small[^>]*>([^<]*)/)?.[1],

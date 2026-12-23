@@ -5,15 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MarkdownFile } from '../core/snapshot';
 import { createMemorySource } from '../platform/memorySource';
 import { App } from './App';
+import { stubMissingInJsdom } from './testing';
 
 let root: Root;
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  // jsdom に無いもの。レイアウトをしないので、位置はどれも 0 とする
-  vi.stubGlobal('CSS', { escape: (text: string) => text });
-  Range.prototype.getBoundingClientRect = () => new DOMRect();
-  Element.prototype.scrollIntoView = () => {};
+  stubMissingInJsdom();
 });
 
 afterEach(async () => {

@@ -56,6 +56,7 @@ function install({ args = [] as string[], isAppleSilicon = true } = {}) {
 
 const command = () => join(home, '.local/bin/uclens');
 const installedApp = () => join(home, 'Applications/UC Lens.app');
+const commandEnvironment = (variables: Record<string, string>) => ({ PATH: `${work}/bin:/usr/bin:/bin`, ...variables });
 const installedVersion = () => readFileSync(join(installedApp(), 'version'), 'utf8');
 
 describe.runIf(process.platform === 'darwin')('install.sh', () => {
@@ -147,7 +148,7 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
 
 describe.runIf(process.platform === 'darwin')('uclens コマンドが開くアプリ', () => {
   const openArguments = (path: string, variables: Record<string, string> = {}) =>
-    execFileSync(path, [work], { env: { PATH: `${work}/bin:/usr/bin:/bin`, ...variables }, encoding: 'utf8' }).trim().split('\n');
+    execFileSync(path, [work], { env: commandEnvironment(variables), encoding: 'utf8' }).trim().split('\n');
 
   it('UCLENS_APP が無ければ、入れたコマンドは一緒に入れたアプリで開く', () => {
     install();
@@ -168,7 +169,7 @@ describe.runIf(process.platform === 'darwin')('uclens コマンドが開くア�
 
 describe.runIf(process.platform === 'darwin')('uclens export', () => {
   const runUclens = (args: string[], { path = command(), variables = {} as Record<string, string> } = {}) => {
-    const { status, stdout, stderr } = spawnSync(path, args, { cwd: work, env: { PATH: `${work}/bin:/usr/bin:/bin`, ...variables }, encoding: 'utf8' });
+    const { status, stdout, stderr } = spawnSync(path, args, { cwd: work, env: commandEnvironment(variables), encoding: 'utf8' });
     return { status, stdout, stderr };
   };
   const writeApp = (app: string, body: string) => writeExecutable(join(app, 'Contents/MacOS/uclens'), body);

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseUseCase } from '../core/testing';
 import type { Destination } from '../core/model';
 import { reveal, visibleDestination } from './reveal';
-import { renderUseCase } from './testing';
+import { renderUseCase, stubMissingInJsdom } from './testing';
 
 const useCaseWith = (extensions: string, heading = '拡張') =>
   parseUseCase(`# UC-010: 荷上げを頼む\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 示す。\n\n## ${heading}\n\n${extensions}`);
@@ -31,11 +31,7 @@ describe('拡張の節を指すリンクの行き先', () => {
 });
 
 describe('検索のために閉じた枝の中身が DOM にあるとき', () => {
-  beforeEach(() => {
-    // jsdom に無いもの
-    vi.stubGlobal('CSS', { escape: (text: string) => text });
-    Element.prototype.scrollIntoView = () => {};
-  });
+  beforeEach(stubMissingInJsdom);
   afterEach(() => vi.unstubAllGlobals());
 
   const revealedIn = (isOpen: boolean, destination: Destination) => {
