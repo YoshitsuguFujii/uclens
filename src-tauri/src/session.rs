@@ -18,6 +18,15 @@ impl Session {
         Ok(Self::Opened { root, _watcher: watcher })
     }
 
+    /// 開いている場所が無ければ、利用者に見せる理由を返す。
+    pub fn opened_root(&self) -> Result<Root, String> {
+        match self {
+            Self::NothingOpened => Err("何も開いていません。ターミナルで uclens <ディレクトリ> を実行してください".to_owned()),
+            Self::Failed(message) => Err(message.clone()),
+            Self::Opened { root, .. } => Ok(root.clone()),
+        }
+    }
+
     /// 開けなかったとき、すでに開いている場所があれば、その場所と監視を保ったまま Err で理由を返す。
     pub fn switch_to(&mut self, opened: Result<Self, String>) -> Result<(), String> {
         match (opened, &self) {

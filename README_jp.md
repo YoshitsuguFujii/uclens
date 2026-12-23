@@ -62,6 +62,18 @@ uclens docs/UC-001.md     # ファイルを 1 つだけ読み込む
 
 `.` で始まるディレクトリと `node_modules` は読み込まない。渡した場所の外へのリンクは「範囲外」と示し、開かない。
 
+### HTML に書き出す
+
+UC Lens を入れていない人にも、1 つの HTML ファイルで渡せる。ブラウザで開けば、アプリと同じ画面で読める。通信はしない。
+
+```sh
+uclens export docs/use-cases -o use-cases.html
+```
+
+アプリでは、メニューの「ファイル > HTML として書き出す…」（⇧⌘E）で、いま開いている場所を書き出す。
+
+HTML には、読み込んだ Markdown の全文が入る。渡してよい文書だけの場所を書き出す。この Mac の中の絶対パスは入れない。入れるのは、開いたディレクトリの名前と、その中の相対パスだけにする。書き出したあとの変更は反映されない。
+
 ## 画面
 
 ### 長い UC を読む
@@ -115,6 +127,7 @@ macOS の外観の設定に合わせて切り替わる。
 npm run dev                                  # ブラウザで、fixtures の架空のデータを表示する
 npm run tauri dev -- -- -- "$PWD/fixtures"  # アプリとして起動する
 npm run lint && npm run typecheck && npm test
+npm run build:viewer                         # 書き出す HTML の土台。アプリに取り込むので、cargo の前に作る
 (cd src-tauri && cargo clippy --all-targets && cargo test)
 ```
 
@@ -124,7 +137,7 @@ npm run lint && npm run typecheck && npm test
 src/core/      UC の解析と関係の算出。React にも Tauri にも依存しない
 src/app/       画面
 src/platform/  ファイルの読み込みの差し替え口（Tauri 版・メモリ版）
-src-tauri/     ファイルの読み込み・範囲の検査・監視・開く場所の受け取り
+src-tauri/     ファイルの読み込み・範囲の検査・監視・開く場所の受け取り・HTML の書き出し
 cli/           起動コマンド
 scripts/       配布する zip の作成と、入れるためのスクリプト
 examples/      試すためのサンプル（日本語と英語）

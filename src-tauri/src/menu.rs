@@ -1,0 +1,63 @@
+use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem};
+use tauri::{AppHandle, Manager, Wry};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+
+use crate::export;
+use crate::workspace::Root;
+
+const EXPORT_HTML: &str = "export-html";
+
+/// macOS の既定のメニューに、書き出しの項目を足す。
+pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let menu = Menu::default(app)?;
+    let submenus = menu.items()?.into_iter().filter_map(|item| match item {
+        MenuItemKind::Submenu(submenu) => Some(submenu),
+        _ => None,
+    });
+    for submenu in submenus {
+        if submenu.text()? == "File" {
+            submenu.set_text("ファイル")?;
+            submenu.prepend_items(&[
+                &MenuItem::with_id(app, EXPORT_HTML, "HTML として書き出す…", true, Some("Cmd+Shift+E"))?,
+                &PredefinedMenuItem::separator(app)?,
+            ])?;
+        }
+    }
+    Ok(menu)
+}
+
+pub fn is_export(event: &MenuEvent) -> bool {
+    event.id() == EXPORT_HTML
+}
+
+/// 保存先を選ばせて書き出す。保存先のパスを画面から受け取らないように、ダイアログもここで出す。
+pub fn export_html(app: &AppHandle, opened: Result<Root, String>) {
+    let root = match opened {
+        Ok(root) => root,
+        Err(message) => return show_failure(app, message),
+    };
+    let handle = app.clone();
+    app.dialog().file().set_file_name(default_file_name(&root)).add_filter("HTML", &["html"]).save_file(move |chosen| {
+        let Some(chosen) = chosen else { return };
+        let written = chosen.into_path().map_err(|error| error.to_string()).and_then(|output| export::write_html(&root, &output));
+        if let Err(message) = written {
+            show_failure(&handle, message);
+        }
+    });
+}
+
+fn default_file_name(root: &Root) -> String {
+    let name = match root {
+        Root::Directory(directory) => directory.file_name(),
+        Root::File { file, .. } => file.file_stem(),
+    };
+    format!("{}.html", name.unwrap_or("uclens".as_ref()).to_string_lossy())
+}
+
+fn show_failure(app: &AppHandle, message: String) {
+    let mut dialog = app.dialog().message(message).title("HTML に書き出せませんでした").kind(MessageDialogKind::Error);
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.parent(&window);
+    }
+    dialog.show(|_| {});
+}
