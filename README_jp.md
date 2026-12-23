@@ -42,6 +42,13 @@ git clone https://github.com/YoshitsuguFujii/uclens.git
 uclens uclens/examples/ja
 ```
 
+UC がもっと多いものは、架空の山小屋の予約サービス「やまどまり」で試せる。開けないリンクの表示を見られるように、リンク先の無いリンクも入れてある。
+
+```sh
+uclens uclens/fixtures
+uclens export uclens/fixtures -o yamadomari.html   # ブラウザで読める HTML に書き出す
+```
+
 ## 使い方
 
 ```sh

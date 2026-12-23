@@ -42,6 +42,13 @@ git clone https://github.com/YoshitsuguFujii/uclens.git
 uclens uclens/examples/en
 ```
 
+For a larger set, try Yamadomari, a booking service for a fictional mountain hut. It is written in Japanese. Some of its links have no target on purpose, so that you can see how UC Lens shows them.
+
+```sh
+uclens uclens/fixtures
+uclens export uclens/fixtures -o yamadomari.html   # Export to HTML that opens in a browser
+```
+
 ## Use
 
 ```sh
