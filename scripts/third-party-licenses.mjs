@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BUNDLED_DEV_PACKAGES, licenseNotices, npmPackage } from './licenseNotices.ts';
+import { bundledPackagePaths, licenseNotices, npmPackage } from './licenseNotices.ts';
 
 const root = join(import.meta.dirname, '..');
 const cargo = (...args) =>
@@ -19,10 +19,7 @@ function linkedCrates() {
 
 function bundledPackages() {
   const { packages } = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
-  const bundledDevPaths = BUNDLED_DEV_PACKAGES.map((name) => `node_modules/${name}`);
-  return Object.entries(packages)
-    .filter(([path, { dev }]) => path !== '' && (!dev || bundledDevPaths.includes(path)))
-    .map(([path]) => npmPackage(join(root, path)));
+  return bundledPackagePaths(packages).map((path) => npmPackage(join(root, path)));
 }
 
 writeFileSync(process.argv[2], licenseNotices([...linkedCrates(), ...bundledPackages()]));

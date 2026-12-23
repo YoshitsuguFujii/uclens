@@ -14,6 +14,12 @@ export interface Dependency {
 /** rolldown は補助のコードを JS に足し、tailwindcss は CSS の元になる。 */
 export const BUNDLED_DEV_PACKAGES = ['rolldown', 'tailwindcss'];
 
+/** 配布物に入るパッケージの、package-lock.json の packages のキー。 */
+export function bundledPackagePaths(packages: Record<string, { dev?: boolean }>): string[] {
+  const bundledDevPaths = BUNDLED_DEV_PACKAGES.map((name) => `node_modules/${name}`);
+  return Object.entries(packages).flatMap(([path, { dev }]) => (path !== '' && (!dev || bundledDevPaths.includes(path)) ? [path] : []));
+}
+
 export const NOTICE_SEPARATOR = `\n\n${'-'.repeat(80)}\n\n`;
 
 export function licenseNotices(dependencies: Dependency[]): string {

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { htmlComment, licenseNotices, type Dependency } from './licenseNotices.ts';
+import { bundledPackagePaths, htmlComment, licenseNotices, type Dependency } from './licenseNotices.ts';
 
 describe('依存のライセンスの文章', () => {
   let work: string;
@@ -43,4 +43,10 @@ it.each(['a --> b', 'a --!> b', '> a', '-> a', 'a <!-'])('条文に「%s」が�
   const afterComment = `${htmlComment(text)}<p>`.replace(/<!--(?:-?>|[\s\S]*?--!?>)/, '');
 
   expect(afterComment).toBe('<p>');
+});
+
+it('アプリの表示に入れるパッケージは、実行用の依存と、コードが配布物に入る開発用の依存だけにする', () => {
+  const packages = { '': {}, 'node_modules/react': {}, 'node_modules/rolldown': { dev: true }, 'node_modules/vite': { dev: true } };
+
+  expect(bundledPackagePaths(packages)).toEqual(['node_modules/react', 'node_modules/rolldown']);
 });

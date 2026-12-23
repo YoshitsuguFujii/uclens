@@ -9,7 +9,7 @@ describe('HTML の中に移す JS', () => {
     ['正規表現', "'a<!--b'.replace(/<!--/, '')", 'ab'],
     ['u の付いた正規表現', "'a<!--b'.replace(/<!--/u, '')", 'ab'],
     ['v の付いた正規表現', "'a<!--b'.replace(/<!--/v, '')", 'ab'],
-  ])('%sに、要素を閉じる綴り・コメントの始まり・置き換え文字があっても、意味を変えずに、それらを無くす', (_, code, value) => {
+  ])('%sに書いた、HTML の中に置けない綴りを、意味を変えずに無くす', (_, code, value) => {
     const escaped = escapeForScriptElement(code);
 
     expect(escaped).not.toMatch(/<!--|<\/script|\uFFFD/i);
