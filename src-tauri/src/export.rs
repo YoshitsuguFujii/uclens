@@ -40,7 +40,7 @@ fn is_mentioned(entry: &UnloadedEntry, files: &[MarkdownFile]) -> bool {
 fn embed(snapshot: &Snapshot) -> String {
     let json = serde_json::to_string(snapshot).expect("文字列だけの構造は、必ず JSON にできる");
     // 本文の </script> で、JSON を入れた要素が閉じないようにする。
-    // 置き換え文字は、そのまま入った HTML の公開を断るところ（Claude の Artifacts など）がある
+    // 置き換え文字がそのまま入った HTML を、文字化けとみなして受け付けない置き場がある
     let json = json.replace('<', "\\u003c").replace(char::REPLACEMENT_CHARACTER, "\\ufffd");
     VIEWER.replacen(SNAPSHOT_PLACE, &json, 1)
 }

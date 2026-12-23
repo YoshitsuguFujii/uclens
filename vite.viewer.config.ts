@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { htmlComment, licenseNotices, npmPackage, STYLE_PACKAGES } from './scripts/licenseNotices.ts';
 
 const PACKAGES = join(import.meta.dirname, 'node_modules');
-/** これがそのまま入った HTML は、文字化けとみなされて、公開を断られることがある（Claude の Artifacts など）。 */
+/** これがそのまま入った HTML を、文字化けとみなして受け付けない置き場がある。 */
 const REPLACEMENT_CHARACTER = '\uFFFD';
 
 /** 書き出す HTML の土台を作る。Rust が、これに読み込んだ文書を埋め込む。 */
