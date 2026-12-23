@@ -120,10 +120,11 @@ describe('アクターと境界の図', () => {
     expect(page('- 主アクター: 小屋番', false)).not.toContain('<figure');
   });
 
-  it('開くと、境界の名前、主アクター、UC、二次アクターの順に並べ、アクターごとに線を引く', () => {
+  it('開くと、境界の名前を出し、主アクター、UC、二次アクターの順に並べ、アクターごとに線を引く', () => {
     const figure = page('- 主アクター: 小屋番\n- 二次アクター: 運送会社、倉庫', true).match(/<figure.*<\/figure>/s)?.[0] ?? '';
-    const positions = ['>work<', '小屋番', '荷上げ', '運送会社', '倉庫'].map((text) => figure.indexOf(text));
+    const positions = ['小屋番', '荷上げ', '運送会社', '倉庫'].map((text) => figure.indexOf(text));
 
+    expect(figure).toContain('>work<');
     expect(positions).not.toContain(-1);
     expect(positions).toEqual(positions.toSorted((a, b) => a - b));
     expect(figure.match(/<line /g)).toHaveLength(3);

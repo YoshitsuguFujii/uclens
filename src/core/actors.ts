@@ -15,7 +15,7 @@ export function actorsOf(useCase: ParsedUseCase): Actors {
 
 /**
  * かっこやリンクの文字の中の読点は、1 つの名前か補足の一部なので区切りにしない。
- * 強調やコードの途中で切ると記号が文字として出るので、その記号があれば分けない。
+ * 強調・打ち消し線・コードの途中で切ると記号が文字として出るので、その記号があれば分けない。
  */
 function splitNames(text: string): string[] {
   if (/[*_`~]/.test(text)) return [text];
