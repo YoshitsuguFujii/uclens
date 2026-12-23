@@ -3326,7 +3326,9 @@ name = "uclens"
 version = "0.1.0"
 dependencies = [
  "notify",
+ "percent-encoding",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tempfile",

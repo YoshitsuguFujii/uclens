@@ -32,6 +32,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build:viewer
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - run: scripts/package-release.sh
       - name: Install from the zip into an empty home

@@ -7,34 +7,34 @@ use serde::Serialize;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
-    root_path: String,
-    coverage: CoverageKind,
-    files: Vec<MarkdownFile>,
-    unloaded: Vec<UnloadedEntry>,
+    pub root_path: String,
+    pub coverage: CoverageKind,
+    pub files: Vec<MarkdownFile>,
+    pub unloaded: Vec<UnloadedEntry>,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-enum CoverageKind {
+pub enum CoverageKind {
     Directory,
     File,
 }
 
 #[derive(Debug, Serialize)]
-struct MarkdownFile {
-    path: String,
-    text: String,
+pub struct MarkdownFile {
+    pub path: String,
+    pub text: String,
 }
 
 #[derive(Debug, Serialize)]
-struct UnloadedEntry {
-    path: String,
-    reason: UnloadedReason,
+pub struct UnloadedEntry {
+    pub path: String,
+    pub reason: UnloadedReason,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-enum UnloadedReason {
+pub enum UnloadedReason {
     NotMarkdown,
     SkippedDirectory,
     OutsideRoot,

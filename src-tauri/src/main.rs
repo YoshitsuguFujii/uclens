@@ -1,15 +1,18 @@
+mod export;
 mod session;
 mod watch;
 mod workspace;
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::sync::Mutex;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 
 use session::Session;
-use workspace::Snapshot;
+use workspace::{Root, Snapshot};
 
 const SOURCE_EVENT: &str = "source-event";
 
@@ -61,13 +64,43 @@ fn open_root(app: &AppHandle, path: &Path) {
     let _ = app.emit(SOURCE_EVENT, event);
 }
 
-fn main() {
+/// `uclens --export <開く場所> <出力>`。画面を出さずに書き出して終わる。
+fn export_from_command_line(arguments: &[OsString]) -> ExitCode {
+    let [source, output] = arguments else {
+        eprintln!("uclens: --export には、開く場所と出力の 2 つを渡してください");
+        return ExitCode::from(64);
+    };
+    let output = Path::new(output);
+    match Root::open(Path::new(source)).and_then(|root| export::write_html(&root, output)) {
+        Ok(()) => {
+            println!("{}", output.display());
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("uclens: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [option, rest @ ..] = &arguments[..]
+        && option == "--export"
+    {
+        return export_from_command_line(rest);
+    }
+    run_app(arguments.first().map(PathBuf::from));
+    ExitCode::SUCCESS
+}
+
+/// path は、.app を通さずに起動したとき（開発時）の引数。
+fn run_app(path: Option<PathBuf>) {
     let app = tauri::Builder::default()
         .manage(AppState(Mutex::new(Session::NothingOpened)))
         .invoke_handler(tauri::generate_handler![load_workspace])
-        .setup(|app| {
-            // .app を通さずに起動したとき（開発時）の引数
-            if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
+        .setup(move |app| {
+            if let Some(path) = path {
                 open_root(app.handle(), &path);
             }
             Ok(())
