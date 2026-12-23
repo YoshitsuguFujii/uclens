@@ -1,4 +1,4 @@
-use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem};
+use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
@@ -8,23 +8,29 @@ use crate::workspace::Root;
 
 const EXPORT_HTML: &str = "export-html";
 
-/// macOS の既定のメニューに、書き出しの項目を足す。
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::default(app)?;
-    let submenus = menu.items()?.into_iter().filter_map(|item| match item {
-        MenuItemKind::Submenu(submenu) => Some(submenu),
-        _ => None,
-    });
-    for submenu in submenus {
-        if submenu.text()? == "File" {
+    let export = MenuItem::with_id(app, EXPORT_HTML, "HTML として書き出す…", true, Some("Cmd+Shift+E"))?;
+    match file_submenu(&menu)? {
+        Some(submenu) => {
             submenu.set_text("ファイル")?;
-            submenu.prepend_items(&[
-                &MenuItem::with_id(app, EXPORT_HTML, "HTML として書き出す…", true, Some("Cmd+Shift+E"))?,
-                &PredefinedMenuItem::separator(app)?,
-            ])?;
+            submenu.prepend_items(&[&export, &PredefinedMenuItem::separator(app)?])?;
         }
+        // 書き出しの入口はこのメニューだけなので、既定のメニューの見出しが変わっても出す
+        None => menu.insert(&Submenu::with_items(app, "ファイル", true, &[&export])?, 1)?,
     }
     Ok(menu)
+}
+
+fn file_submenu(menu: &Menu<Wry>) -> tauri::Result<Option<Submenu<Wry>>> {
+    for item in menu.items()? {
+        if let MenuItemKind::Submenu(submenu) = item
+            && submenu.text()? == "File"
+        {
+            return Ok(Some(submenu));
+        }
+    }
+    Ok(None)
 }
 
 pub fn is_export(event: &MenuEvent) -> bool {
