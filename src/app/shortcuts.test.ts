@@ -7,6 +7,7 @@ it.each([
   ['⌘[', { ...COMMAND, key: '[' }, 'back'],
   ['⌘]', { ...COMMAND, key: ']' }, 'forward'],
   ['⌘P', { ...COMMAND, key: 'p' }, 'quickOpen'],
+  ['⌘F', { ...COMMAND, key: 'f' }, 'find'],
   ['Shift を押して打つ ⌘＋', { ...COMMAND, shiftKey: true, key: '+' }, 'largerText'],
   ['US 配列で Shift を押さない ⌘＋', { ...COMMAND, key: '=' }, 'largerText'],
   ['JIS 配列で Shift を押さない ⌘＋', { ...COMMAND, key: ';' }, 'largerText'],

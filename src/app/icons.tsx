@@ -40,3 +40,27 @@ export const DisclosureIcon = ({ isOpen }: { isOpen: boolean }) => (
     <path fill="currentColor" stroke="none" d={isOpen ? 'M1.5 4 5 8.5 8.5 4Z' : 'M3 2.5 7.5 6 3 9.5Z'} />
   </Icon>
 );
+
+export const FindIcon = () => (
+  <Icon width={12}>
+    <path d="M8.5 5A3.5 3.5 0 1 1 1.5 5a3.5 3.5 0 0 1 7 0ZM7.6 7.6 11 11" />
+  </Icon>
+);
+
+export const PreviousMatchIcon = () => (
+  <Icon width={12}>
+    <path d="M2 8l4-4 4 4" />
+  </Icon>
+);
+
+export const NextMatchIcon = () => (
+  <Icon width={12}>
+    <path d="M2 4l4 4 4-4" />
+  </Icon>
+);
+
+export const CloseIcon = () => (
+  <Icon width={12}>
+    <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+  </Icon>
+);

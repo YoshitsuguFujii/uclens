@@ -32,6 +32,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
             {hasActors && (
               <button
                 type="button"
+                data-find-skip
                 aria-expanded={diagramDisclosure.isOpen}
                 className="text-accent underline decoration-accent/35 underline-offset-3 hover:decoration-accent"
                 onClick={diagramDisclosure.toggle}
@@ -144,7 +145,7 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
         <section>
           {section.heading !== null && <SectionHeading heading={section.heading} useCase={useCase} />}
           {section.unparsed && (
-            <p className="gutter-row text-muted">
+            <p data-find-skip className="gutter-row text-muted">
               <span className="col-start-2 text-[0.8em]">枝の形にできないため、原文のまま表示しています（{section.unparsed.reason}）</span>
             </p>
           )}
@@ -161,7 +162,7 @@ function SectionHeading({ heading, useCase, children }: { heading: string; useCa
         <h2 className="text-[1.25em] leading-normal font-semibold">
           <InlineMarkdown source={heading} document={useCase} />
         </h2>
-        <span className="ml-auto">{children}</span>
+        <span data-find-skip className="ml-auto">{children}</span>
       </div>
     </div>
   );

@@ -4,7 +4,12 @@ import type { Branch, ScenarioLayout } from '../core/scenario';
 import { togglesBranch } from './branches';
 import { InlineMarkdown, Markdown } from './Markdown';
 
-export type BranchDisclosure = { isOpen: (branchId: string) => boolean; toggle: (branchId: string) => void };
+/** keepsClosedInDom は、閉じた枝の中身も、隠して DOM に置くか。 */
+export type BranchDisclosure = {
+  isOpen: (branchId: string) => boolean;
+  toggle: (branchId: string) => void;
+  keepsClosedInDom: boolean;
+};
 
 type ScenarioFlowProps = {
   steps: Step[];
@@ -81,8 +86,8 @@ function BranchView({ branch: { condition, lines }, useCase, disclosure }: { bra
           <InlineMarkdown source={condition.text} document={useCase} />
         </div>
       </div>
-      {isOpen && (
-        <div className="pr-2.5 pl-1">
+      {(isOpen || disclosure.keepsClosedInDom) && (
+        <div hidden={!isOpen} data-branch={condition.id} className="pr-2.5 pl-1">
           {condition.detail !== '' && (
             <div className="pl-[3.4em]">
               <Markdown source={condition.detail} document={useCase} />

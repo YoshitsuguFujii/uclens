@@ -4,6 +4,7 @@ import type { ScenarioView } from '../core/scenario';
 import { findDocument, type Workspace } from '../core/workspace';
 import { branchKey, branchToOpen } from './branches';
 import { DocumentView } from './DocumentView';
+import { FindBar } from './FindBar';
 import { arrivalOf, goBack, goForward, startHistory, visit } from './history';
 import { QuickOpen } from './QuickOpen';
 import { ReaderContext } from './ReaderContext';
@@ -14,6 +15,7 @@ import { shortcutOf, type Shortcut } from './shortcuts';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { UseCasePage } from './UseCasePage';
+import { useFindInPage } from './useFindInPage';
 import { useReadingSettings } from './useReadingSettings';
 
 const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 'reset' } as const;
@@ -32,6 +34,7 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
 
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
+  const find = useFindInPage(main, (id) => setOpenBranches((current) => new Set(current).add(branchKey(path, id))));
 
   // 開いた枝と図の分だけ高さが変わるので、開いた状態が DOM に反映されてから、画面に出る前に位置を合わせる
   useLayoutEffect(() => {
@@ -39,7 +42,8 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
     const arrival = arrivalOf(history);
     if (arrival.kind === 'restore') main.current.scrollTop = arrival.scrollTop;
     else if (!reveal(main.current, arrival.destination) && arrival.whenNotFound === 'top') main.current.scrollTop = 0;
-    main.current.focus({ preventScroll: true });
+    // 検索の欄を使いながら移ったときは、続けて次の一致へ移れるように、欄にフォーカスを残す
+    if (!(main.current.ownerDocument.activeElement instanceof HTMLInputElement)) main.current.focus({ preventScroll: true });
   }, [history]);
 
   const context = useMemo(() => {
@@ -62,18 +66,24 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
     const leavingScrollTop = main.current?.scrollTop ?? 0;
     setHistory((current) => move(current, leavingScrollTop));
   };
+  const openFind = () => {
+    setOpenPanel(null);
+    find.open();
+  };
   useShortcuts((shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
     if (openPanel === 'quickOpen') return;
     if (shortcut === 'back') travel(goBack);
     else if (shortcut === 'forward') travel(goForward);
     else if (shortcut === 'quickOpen') setOpenPanel('quickOpen');
+    else if (shortcut === 'find') openFind();
     else setReadingSettings(resized(readingSettings, RESIZES[shortcut]));
   });
 
   const branchDisclosure = {
     isOpen: (id: string) => openBranches.has(branchKey(path, id)),
     toggle: (id: string) => setOpenBranches((current) => toggled(current, branchKey(path, id))),
+    keepsClosedInDom: find.isOpen,
   };
 
   const diagramDisclosure = {
@@ -90,6 +100,7 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
             document={document}
             onBack={history.back.length > 0 ? () => travel(goBack) : null}
             onForward={history.forward.length > 0 ? () => travel(goForward) : null}
+            onFind={openFind}
             onQuickOpen={() => setOpenPanel('quickOpen')}
             readingMenu={
               <ReadingMenu
@@ -102,24 +113,27 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
             }
           />
           {children}
-          <main ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-auto px-7 pt-6 pb-24 outline-none">
-            {document?.kind === 'useCase' && (
-              <UseCasePage
-                key={path}
-                useCase={document}
-                view={view}
-                onViewChange={setView}
-                disclosure={branchDisclosure}
-                diagramDisclosure={diagramDisclosure}
-              />
-            )}
-            {document?.kind === 'document' && <DocumentView key={path} document={document} />}
-            {!document && (
-              <p className="pt-10 text-center text-muted">
-                このファイルは、移動されたか削除されました（{path}）。左の一覧から、ほかの文書を選んでください。
-              </p>
-            )}
-          </main>
+          <div className="relative min-h-0 flex-1">
+            <main ref={main} tabIndex={-1} className="h-full overflow-auto px-7 pt-6 pb-24 outline-none">
+              {document?.kind === 'useCase' && (
+                <UseCasePage
+                  key={path}
+                  useCase={document}
+                  view={view}
+                  onViewChange={setView}
+                  disclosure={branchDisclosure}
+                  diagramDisclosure={diagramDisclosure}
+                />
+              )}
+              {document?.kind === 'document' && <DocumentView key={path} document={document} />}
+              {!document && (
+                <p className="pt-10 text-center text-muted">
+                  このファイルは、移動されたか削除されました（{path}）。左の一覧から、ほかの文書を選んでください。
+                </p>
+              )}
+            </main>
+            {find.isOpen && <FindBar find={find} isBehindPanel={openPanel !== null} />}
+          </div>
         </div>
       </div>
       {openPanel === 'quickOpen' && <QuickOpen onClose={closePanel} />}

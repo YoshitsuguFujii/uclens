@@ -1,4 +1,4 @@
-export type Shortcut = 'back' | 'forward' | 'quickOpen' | 'largerText' | 'smallerText' | 'defaultText';
+export type Shortcut = 'back' | 'forward' | 'quickOpen' | 'find' | 'largerText' | 'smallerText' | 'defaultText';
 
 type KeyPress = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
 
@@ -14,6 +14,8 @@ export function shortcutOf({ key, metaKey, ctrlKey, altKey, shiftKey }: KeyPress
       return 'forward';
     case 'p':
       return 'quickOpen';
+    case 'f':
+      return 'find';
     case '=':
     case ';':
       return 'largerText';

@@ -8,6 +8,7 @@ type ActorDiagramProps = { useCase: UseCase; actors: Actors };
 export function ActorDiagram({ useCase, actors: { primary, secondary } }: ActorDiagramProps) {
   return (
     <figure
+      data-find-skip
       aria-label="アクターと境界"
       className="my-4 grid min-h-[9em] grid-cols-[minmax(0,1fr)_3.5em_minmax(0,1.5fr)_3.5em_minmax(0,1fr)] text-[0.8em] leading-normal"
     >

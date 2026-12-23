@@ -54,6 +54,7 @@ If the app is already running, the same window switches to the new location.
 | Key | Action |
 |---|---|
 | ⌘P | Find a use case by number or name |
+| ⌘F | Find text in the current document |
 | ⌘[ / ⌘] | Back / forward |
 | ⌘+ / ⌘− / ⌘0 | Larger / smaller / default text |
 

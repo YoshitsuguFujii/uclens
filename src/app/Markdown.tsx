@@ -75,7 +75,7 @@ function BlockedLinkView({ link, children }: { link: BlockedLink; children: Reac
       <span className={`underline underline-offset-3 ${isMissing ? 'text-bad decoration-wavy' : 'text-muted decoration-dashed'}`}>
         {children}
       </span>
-      <small className={`mx-1 rounded border px-1 text-[11px] whitespace-nowrap ${isMissing ? 'text-bad' : 'text-muted'}`}>{label}</small>
+      <small data-find-skip className={`mx-1 rounded border px-1 text-[11px] whitespace-nowrap ${isMissing ? 'text-bad' : 'text-muted'}`}>{label}</small>
     </span>
   );
 }

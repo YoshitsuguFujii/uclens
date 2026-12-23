@@ -26,9 +26,9 @@ export function reveal(container: HTMLElement, destination: Destination): boolea
 function findTarget(container: HTMLElement, destination: Destination): Element | null {
   switch (destination.kind) {
     case 'step':
-      return container.querySelector(`[data-step="${CSS.escape(destination.number)}"]`);
+      return shownElements(container, `[data-step="${CSS.escape(destination.number)}"]`)[0] ?? null;
     case 'extension':
-      return container.querySelector(`[data-extension="${CSS.escape(destination.id)}"]`);
+      return shownElements(container, `[data-extension="${CSS.escape(destination.id)}"]`)[0] ?? null;
     case 'document':
       return destination.fragment === null ? null : findHeading(container, destination.fragment);
   }
@@ -36,6 +36,10 @@ function findTarget(container: HTMLElement, destination: Destination): Element |
 
 function findHeading(container: HTMLElement, fragment: string): Element | null {
   const slugger = new GithubSlugger();
-  const headings = [...container.querySelectorAll('article :is(h1, h2, h3, h4, h5, h6)')];
-  return headings.find((heading) => slugger.slug(heading.textContent) === fragment) ?? null;
+  return shownElements(container, 'article :is(h1, h2, h3, h4, h5, h6)').find((heading) => slugger.slug(heading.textContent) === fragment) ?? null;
+}
+
+/** 閉じた枝の中身は、検索のために DOM に置かれていても、移る先にしない。 */
+function shownElements(container: HTMLElement, selector: string): Element[] {
+  return [...container.querySelectorAll(selector)].filter((element) => element.closest('[hidden]') === null);
 }

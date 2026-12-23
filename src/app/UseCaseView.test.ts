@@ -6,11 +6,11 @@ import { buildWorkspace } from '../core/workspace';
 import { ReaderContext } from './ReaderContext';
 import { UseCaseView } from './UseCaseView';
 
-function render(text: string, view: ScenarioView, isOpen = true, isDiagramOpen = false): string {
+function render(text: string, view: ScenarioView, isOpen = true, isDiagramOpen = false, keepsClosedInDom = false): string {
   const workspace = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [{ path: 'UC-010.md', text }], unloaded: [] });
   const [useCase] = workspace.useCases;
   if (!useCase) throw new Error('UC として読めていない');
-  const disclosure = { isOpen: () => isOpen, toggle: () => {} };
+  const disclosure = { isOpen: () => isOpen, toggle: () => {}, keepsClosedInDom };
   const page = createElement(UseCaseView, { useCase, view, onViewChange: () => {}, disclosure, diagramDisclosure: { isOpen: isDiagramOpen, toggle: () => {} } });
   return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, page));
 }
@@ -85,6 +85,13 @@ it('条件の下にリストで書かれた中身を、枝を開いたときだ�
   expect(closed).toContain('日程が無い:');
   expect(closed).not.toContain('近い日を示す。');
   expect(render(text, 'flow', true)).toContain('近い日を示す。');
+});
+
+it('閉じた枝の中身も DOM に置くときは、隠して置く', () => {
+  const text = '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n\n## 拡張\n\n1a. 日程が無い:\n  1a1. 近い日を示す。';
+
+  expect(render(text, 'flow', false, false, true)).toMatch(/<div hidden="" data-branch="1a".*近い日を示す。/);
+  expect(render(text, 'flow', true, false, true)).not.toContain('hidden=""');
 });
 
 it.each(['flow', 'source'] as const)('中身の無い節の見出しを、%s の表示でも出す', (view) => {

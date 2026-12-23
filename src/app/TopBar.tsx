@@ -1,17 +1,18 @@
 import type { ReactNode } from 'react';
 import type { PlainDocument, UseCase } from '../core/model';
-import { BackIcon, ForwardIcon } from './icons';
+import { BackIcon, FindIcon, ForwardIcon } from './icons';
 import { LEVELS } from './level';
 
 type TopBarProps = {
   document: UseCase | PlainDocument | undefined;
   onBack: (() => void) | null;
   onForward: (() => void) | null;
+  onFind: () => void;
   onQuickOpen: () => void;
   readingMenu: ReactNode;
 };
 
-export function TopBar({ document, onBack, onForward, onQuickOpen, readingMenu }: TopBarProps) {
+export function TopBar({ document, onBack, onForward, onFind, onQuickOpen, readingMenu }: TopBarProps) {
   return (
     <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5">
       <TravelButton label="戻る（⌘[）" onClick={onBack}>
@@ -24,6 +25,15 @@ export function TopBar({ document, onBack, onForward, onQuickOpen, readingMenu }
         {document && breadcrumbs(document).map((crumb) => <span key={crumb}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
         <span className="text-ink">{document?.kind === 'useCase' ? `${document.id} ${document.title}` : document?.title}</span>
       </nav>
+      <button
+        type="button"
+        title="この文書の中を探す（⌘F）"
+        aria-label="この文書の中を探す（⌘F）"
+        className="grid h-6 w-8 flex-none place-items-center rounded-md border border-line text-muted hover:bg-hover"
+        onClick={onFind}
+      >
+        <FindIcon />
+      </button>
       {readingMenu}
       <button
         type="button"
