@@ -17,22 +17,22 @@ describe('文字の大きさ', () => {
     expect(canResize(settings, resize)).toBe(false);
   });
 
-  it('元に戻すと、既定の大きさになる', () => {
+  it('元に戻すと、既定の大きさになり、本文の幅は変えない', () => {
     expect(resized({ size: 22, measure: 'narrow' }, 'reset')).toEqual({ size: DEFAULT_READING_SETTINGS.size, measure: 'narrow' });
   });
 });
 
 describe('保存した設定', () => {
-  it('保存した大きさと幅を読む', () => {
+  it('保存した大きさと幅で始める', () => {
     expect(parseReadingSettings('{"size":20,"measure":"narrow"}')).toEqual({ size: 20, measure: 'narrow' });
   });
 
   it.each([
-    ['保存した値が無い', null],
-    ['JSON として読めない', '{size'],
-    ['選べない大きさ', '{"size":99,"measure":"wide"}'],
-    ['知らない幅', '{"size":17,"measure":"huge"}'],
-  ])('%sときは、既定の設定で始める', (_, stored) => {
+    ['保存した値が無いとき', null],
+    ['保存した値が JSON でないとき', '{size'],
+    ['選べない大きさのとき', '{"size":99,"measure":"wide"}'],
+    ['選べない幅のとき', '{"size":17,"measure":"huge"}'],
+  ])('%sは、既定の設定で始める', (_, stored) => {
     expect(parseReadingSettings(stored)).toEqual(DEFAULT_READING_SETTINGS);
   });
 });

@@ -21,7 +21,7 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
           const stepBranches = branches?.atStep.get(step.number);
           return (
             <li key={step.number} data-step={step.number} className={`gutter-row pb-[0.7em] ${branches ? 'flow-step' : ''}`}>
-              <span className={`z-1 justify-self-end pr-3 tabular-nums ${branches ? 'pt-[calc((1lh-24px)/2)]' : ''}`}>
+              <span className={`z-1 justify-self-end pr-3 tabular-nums ${branches ? 'pt-[calc((1lh-(--spacing(6)))/2)]' : ''}`}>
                 {branches ? (
                   <span className="grid size-6 place-items-center rounded-full border-[1.5px] border-accent bg-surface text-xs font-semibold text-accent">
                     {step.number}

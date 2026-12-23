@@ -18,8 +18,6 @@
   --user-goal: light-dark(#1c6c87, #64b3cd);
   --subfunction: light-dark(#47508f, #9aa2e0);
   --gutter: 2.8em;
-  --reading-size: 18px;
-  --reading-measure: 48;
 }
 
 @theme inline {

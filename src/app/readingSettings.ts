@@ -26,7 +26,7 @@ export function parseReadingSettings(stored: string | null): ReadingSettings {
       return { size, measure: measure as Measure };
     }
   } catch {
-    // 保存した値が無いか壊れているときは、既定の設定で始める
+    return DEFAULT_READING_SETTINGS;
   }
   return DEFAULT_READING_SETTINGS;
 }

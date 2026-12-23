@@ -52,9 +52,10 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
     return { workspace, navigate };
   }, [workspace, view]);
 
+  const focusMain = () => main.current?.focus({ preventScroll: true });
   const closeQuickOpen = () => {
     setIsQuickOpen(false);
-    main.current?.focus({ preventScroll: true });
+    focusMain();
   };
 
   const travel = (move: typeof goBack) => {
@@ -85,7 +86,7 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
             onBack={history.back.length > 0 ? () => travel(goBack) : null}
             onForward={history.forward.length > 0 ? () => travel(goForward) : null}
             onQuickOpen={() => setIsQuickOpen(true)}
-            readingMenu={<ReadingMenu settings={readingSettings} onChange={setReadingSettings} />}
+            readingMenu={<ReadingMenu settings={readingSettings} onChange={setReadingSettings} onClose={focusMain} />}
           />
           {children}
           <main ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-auto px-7 pt-6 pb-24 outline-none">

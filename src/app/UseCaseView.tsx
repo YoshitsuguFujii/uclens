@@ -152,7 +152,7 @@ function Fields({ fields, useCase }: { fields: Field[]; useCase: UseCase }) {
     <dl className="gutter-row">
       {fields.map((field, index) => (
         <div key={index} className="col-start-2 min-w-0 py-[0.7em]">
-          <dt className="font-semibold">{field.label}：</dt>
+          {field.label !== null && <dt className="font-semibold">{field.label}：</dt>}
           <dd className="markdown">
             {field.text !== '' && (
               <p>

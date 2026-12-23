@@ -52,6 +52,13 @@ it.each([
   expect(render(`# UC-010: 荷上げ\n\n- レベル: 要約\n- 備考: ${value}`, 'source')).toContain(`<p>${shown}</p>`);
 });
 
+it('ラベルのある項目と無い項目が混ざる一覧では、ラベルのある項目だけにコロンを付ける', () => {
+  const html = render('# UC-010: 荷上げ\n\n- レベル: 要約\n- 備考: 前日まで\n- 手引きを参照', 'source');
+
+  expect(html).toContain('手引きを参照');
+  expect(html.match(/[^>]*：/g)).toEqual(['備考：']);
+});
+
 it('属性の下に続く箇条書きは、箇条書きのまま出す', () => {
   const html = render('# UC-010: 荷上げ\n\n- レベル: 要約\n- 備考: 前日まで\n  - 雨の日を除く', 'source');
 
@@ -105,7 +112,7 @@ describe('題名の下に出した属性だけの節', () => {
     const html = page('## 主成功シナリオ\n\n1. 頼む。');
 
     expect(html).not.toContain('基本情報');
-    expect(html).not.toContain('<dl>');
+    expect(html).not.toContain('<dl');
   });
 
   it('後ろに文章が続くときは、見出しを残す', () => {
