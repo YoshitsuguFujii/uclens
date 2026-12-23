@@ -1,27 +1,31 @@
 # UC Lens
 
-コーバーンの書き方で書かれた Markdown のユースケース（UC）を読む、macOS のデスクトップアプリ。
+[日本語はこちら](README_jp.md)
 
-- 主成功シナリオの各ステップの下に、対応する拡張を枝で出し、その場で開いて読める
-- 「ステップ 2 へ戻る」「2b2 へ進む」のような文中の番号と、文書どうしのリンクをたどれる
-- 上位・下位の UC と、その UC を参照している文書が分かる
-- ファイルを書き換えると、表示に反映される
+A macOS desktop app for reading use cases written in Markdown, in the style of [Alistair Cockburn](https://link.amazon/B02pWa1gE).
 
-元の Markdown は書き換えない。外部とも通信しない。
+![Extensions shown as branches under the steps of the main success scenario](docs/images/en/extensions.png)
 
-## 入れ方
+- Shows each extension as a branch under the step it belongs to, and opens it in place
+- Follows references in the text such as "Return to step 2" or "2b2", and links between documents
+- Shows the parent and child use cases, and the documents that refer to the current one
+- Updates the view when a file changes
 
-macOS 15 以降で動く。ビルド済みのアプリは、Apple シリコンの Mac 用だけを配っている。
+It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese, but its own buttons and labels are in Japanese only.
+
+## Install
+
+Requires macOS 15 or later. The prebuilt app is for Macs with Apple silicon.
 
 ```sh
 curl -fsSL https://github.com/YoshitsuguFujii/uclens/releases/latest/download/install.sh | bash
 ```
 
-アプリを `~/Applications` に、起動コマンド `uclens` を `~/.local/bin` に入れる。`~/.local/bin` は `PATH` に入れておく。新しい版にするときは、もう一度実行する。
+This installs the app in `~/Applications` and the `uclens` command in `~/.local/bin`. Make sure `~/.local/bin` is on your `PATH`. Run the same command again to update.
 
-Apple の公証を受けていないので、macOS の設定によっては起動を止められることがある。
+The app is not notarized by Apple, so some macOS settings may block it.
 
-自分でビルドするときと、Intel の Mac では、Node.js 24 以上と Rust を用意して、リポジトリで次を実行する。
+To build it yourself, or to use it on an Intel Mac, install Node.js 24 or later and Rust, then run these commands in the repository:
 
 ```sh
 npm ci
@@ -29,59 +33,105 @@ scripts/package-release.sh
 scripts/install.sh "src-tauri/target/release/dist/uclens-macos-$(uname -m).zip"
 ```
 
-## 使い方
+### Try it
+
+The repository includes [sample use cases](./examples/en/README.md) for a fictional library.
 
 ```sh
-uclens docs/use-cases     # その下の Markdown を、すべて読み込む
-uclens docs/UC-001.md     # ファイルを 1 つだけ読み込む
+git clone https://github.com/YoshitsuguFujii/uclens.git
+uclens uclens/examples/en
 ```
 
-起動済みのときは、同じウィンドウの内容が切り替わる。
-
-| キー | 動き |
-|---|---|
-| ⌘P | 番号か名前で UC を探す |
-| ⌘[ / ⌘] | 戻る / 進む |
-| ⌘＋ / ⌘− / ⌘0 | 文字を大きくする / 小さくする / 元に戻す |
-
-`.` で始まるディレクトリと `node_modules` は読み込まない。渡した場所の外へのリンクは「範囲外」と示し、開かない。
-
-## 読み取れる書き方
-
-専用の記法は要らない。[fixtures](./fixtures/README.md) に例がある。
-
-| 読み取るもの | 書き方 |
-|---|---|
-| 番号と名前 | 見出し 1 の `UC-003: 宿泊を予約する` |
-| 属性 | 見出し 1 の下の `- レベル: ユーザー目的` のような箇条書き |
-| ステップ | `## 主成功シナリオ` の番号付きリスト |
-| 拡張 | `## 拡張` の `2a.`・`2a1.`・`2a1a.`・`*a.` で始まる行 |
-| 上位・下位 | `- 上位の UC: [UC-001](…) ステップ 2`。書かれていなければ、上位のステップの中のリンクから推定する |
-| スコープの名前 | README の `` - `ディレクトリ名`: 名前 ``。無ければディレクトリ名 |
-
-`## 3. 主成功シナリオ` のように、見出しに番号があってもよい。読み取れない節は、理由を添えて Markdown のまま表示する。ラベルと見出しの語は `src/core/vocabulary.ts` にある。
-
-## 開発
+## Use
 
 ```sh
-npm run dev                                  # ブラウザで、fixtures の架空のデータを表示する
-npm run tauri dev -- -- -- "$PWD/fixtures"  # アプリとして起動する
+uclens docs/use-cases     # Read every Markdown file under the directory
+uclens docs/UC-001.md     # Read a single file
+```
+
+If the app is already running, the same window switches to the new location.
+
+| Key | Action |
+|---|---|
+| ⌘P | Find a use case by number or name |
+| ⌘[ / ⌘] | Back / forward |
+| ⌘+ / ⌘− / ⌘0 | Larger / smaller / default text |
+
+Directories that start with `.` and `node_modules` are skipped. Links that point outside the given location are marked as out of range and do not open.
+
+## Screens
+
+### Read a long use case
+
+Stakeholders, preconditions, guarantees, and other fields appear in the order they were written. The right column shows the parent and child use cases and the documents that refer to this one.
+
+![A use case with its parent and child use cases on the right](docs/images/en/use-case.png)
+
+### Actors and the system boundary
+
+Click the link next to the primary actor, 「アクターと境界を図で見る」, to see the primary and secondary actors in a diagram.
+
+![Primary actor, system boundary, and secondary actors](docs/images/en/actors.png)
+
+### Supporting documents
+
+Markdown files that are not use cases open in the same window.
+
+![A supporting document with a table](docs/images/en/supporting-document.png)
+
+### Find a use case
+
+Press ⌘P and type a number or part of a name.
+
+![Finding a use case by name](docs/images/en/quick-open.png)
+
+### Dark mode
+
+The app follows the macOS appearance setting.
+
+![Dark mode](docs/images/en/dark.png)
+
+## What it reads
+
+No special syntax is needed. See the [sample use cases](./examples/en/README.md).
+
+| Item | How to write it |
+|---|---|
+| Number and name | A level 1 heading: `UC-003: Reserve a book` |
+| Fields | A list under that heading: `- Level: User goal` |
+| Steps | A numbered list under `## Main Success Scenario` |
+| Extensions | Lines under `## Extensions` that start with `2a.`, `2a1.`, `2a1a.`, or `*a.` |
+| Parent and child | `- Parent use case: [UC-001](…) step 2`. If it is missing, the relation is inferred from links in the parent's steps |
+| Scope name | `` - `directory-name`: Name `` in the README. If it is missing, the directory name is used |
+
+Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary.ts`.
+
+## Development
+
+```sh
+npm run dev                                  # Show the fictional data in fixtures/ in a browser
+npm run tauri dev -- -- -- "$PWD/fixtures"  # Run as an app
 npm run lint && npm run typecheck && npm test
 (cd src-tauri && cargo clippy --all-targets && cargo test)
 ```
 
-版を出すときは、`package.json` の `version` を上げて `v0.1.0` の形のタグを push する。GitHub Releases に下書きができるので、中身を確かめて公開する。
+To release, raise `version` in `package.json` and push a tag such as `v0.1.0`. GitHub Actions creates a draft release; check it, then publish it.
 
 ```text
-src/core/      UC の解析と関係の算出。React にも Tauri にも依存しない
-src/app/       画面
-src/platform/  ファイルの読み込みの差し替え口（Tauri 版・メモリ版）
-src-tauri/     ファイルの読み込み・範囲の検査・監視・開く場所の受け取り
-cli/           起動コマンド
-scripts/       配布する zip の作成と、入れるためのスクリプト
-fixtures/      架空の UC。テストと開発で使う
+src/core/      Parses use cases and works out their relations. Depends on neither React nor Tauri
+src/app/       The user interface
+src/platform/  File sources (Tauri and in-memory)
+src-tauri/     Reads and watches files, checks that they are in range, receives the location to open
+cli/           The uclens command
+scripts/       Builds the zip for release and installs it
+examples/      Samples to try, in English and Japanese
+fixtures/      Fictional use cases for tests and development
 ```
 
-## ライセンス
+## License
 
 [MIT](./LICENSE)
+
+---
+
+The link on Alistair Cockburn's name is an Amazon Associates link to the Japanese edition of *Writing Effective Use Cases*.
