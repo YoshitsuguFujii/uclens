@@ -2,7 +2,7 @@ import type { BlockedLink, LinkTarget, ParsedDocument, ParsedUseCase } from './m
 import type { WorkspaceSnapshot } from './snapshot';
 
 export type DocumentIndex = {
-  rootPath: string;
+  rootPath: WorkspaceSnapshot['rootPath'];
   coverage: WorkspaceSnapshot['coverage'];
   unloaded: WorkspaceSnapshot['unloaded'];
   byPath: ReadonlyMap<string, ParsedDocument>;
@@ -21,18 +21,19 @@ export function resolveHref(href: string, from: string, index: DocumentIndex): L
   if (target === '') return { kind: 'document', path: from, fragment };
 
   const isAbsolute = target.startsWith('/');
-  if (isAbsolute && !index.rootPath.startsWith('/')) return { kind: 'unverifiable', href };
-  const joined = isAbsolute ? target : `${index.rootPath}/${directoryOf(from)}/${target}`;
-  const path = relativeToRoot(joined, index.rootPath);
+  if (isAbsolute && index.rootPath === null) return { kind: 'unverifiable', href };
+  const rootPath = index.rootPath ?? '';
+  const joined = isAbsolute ? target : `${rootPath}/${directoryOf(from)}/${target}`;
+  const path = relativeToRoot(joined, rootPath);
   if (path === null) return { kind: 'outside', href };
   if (index.byPath.has(path)) return { kind: 'document', path, fragment };
   if (index.coverage === 'file') return { kind: 'outside', href };
 
-  const unloaded = index.unloaded?.find((entry) => path === entry.path || path.startsWith(`${entry.path}/`));
+  const unloaded = index.unloaded.find((entry) => path === entry.path || path.startsWith(`${entry.path}/`));
   if (unloaded?.reason === 'outsideRoot') return { kind: 'outside', href };
   if (unloaded) return { kind: 'unavailable', href, reason: unloaded.reason };
   if (isDirectory(path, index)) return { kind: 'unavailable', href, reason: 'directory' };
-  return { kind: index.unloaded === null ? 'unverifiable' : 'missing', href };
+  return { kind: index.rootPath === null ? 'unverifiable' : 'missing', href };
 }
 
 /** 濁点を分けて表すファイル名（NFD）と、合成した文字で書かれたリンクを、同じパスにする。 */
@@ -51,7 +52,7 @@ export function directoryOf(path: string): string {
   return path.split('/').slice(0, -1).join('/');
 }
 
-/** rootPath は、書き出した HTML ではディレクトリの名前だけになる。その上の階層の名前は分からないので、上へ出たら範囲外とする。 */
+/** ルートの絶対パスが分からないときは、rootPath に空文字を渡す。上の階層の名前も分からないので、上へ出たら範囲外とする。 */
 function relativeToRoot(joined: string, rootPath: string): string | null {
   const parts: string[] = [];
   for (const part of joined.split('/')) {
@@ -65,7 +66,7 @@ function relativeToRoot(joined: string, rootPath: string): string | null {
 
 function isDirectory(path: string, { byPath, unloaded }: DocumentIndex): boolean {
   const isAncestorOf = (child: string) => path === '' || child.startsWith(`${path}/`);
-  return [...byPath.keys()].some(isAncestorOf) || (unloaded ?? []).some((entry) => isAncestorOf(entry.path));
+  return [...byPath.keys()].some(isAncestorOf) || unloaded.some((entry) => isAncestorOf(entry.path));
 }
 
 function decode(text: string): string {

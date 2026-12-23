@@ -1,11 +1,11 @@
 /** path はすべてルートからの相対パス（区切りは /）。 */
 export type WorkspaceSnapshot = {
-  rootPath: string;
+  /** null は、書き出した HTML の中にいること。元の場所も、unloaded も渡されていない。 */
+  rootPath: string | null;
   /** file は、ファイル 1 つだけを指定して開いた状態。同じディレクトリのほかのファイルも範囲外になる。 */
   coverage: 'directory' | 'file';
   files: MarkdownFile[];
-  /** null は、一覧が渡されていないこと。範囲の中に在るファイルを指すリンクかどうかを、決められない。 */
-  unloaded: UnloadedEntry[] | null;
+  unloaded: UnloadedEntry[];
 };
 
 export type MarkdownFile = { path: string; text: string };

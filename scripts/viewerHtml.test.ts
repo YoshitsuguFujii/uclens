@@ -30,12 +30,12 @@ describe('書き出す HTML の土台', () => {
 
   afterAll(() => rmSync(output, { recursive: true }));
 
-  it('文書を埋め込んで開くと、タブに場所の名前を、画面に文書の題名と本文を出す', async () => {
+  it('文書を埋め込んで開くと、タブと画面に、中身が分かる題名を出し、本文を表示する', async () => {
     const snapshot: WorkspaceSnapshot = {
-      rootPath: 'use-cases',
+      rootPath: null,
       coverage: 'directory',
       files: [{ path: 'UC-010.md', text: '# UC-010: 荷上げを頼む\n\n## 主成功シナリオ\n\n1. 小屋番が日程を示す。' }],
-      unloaded: null,
+      unloaded: [],
     };
     stubMissingInJsdom();
     document.open();
@@ -47,7 +47,7 @@ describe('書き出す HTML の土台', () => {
 
     await vi.waitFor(() => expect(document.querySelector('main h1')?.textContent).toBe('荷上げを頼む'));
     expect(document.querySelector('main [data-step="1"]')?.textContent).toBe('1小屋番が日程を示す。');
-    expect(document.title).toBe('use-cases - UC Lens');
+    expect(document.title).toBe('ユースケース - UC Lens');
   });
 
   it('CSP で、通信と、埋め込んだスクリプトのほかの実行を止める', () => {
@@ -55,8 +55,13 @@ describe('書き出す HTML の土台', () => {
     const scriptHashes = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map(([, code = '']) => createHash('sha256').update(code).digest('base64'));
 
     expect(scriptHashes).toHaveLength(1);
-    expect(policy).toContain("default-src 'none'");
-    expect(policy).toContain(`script-src 'sha256-${scriptHashes[0]}'`);
+    expect(policy).toEqual([
+      "default-src 'none'",
+      `script-src 'sha256-${scriptHashes[0]}'`,
+      "style-src 'unsafe-inline'",
+      "base-uri 'none'",
+      "form-action 'none'",
+    ]);
   });
 
   it.each([

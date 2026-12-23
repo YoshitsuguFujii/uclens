@@ -205,8 +205,8 @@ describe('リンク', () => {
     ]);
   });
 
-  it('読み込んでいないものの一覧が渡されていなければ、見つからないファイルを、リンク切れにしない', () => {
-    expect(targets('[a](./図.png) [b](./UC-012.md) [c](../notes/) [d](../../外.md)', orderSupplies.path, { unloaded: null })).toEqual([
+  it('書き出した HTML では、見つからないファイルだけを、確かめられないものにする', () => {
+    expect(targets('[a](./図.png) [b](./UC-012.md) [c](../notes/) [d](../../外.md)', orderSupplies.path, { rootPath: null })).toEqual([
       { kind: 'unverifiable', href: './図.png' },
       { kind: 'unverifiable', href: './UC-012.md' },
       { kind: 'unavailable', href: '../notes/', reason: 'directory' },
@@ -220,14 +220,14 @@ describe('リンク', () => {
     ]);
   });
 
-  describe('ルートの絶対パスを隠し、ディレクトリの名前だけを渡したとき', () => {
-    const linksFromHut = (hrefs: string[]) => targets(hrefs.map((href) => `[a](${href})`).join(' '), orderSupplies.path, { rootPath: 'use-cases' });
+  describe('ルートの場所を渡されていないとき', () => {
+    const linksFromHut = (hrefs: string[]) => targets(hrefs.map((href) => `[a](${href})`).join(' '), orderSupplies.path, { rootPath: null });
 
     it('ルートの中のリンクはたどれる', () => {
-      expect(linksFromHut(['../notes/調査.md', './UC-011.md', '../../use-cases/notes/調査.md'])).toEqual([page(note.path), page(openHut.path), page(note.path)]);
+      expect(linksFromHut(['../notes/調査.md', './UC-011.md'])).toEqual([page(note.path), page(openHut.path)]);
     });
 
-    it.each(['../../notes/調査.md', '../../../use-cases/notes/調査.md'])('ルートの外を指すリンク %s を、ルートの中の文書と取り違えない', (href) => {
+    it.each(['../../notes/調査.md', '../../use-cases/notes/調査.md'])('ルートの外を指すリンク %s を、ルートの中の文書と取り違えない', (href) => {
       expect(linksFromHut([href])).toEqual([{ kind: 'outside', href }]);
     });
 

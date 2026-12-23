@@ -8,7 +8,7 @@ import { renderInReader } from './testing';
 type Place = Pick<WorkspaceSnapshot, 'rootPath' | 'unloaded'>;
 
 const IN_APP: Place = { rootPath: '/work/use-cases', unloaded: [] };
-const IN_EXPORTED_HTML: Place = { rootPath: 'use-cases', unloaded: null };
+const IN_EXPORTED_HTML: Place = { rootPath: null, unloaded: [] };
 
 function markOf(href: string, place: Place) {
   const source = `[a](${href})`;

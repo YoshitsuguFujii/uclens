@@ -98,15 +98,15 @@ describe('スコープ', () => {
     expect(build([useCase('UC-010', '要約', '1. 頼む。')]).useCases[0]?.scope.name).toBe('use-cases');
   });
 
-  it('ルートの絶対パスを隠し、ディレクトリの名前だけを渡しても、直下の UC のスコープは、そのディレクトリの名前になる', () => {
+  it('書き出した HTML では、直下の UC のスコープを、決まった名前にする', () => {
     const { useCases } = buildWorkspace({
-      rootPath: 'use-cases',
+      rootPath: null,
       coverage: 'directory',
       files: [useCase('UC-001', '要約', '1. 頼む。')],
       unloaded: [],
     });
 
-    expect(useCases.map(({ scope }) => scope.name)).toEqual(['use-cases']);
+    expect(useCases.map(({ scope }) => scope.name)).toEqual(['ユースケース']);
   });
 });
 
@@ -270,8 +270,8 @@ it('範囲外のリンク・リンク切れ・解析できない節を、行番�
   ]);
 });
 
-it('読み込んでいないものの一覧が渡されていなければ、見つからないファイルへのリンクを、問題に挙げない', () => {
+it('書き出した HTML では、見つからないファイルへのリンクを、問題に挙げない', () => {
   const files = [{ path: 'README.md', text: '[料金](./fee.md) [理由](/work/use-cases/reasons.md)' }];
 
-  expect(buildWorkspace({ rootPath: 'use-cases', coverage: 'directory', files, unloaded: null }).problems).toEqual([]);
+  expect(buildWorkspace({ rootPath: null, coverage: 'directory', files, unloaded: [] }).problems).toEqual([]);
 });

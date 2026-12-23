@@ -22,7 +22,7 @@ import type { WorkspaceSnapshot } from './snapshot';
 import { levelFromDirectory } from './vocabulary';
 
 export type Workspace = {
-  rootPath: string;
+  rootPath: string | null;
   /** 番号の順。 */
   useCases: UseCase[];
   /** UC の形をしていない文書。README が先頭で、残りはパスの順。 */
@@ -60,7 +60,7 @@ export function entryDocument({ plainDocuments, useCases }: Workspace): UseCase 
 }
 
 export function unreadablePaths({ index }: Workspace): string[] {
-  return (index.unloaded ?? []).flatMap(({ path, reason }) => (reason === 'unreadable' ? [path] : []));
+  return index.unloaded.flatMap(({ path, reason }) => (reason === 'unreadable' ? [path] : []));
 }
 
 export function findUseCase(workspace: Workspace, path: string): UseCase | undefined {
@@ -103,9 +103,9 @@ function buildIndex(snapshot: WorkspaceSnapshot, parsed: ParsedDocument[]): Docu
   }
   ambiguous.forEach((id) => useCaseById.delete(id));
   return {
-    rootPath: normalizePath(snapshot.rootPath),
+    rootPath: snapshot.rootPath === null ? null : normalizePath(snapshot.rootPath),
     coverage: snapshot.coverage,
-    unloaded: snapshot.unloaded?.map((entry) => ({ ...entry, path: normalizePath(entry.path) })) ?? null,
+    unloaded: snapshot.unloaded.map((entry) => ({ ...entry, path: normalizePath(entry.path) })),
     byPath: new Map(parsed.map((document) => [document.path, document])),
     useCaseById,
     useCasePrefixes: new Set(['UC', ...parsed.flatMap((document) => (document.kind === 'useCase' ? [useCasePrefix(document.id)] : []))]),
@@ -119,13 +119,13 @@ function readmesByDirectory(documents: ParsedDocument[]): Readmes {
   return new Map(readmes.map(({ path, source }) => [directoryOf(path), parseMarkdown(source)]));
 }
 
-function scopeOf(path: string, rootPath: string, readmes: Readmes): Scope {
+function scopeOf(path: string, rootPath: string | null, readmes: Readmes): Scope {
   const parts = directoryOf(path).split('/').filter((part) => part !== '');
   const last = parts.at(-1);
   if (last !== undefined && levelFromDirectory(last)) parts.pop();
   const directory = parts.join('/');
-  const directoryName = parts.at(-1) ?? rootPath.split('/').at(-1) ?? '';
-  return { directory, name: scopeNameInReadme(parts, readmes) ?? directoryName };
+  const directoryName = parts.at(-1) ?? rootPath?.split('/').at(-1);
+  return { directory, name: scopeNameInReadme(parts, readmes) ?? directoryName ?? 'ユースケース' };
 }
 
 function scopeNameInReadme(parts: string[], readmes: Readmes): string | null {

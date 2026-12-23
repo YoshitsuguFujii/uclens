@@ -1,18 +1,17 @@
-use std::env;
 use std::fs;
 use std::io;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
-    pub root_path: String,
+    /// None は、書き出した HTML に渡すもの。この Mac の中の場所も、unloaded も入れない。
+    pub root_path: Option<String>,
     pub coverage: CoverageKind,
     pub files: Vec<MarkdownFile>,
-    /// None は、一覧を渡さないこと。
-    pub unloaded: Option<Vec<UnloadedEntry>>,
+    pub unloaded: Vec<UnloadedEntry>,
 }
 
 #[derive(Debug, Serialize)]
@@ -49,75 +48,43 @@ struct Contents {
     unloaded: Vec<UnloadedEntry>,
 }
 
-/// name は、利用者が渡したパスの末尾の名前。real の名前と違うことがあり、「/」では無い。
-#[derive(Clone, Debug)]
-pub struct Place {
-    /// シンボリックリンクを解いた絶対パス。
-    pub real: PathBuf,
-    pub name: Option<String>,
-}
-
-impl Place {
-    fn find(given: &Path) -> io::Result<Self> {
-        let real = given.canonicalize()?;
-        let seen = path_seen_in_shell(given, &real);
-        let name = given.file_name().or(seen.as_deref().unwrap_or(&real).file_name());
-        let name = name.map(|name| name.to_string_lossy().into_owned());
-        Ok(Self { real, name })
-    }
-}
-
-/// 「.」や「..」で終わるパスの、利用者のシェルに見えている形。シンボリックリンクから入った場所では、実体のパスと違う。
-fn path_seen_in_shell(given: &Path, real: &Path) -> Option<PathBuf> {
-    let mut seen = PathBuf::from(env::var_os("PWD")?);
-    for component in given.components() {
-        if component == Component::ParentDir {
-            seen.pop();
-        } else {
-            seen.push(component);
-        }
-    }
-    // PWD が古いときや、リンクの先から上へ戻ったときは、ほかの場所のパスになる
-    seen.canonicalize().is_ok_and(|resolved| resolved == real).then_some(seen)
-}
-
 /// 読み込んでよい範囲。
 #[derive(Clone, Debug)]
 pub enum Root {
-    Directory(Place),
-    /// ファイルがシンボリックリンクなら、directory の real は実体のあるディレクトリ、name は渡されたパスのもの。
+    Directory(PathBuf),
+    /// name は、利用者が渡したパスの末尾の名前。シンボリックリンクなら、file の名前と違う。
     File {
-        directory: Place,
-        file: Place,
+        directory: PathBuf,
+        file: PathBuf,
+        name: String,
     },
 }
 
 impl Root {
     pub fn open(path: &Path) -> Result<Self, String> {
-        let place = Place::find(path).map_err(|error| describe(path, &error))?;
-        if place.real.is_dir() {
-            fs::read_dir(&place.real).map_err(|error| describe(path, &error))?;
-            return Ok(Self::Directory(place));
+        let canonical = path.canonicalize().map_err(|error| describe(path, &error))?;
+        if canonical.is_dir() {
+            fs::read_dir(&canonical).map_err(|error| describe(path, &error))?;
+            return Ok(Self::Directory(canonical));
         }
-        if !is_markdown(&place.real) {
+        if !is_markdown(&canonical) {
             return Err(format!("Markdown のファイルではありません: {}", path.display()));
         }
-        read_document(&place.real).map_err(|error| describe(path, &error))?;
-        let given_directory = Path::new(".").join(path.parent().unwrap_or(Path::new("/")));
-        let name = Place::find(&given_directory).map_err(|error| describe(path, &error))?.name;
-        let real = place.real.parent().unwrap_or(Path::new("/")).to_path_buf();
-        Ok(Self::File { directory: Place { real, name }, file: place })
+        read_document(&canonical).map_err(|error| describe(path, &error))?;
+        let directory = canonical.parent().unwrap_or(Path::new("/")).to_path_buf();
+        let name = path.file_name().unwrap_or(canonical.as_os_str()).to_string_lossy().into_owned();
+        Ok(Self::File { directory, file: canonical, name })
     }
 
     pub fn directory(&self) -> &Path {
         match self {
-            Self::Directory(directory) | Self::File { directory, .. } => &directory.real,
+            Self::Directory(directory) | Self::File { directory, .. } => directory,
         }
     }
 
     pub fn opened_path(&self) -> &Path {
         match self {
-            Self::Directory(place) | Self::File { file: place, .. } => &place.real,
+            Self::Directory(path) | Self::File { file: path, .. } => path,
         }
     }
 
@@ -125,21 +92,21 @@ impl Root {
     pub fn covers(&self, path: &Path) -> bool {
         match self {
             Self::Directory(directory) => {
-                path.strip_prefix(&directory.real).is_ok_and(|relative| is_document(relative) || !is_skipped_directory(relative))
+                path.strip_prefix(directory).is_ok_and(|relative| is_document(relative) || !is_skipped_directory(relative))
             }
-            Self::File { file, .. } => path == file.real,
+            Self::File { file, .. } => path == file,
         }
     }
 
     pub fn load(&self) -> Result<Snapshot, String> {
         let mut contents = Contents::default();
         let coverage = match self {
-            Self::Directory(Place { real: directory, .. }) => {
+            Self::Directory(directory) => {
                 let mut ancestors = vec![directory.clone()];
                 read_directory(directory, &mut ancestors, "", &mut contents).map_err(|error| describe(directory, &error))?;
                 CoverageKind::Directory
             }
-            Self::File { directory: Place { real: directory, .. }, file: Place { real: file, .. } } => {
+            Self::File { directory, file, .. } => {
                 let path = file.strip_prefix(directory).unwrap_or(file).to_string_lossy().into_owned();
                 let text = read_document(file).map_err(|error| describe(file, &error))?;
                 contents.files.push(MarkdownFile { path, text });
@@ -147,10 +114,10 @@ impl Root {
             }
         };
         Ok(Snapshot {
-            root_path: self.directory().to_string_lossy().into_owned(),
+            root_path: Some(self.directory().to_string_lossy().into_owned()),
             coverage,
             files: contents.files,
-            unloaded: Some(contents.unloaded),
+            unloaded: contents.unloaded,
         })
     }
 }
@@ -256,7 +223,7 @@ mod tests {
     }
 
     fn unloaded(snapshot: &Snapshot) -> Vec<(&str, &UnloadedReason)> {
-        snapshot.unloaded.iter().flatten().map(|entry| (entry.path.as_str(), &entry.reason)).collect()
+        snapshot.unloaded.iter().map(|entry| (entry.path.as_str(), &entry.reason)).collect()
     }
 
     #[test]
@@ -430,7 +397,7 @@ mod tests {
 
         assert_eq!(files(&snapshot), [("UC-001.md", "本文")]);
         assert!(matches!(snapshot.coverage, CoverageKind::File));
-        assert_eq!(snapshot.root_path, root.path().canonicalize().unwrap().to_string_lossy());
+        assert_eq!(snapshot.root_path.unwrap(), root.path().canonicalize().unwrap().to_string_lossy());
     }
 
     #[test]

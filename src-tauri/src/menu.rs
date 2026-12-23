@@ -1,4 +1,3 @@
-use std::ffi::OsStr;
 use std::path::Path;
 
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
@@ -56,12 +55,13 @@ pub fn export_html(app: &AppHandle, opened: Result<Root, String>) {
     });
 }
 
+/// ディレクトリの名前は使わない。ファイルの名前から、共有していない名前が渡る。
 fn default_file_name(root: &Root) -> String {
     let name = match root {
-        Root::Directory(directory) => directory.name.as_ref().map(OsStr::new),
-        Root::File { file, .. } => file.name.as_ref().and_then(|name| Path::new(name).file_stem()),
+        Root::Directory(_) => None,
+        Root::File { name, .. } => Path::new(name).file_stem(),
     };
-    format!("{}.html", name.unwrap_or("uclens".as_ref()).to_string_lossy())
+    format!("{}.html", name.unwrap_or("use-cases".as_ref()).to_string_lossy())
 }
 
 fn show_failure(app: &AppHandle, message: String) {
@@ -76,21 +76,15 @@ fn show_failure(app: &AppHandle, message: String) {
 mod tests {
     use super::*;
     use std::fs;
-    use std::os::unix::fs::symlink;
     use tempfile::TempDir;
 
     #[test]
-    fn 書き出すファイルの名前の候補は_渡されたディレクトリかファイルの名前から作る() {
+    fn 書き出すファイルの名前の候補は_文書を_1_つ開いていればその名前から作り_ディレクトリなら決まった名前にする() {
         let temporary = TempDir::new().unwrap();
-        let directory = temporary.path().join("use-cases.v2");
-        fs::create_dir(&directory).unwrap();
-        fs::write(directory.join("UC-001.予約.md"), "本文").unwrap();
-        symlink(&directory, temporary.path().join("shared")).unwrap();
+        fs::write(temporary.path().join("UC-001.予約.md"), "本文").unwrap();
         let default_name = |path: &Path| default_file_name(&Root::open(path).unwrap());
 
-        assert_eq!(default_name(&directory), "use-cases.v2.html");
-        assert_eq!(default_name(&directory.join("UC-001.予約.md")), "UC-001.予約.html");
-        assert_eq!(default_name(&temporary.path().join("shared")), "shared.html");
-        assert_eq!(default_name(Path::new("/")), "uclens.html");
+        assert_eq!(default_name(temporary.path()), "use-cases.html");
+        assert_eq!(default_name(&temporary.path().join("UC-001.予約.md")), "UC-001.予約.html");
     }
 }

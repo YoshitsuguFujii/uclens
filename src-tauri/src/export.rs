@@ -18,28 +18,20 @@ pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
     if snapshot.files.is_empty() {
         return Err(format!("読み込めた Markdown のファイルがありません: {}", root.opened_path().display()));
     }
-    let unreadable = snapshot.unloaded.iter().flatten().filter(|entry| entry.reason == UnloadedReason::Unreadable);
+    let unreadable = snapshot.unloaded.iter().filter(|entry| entry.reason == UnloadedReason::Unreadable);
     let unreadable = unreadable.map(|entry| entry.path.clone()).collect();
     replace_file(output, &embed(&shareable(snapshot, root))).map_err(|error| describe(output, &error))?;
     Ok(unreadable)
 }
 
 /// 読み込んだ文書のほかに、共有していないファイルの名前や、この Mac の中の場所が渡らないようにする。
-/// 開いた場所がシンボリックリンクなら、実体の名前も、利用者が渡すつもりの無いものでありうる。
 fn shareable(snapshot: Snapshot, root: &Root) -> Snapshot {
     // 項目を足したときに、渡してよいかを決めるまでコンパイルが通らないように、「..」でまとめない
     let Snapshot { root_path: _, coverage, mut files, unloaded: _ } = snapshot;
-    let directory = match root {
-        Root::Directory(directory) => directory,
-        Root::File { directory, file } => {
-            if let ([opened], Some(name)) = (&mut files[..], &file.name) {
-                opened.path.clone_from(name);
-            }
-            directory
-        }
-    };
-    let root_path = directory.name.clone().unwrap_or_else(|| "/".to_owned());
-    Snapshot { root_path, coverage, files, unloaded: None }
+    if let (Root::File { name, .. }, [opened]) = (root, &mut files[..]) {
+        opened.path.clone_from(name);
+    }
+    Snapshot { root_path: None, coverage, files, unloaded: Vec::new() }
 }
 
 fn embed(snapshot: &Snapshot) -> String {
@@ -125,7 +117,7 @@ mod tests {
     }
 
     #[test]
-    fn 書き出した_html_に入る場所の情報は_ディレクトリの名前と相対パスだけになる() {
+    fn 書き出した_html_に入る場所の情報は_読み込んだ文書の相対パスだけになる() {
         let (temporary, directory) = use_cases(&[("hut/UC-001.md", "[図](図.png) [外](外.md)"), ("hut/図.png", "")]);
         let outside = temporary.path().join("外の場所.md");
         fs::write(&outside, "外の文書").unwrap();
@@ -138,61 +130,46 @@ mod tests {
             let absolute = temporary.path().to_str().unwrap();
             let resolved = temporary.path().canonicalize().unwrap();
             let user_home = std::env::var("HOME").unwrap();
-            for hidden in [absolute, resolved.to_str().unwrap(), "非公開の親", "外の場所", "外の文書", &user_home] {
+            for hidden in [absolute, resolved.to_str().unwrap(), "非公開の親", "use-cases", "外の場所", "外の文書", &user_home]
+            {
                 assert!(!html.contains(hidden), "{} を書き出すと {hidden} が入る", opened.display());
             }
         }
         assert_eq!(
             embedded_snapshot(&export(&directory)),
             json!({
-                "rootPath": "use-cases",
+                "rootPath": null,
                 "coverage": "directory",
                 "files": [
                     { "path": "hut/UC-001.md", "text": "[図](図.png) [外](外.md)" },
                     { "path": "別名.md", "text": "[図](図.png) [外](外.md)" },
                 ],
-                "unloaded": null,
+                "unloaded": [],
             })
         );
         assert_eq!(
             embedded_snapshot(&export(&directory.join("hut/UC-001.md"))),
             json!({
-                "rootPath": "hut",
+                "rootPath": null,
                 "coverage": "file",
                 "files": [{ "path": "UC-001.md", "text": "[図](図.png) [外](外.md)" }],
-                "unloaded": null,
+                "unloaded": [],
             })
         );
     }
 
     #[test]
-    fn シンボリックリンクを開いて書き出すと_渡したパスの名前だけが_html_に入る() {
-        let (temporary, directory) = use_cases(&[("買収計画X社/UC-001.md", "本文")]);
+    fn シンボリックリンクを開いて書き出しても_実体の名前は_html_に入らない() {
+        let (temporary, directory) = use_cases(&[("買収計画X社/買収計画X社.md", "本文")]);
         let shared = temporary.path().join("shared");
         fs::create_dir(&shared).unwrap();
         symlink(directory.join("買収計画X社"), shared.join("docs")).unwrap();
-        symlink(directory.join("買収計画X社/UC-001.md"), shared.join("予約.md")).unwrap();
+        symlink(directory.join("買収計画X社/買収計画X社.md"), shared.join("予約.md")).unwrap();
 
-        for (opened, root_path, file) in
-            [("docs", "docs", "UC-001.md"), ("docs/UC-001.md", "docs", "UC-001.md"), ("予約.md", "shared", "予約.md")]
-        {
-            let html = export(&shared.join(opened));
-
-            let snapshot = embedded_snapshot(&html);
-            assert_eq!((&snapshot["rootPath"], &snapshot["files"][0]["path"]), (&json!(root_path), &json!(file)), "{opened}");
-            assert!(!html.contains("買収計画X社"), "{opened} を書き出すと、実体の名前が入る");
-        }
-    }
-
-    #[test]
-    fn 渡したパスが名前で終わらなければ_指しているディレクトリの名前が_html_に入る() {
-        let (_temporary, directory) = use_cases(&[("hut/summary/UC-001.md", "本文")]);
-
-        for (opened, root_path) in
-            [("hut/summary/..", "hut"), ("hut/summary/../summary/UC-001.md", "summary"), ("hut/summary/../../hut/.", "hut")]
-        {
-            assert_eq!(embedded_snapshot(&export(&directory.join(opened)))["rootPath"], root_path, "{opened}");
-        }
+        assert_eq!(embedded_snapshot(&export(&shared.join("docs")))["rootPath"], Value::Null);
+        let html = export(&shared.join("予約.md"));
+        assert_eq!(embedded_snapshot(&html)["files"][0]["path"], "予約.md");
+        assert!(!html.contains("買収計画X社"));
     }
 
     #[test]
@@ -209,7 +186,7 @@ mod tests {
 
         let html = export(&directory);
 
-        assert_eq!(embedded_snapshot(&html)["unloaded"], Value::Null);
+        assert_eq!(embedded_snapshot(&html)["unloaded"], json!([]));
         assert!(!html.contains("買収計画X社"));
     }
 
@@ -248,6 +225,10 @@ mod tests {
         assert!(failure(temporary.path().join("無い/out.html")).starts_with("書き出す先のディレクトリがありません"));
         assert!(failure(temporary.path().to_path_buf()).starts_with("書き出す先がディレクトリです"));
         assert!(failure(directory.join("UC-001.md")).starts_with("Markdown のファイルには書き出しません"));
+        let link = temporary.path().join("link.html");
+        symlink(&directory, &link).unwrap();
+        assert!(failure(link.clone()).starts_with("書き出す先がディレクトリです"));
+        assert!(link.is_symlink());
         assert_eq!(fs::read_to_string(directory.join("UC-001.md")).unwrap(), "本文");
     }
 

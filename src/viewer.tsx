@@ -11,7 +11,7 @@ if (!container || !embedded) throw new Error('viewer.html に #root か #uclens-
 
 const snapshot = JSON.parse(embedded.textContent) as WorkspaceSnapshot;
 const [onlyFile] = snapshot.coverage === 'file' ? snapshot.files : [];
-document.title = `${onlyFile?.path ?? snapshot.rootPath} - UC Lens`;
+document.title = `${onlyFile?.path ?? 'ユースケース'} - UC Lens`;
 
 createRoot(container).render(
   <StrictMode>
