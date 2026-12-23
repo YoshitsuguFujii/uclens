@@ -17,6 +17,6 @@ if (!container) throw new Error('index.html に #root がありません');
 
 createRoot(container).render(
   <StrictMode>
-    <App source={await selectSource()} />
+    <App source={await selectSource()} host="app" />
   </StrictMode>,
 );

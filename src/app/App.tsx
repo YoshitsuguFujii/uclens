@@ -6,7 +6,7 @@ import { Reader } from './Reader';
 import { useWorkspace } from './useWorkspace';
 import type { WorkspaceState } from './workspaceState';
 
-export function App({ source, host = 'app' }: { source: FileSource; host?: Host }) {
+export function App({ source, host }: { source: FileSource; host: Host }) {
   const { state, dismissOpenError } = useWorkspace(source);
   return <Screen state={state} host={host} onDismissOpenError={dismissOpenError} />;
 }
