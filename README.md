@@ -80,7 +80,7 @@ The file contains the full text of every Markdown file that was read, so export 
 
 In the exported HTML, relative links that point inside the exported location but to something that is not in the HTML, and links written as absolute paths starting with `/`, are marked 「未収録」 (not included) and do not open. Absolute-path links do not open even when their target is in the HTML, and they are left out of the parent/child diagram and the list of referring documents. When a single file is exported, relative links to other files are marked 「範囲外」 (out of range).
 
-The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 119 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
+The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 128 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
 
 The copyright notices and license texts of UC Lens and of the packages inside the HTML are in a comment at the end of the file. They are not shown on the page.
 

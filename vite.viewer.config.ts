@@ -14,6 +14,8 @@ const REPLACEMENT_CHARACTER = '\uFFFD';
 export default defineConfig({
   plugins: [react(), tailwindcss(), singleHtml()],
   build: {
+    // README に書いた、書き出した HTML を開けるブラウザの版とそろえる
+    target: ['chrome117', 'safari17.4', 'firefox128'],
     outDir: 'dist-viewer',
     rolldownOptions: { input: 'viewer.html' },
     modulePreload: false,
