@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { entryDocument, unreadablePaths, type Workspace } from '../core/workspace';
 import type { FileSource } from '../platform/fileSource';
+import type { Host } from './host';
 import { Reader } from './Reader';
-import type { Host } from './shortcuts';
 import { useWorkspace } from './useWorkspace';
 import type { WorkspaceState } from './workspaceState';
 

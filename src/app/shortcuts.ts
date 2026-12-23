@@ -1,7 +1,6 @@
-export type Shortcut = 'back' | 'forward' | 'quickOpen' | 'find' | 'largerText' | 'smallerText' | 'defaultText';
+import type { Host } from './host';
 
-/** 画面をどこで動かしているか。exportedHtml は、書き出した HTML をブラウザで開いた状態。 */
-export type Host = 'app' | 'exportedHtml';
+export type Shortcut = 'back' | 'forward' | 'quickOpen' | 'find' | 'largerText' | 'smallerText' | 'defaultText';
 
 export type KeyEnvironment = { host: Host; isMac: boolean };
 
