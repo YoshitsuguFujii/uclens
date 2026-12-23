@@ -22,9 +22,9 @@ import { useReadingSettings } from './useReadingSettings';
 const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 'reset' } as const;
 
 /** children は、本文の上に出す知らせ。 */
-type ReaderProps = { workspace: Workspace; firstPath: string; host: Host; children: ReactNode };
+type ReaderProps = { workspace: Workspace; firstPath: string; host: Host; onExport: (() => void) | null; children: ReactNode };
 
-export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
+export function Reader({ workspace, firstPath, host, onExport, children }: ReaderProps) {
   const [history, setHistory] = useState(() => startHistory(topOf(firstPath)));
   const [view, setView] = useState<ScenarioView>('flow');
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
@@ -104,6 +104,7 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
             onBack={history.back.length > 0 ? () => travel(goBack) : null}
             onForward={history.forward.length > 0 ? () => travel(goForward) : null}
             onFind={openFind}
+            onExport={onExport}
             onQuickOpen={() => setOpenPanel('quickOpen')}
             readingMenu={
               <ReadingMenu

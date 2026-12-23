@@ -77,7 +77,7 @@ You can share use cases with people who do not have UC Lens as a single HTML fil
 uclens export docs/use-cases -o use-cases.html
 ```
 
-In the app, choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar to export the location that is open.
+In the app, click the export button at the top of the window, or choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar, to export the location that is open.
 
 Printing the page prints the whole document, including the steps of collapsed extensions.
 

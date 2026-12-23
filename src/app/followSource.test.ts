@@ -23,6 +23,7 @@ function follow(results: (LoadResult | Error)[]) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    exportHtml: null,
   };
   const stop = followSource(source, (action) => actions.push(action));
   return { actions, listeners, stop, emit: (event: SourceEvent) => listeners.forEach((listener) => listener(event)) };
