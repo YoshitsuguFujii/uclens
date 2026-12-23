@@ -85,7 +85,7 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
   const branchDisclosure = {
     isOpen: (id: string) => openBranches.has(branchKey(path, id)),
     toggle: (id: string) => setOpenBranches((current) => toggled(current, branchKey(path, id))),
-    keepsClosedInDom: find.isOpen,
+    keepsClosedBranchesInDom: find.isOpen,
   };
 
   const diagramDisclosure = {

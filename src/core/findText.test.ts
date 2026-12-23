@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findInBlock, type TextPosition } from './findText';
 
 function matchedTexts(chunks: string[], query: string): string[] {
-  const indexOf = ({ chunk, offset }: TextPosition) => chunks.slice(0, chunk).join('').length + offset;
+  const indexOf = ({ chunkIndex, offset }: TextPosition) => chunks.slice(0, chunkIndex).join('').length + offset;
   return findInBlock(chunks, query).map(({ start, end }) => chunks.join('').slice(indexOf(start), indexOf(end)));
 }
 
@@ -43,13 +43,13 @@ it.each([
 describe('装飾で分かれた文字のかたまり', () => {
   it('またいだ一致の始まりと終わりを、それぞれのかたまりの中の位置で返す', () => {
     expect(findInBlock(['日程を', '予', '約する'], '程を予約')).toEqual([
-      { start: { chunk: 0, offset: 1 }, end: { chunk: 2, offset: 1 } },
+      { start: { chunkIndex: 0, offset: 1 }, end: { chunkIndex: 2, offset: 1 } },
     ]);
   });
 
   it('1 つのかたまりの端から端までの一致は、隣のかたまりの位置を使わない', () => {
     expect(findInBlock(['日程を', '予約', 'する'], '予約')).toEqual([
-      { start: { chunk: 1, offset: 0 }, end: { chunk: 1, offset: 2 } },
+      { start: { chunkIndex: 1, offset: 0 }, end: { chunkIndex: 1, offset: 2 } },
     ]);
   });
 });

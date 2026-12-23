@@ -16,7 +16,6 @@ export const STYLE_PACKAGES = ['tailwindcss'];
 
 export const NOTICE_SEPARATOR = `\n\n${'-'.repeat(80)}\n\n`;
 
-/** 依存ごとの著作権表示と条文を、1 つの文章にする。配布してよいと言い切れない依存があれば、例外にする。 */
 export function licenseNotices(dependencies: Dependency[]): string {
   const licensed = dependencies.map(withLicenseTexts).sort((a, b) => a.name.localeCompare(b.name));
   const concerns = licensed.flatMap(({ name, license, licenseTexts }) => {
@@ -29,7 +28,7 @@ export function licenseNotices(dependencies: Dependency[]): string {
   return `${[...licensed.map(licenseNotice), ...standardTexts].join(NOTICE_SEPARATOR)}\n`;
 }
 
-/** 画面に出ない HTML のコメントにする。文章の中の綴りでコメントが閉じないように、「--」と「>」の間を空ける。 */
+/** 文章の中の綴りでコメントが閉じないように、「--」と「>」の間を空ける。 */
 export function htmlComment(text: string): string {
   return `<!--\n${text.replaceAll(/--(!?)>/g, '-- $1>')}\n-->`;
 }

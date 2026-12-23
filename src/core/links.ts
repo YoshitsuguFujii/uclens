@@ -20,8 +20,8 @@ export function resolveHref(href: string, from: string, index: DocumentIndex): L
   const target = normalizePath(decode(location.replace(/\?.*$/, '')));
   if (target === '') return { kind: 'document', path: from, fragment };
 
-  const absolute = target.startsWith('/') ? target : `${index.rootPath}/${directoryOf(from)}/${target}`;
-  const path = relativeToRoot(absolute, index.rootPath);
+  const joined = target.startsWith('/') ? target : `${index.rootPath}/${directoryOf(from)}/${target}`;
+  const path = relativeToRoot(joined, index.rootPath);
   if (path === null) return { kind: 'outside', href };
   if (index.byPath.has(path)) return { kind: 'document', path, fragment };
   if (index.coverage === 'file') return { kind: 'outside', href };
@@ -50,10 +50,10 @@ export function directoryOf(path: string): string {
 }
 
 /** rootPath は、書き出した HTML ではディレクトリの名前だけになる。その上の階層の名前は分からないので、上へ出たら範囲外とする。 */
-function relativeToRoot(absolute: string, rootPath: string): string | null {
-  if (absolute.startsWith('/') !== rootPath.startsWith('/')) return null;
+function relativeToRoot(joined: string, rootPath: string): string | null {
+  if (joined.startsWith('/') !== rootPath.startsWith('/')) return null;
   const parts: string[] = [];
-  for (const part of absolute.split('/')) {
+  for (const part of joined.split('/')) {
     if (part === '..' && parts.length === 0) return null;
     if (part === '..') parts.pop();
     else if (part !== '' && part !== '.') parts.push(part);

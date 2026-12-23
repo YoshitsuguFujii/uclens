@@ -1,10 +1,10 @@
 import { findInBlock } from '../core/findText';
 
-/** 本文から語を探す。閉じた枝の中も含め、書かれた順に返す。 */
+/** 閉じた枝の中も含め、書かれた順に返す。 */
 export function findRanges(container: HTMLElement, query: string): Range[] {
-  return [...container.querySelectorAll('.reading')].flatMap(textBlocksOf).flatMap((texts) =>
+  return [...container.querySelectorAll('.reading')].flatMap(inlineRunsOf).flatMap((texts) =>
     findInBlock(texts.map(({ data }) => data), query).flatMap(({ start, end }) => {
-      const [startText, endText] = [texts[start.chunk], texts[end.chunk]];
+      const [startText, endText] = [texts[start.chunkIndex], texts[end.chunkIndex]];
       if (!startText || !endText) return [];
       const range = new Range();
       range.setStart(startText, start.offset);
@@ -14,8 +14,7 @@ export function findRanges(container: HTMLElement, query: string): Range[] {
   );
 }
 
-/** 本文のテキストノードを、行の途中で切れずに続くまとまりごとに分ける。 */
-function textBlocksOf(root: Element): Text[][] {
+function inlineRunsOf(root: Element): Text[][] {
   let current: Text[] = [];
   const blocks = [current];
   const startBlock = () => {
@@ -38,13 +37,11 @@ export function startsAtSamePlace(one: Range, other: Range): boolean {
   return one.startContainer === other.startContainer && one.startOffset === other.startOffset;
 }
 
-/** 一致が閉じた枝の中にあれば、その枝の条件の番号。 */
-export function closedBranchAt(range: Range): string | null {
+export function closedBranchIdAt(range: Range): string | null {
   return closedPartAt(range)?.dataset.branch ?? null;
 }
 
-/** 読んでいる位置（画面の上端）より前にある一致の数。 */
-export function countRangesBehind(container: HTMLElement, ranges: Range[]): number {
+export function countRangesBeforeReadingPosition(container: HTMLElement, ranges: Range[]): number {
   const { top } = container.getBoundingClientRect();
   const firstAhead = ranges.findIndex((range) => {
     // 閉じた枝の中には位置が無いので、枝の条件の行で比べる

@@ -29,7 +29,6 @@ export function shortcutOf(press: KeyPress, environment: KeyEnvironment): Shortc
   return shortcut !== null && SHORTCUTS[environment.host].has(shortcut) ? shortcut : null;
 }
 
-/** 画面に出すキーの名前。効かないショートカットでは null。 */
 export function keyLabelOf(shortcut: Shortcut, environment: KeyEnvironment): string | null {
   if (!SHORTCUTS[environment.host].has(shortcut)) return null;
   return `${usesControl(environment) ? 'Ctrl+' : '⌘'}${KEY_NAMES[shortcut]}`;
@@ -40,7 +39,7 @@ export function withKeyLabel(label: string, shortcut: Shortcut, environment: Key
   return key === null ? label : `${label}（${key}）`;
 }
 
-/** アプリは macOS だけで動くので、どの環境でも ⌘ を使う。 */
+/** アプリは macOS だけで動くので、isMac を見ずに ⌘ を使う。 */
 function usesControl({ host, isMac }: KeyEnvironment): boolean {
   return host === 'exportedHtml' && !isMac;
 }

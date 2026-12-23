@@ -6,7 +6,7 @@ const CONTROL = { ...COMMAND, metaKey: false, ctrlKey: true };
 
 const APP: KeyEnvironment = { host: 'app', isMac: true };
 const HTML_ON_MAC: KeyEnvironment = { host: 'exportedHtml', isMac: true };
-const HTML_ON_WINDOWS: KeyEnvironment = { host: 'exportedHtml', isMac: false };
+const HTML_OUTSIDE_MAC: KeyEnvironment = { host: 'exportedHtml', isMac: false };
 
 it.each([
   ['⌘[', { ...COMMAND, key: '[' }, 'back'],
@@ -30,19 +30,19 @@ it.each([
 
 describe('書き出した HTML', () => {
   it.each([
-    ['macOS の ⌘F で、検索を開く', HTML_ON_MAC, { ...COMMAND, key: 'f' }, 'find'],
+    ['macOS の ⌘F は、検索の操作にする', HTML_ON_MAC, { ...COMMAND, key: 'f' }, 'find'],
     ['macOS の ⌃F は、ブラウザに任せる', HTML_ON_MAC, { ...CONTROL, key: 'f' }, null],
-    ['macOS のほかの Ctrl+F で、検索を開く', HTML_ON_WINDOWS, { ...CONTROL, key: 'f' }, 'find'],
-    ['macOS のほかの Windows キー+F は、OS に任せる', HTML_ON_WINDOWS, { ...COMMAND, key: 'f' }, null],
-    ['macOS のほかの Ctrl+Shift+F は、ブラウザに任せる', HTML_ON_WINDOWS, { ...CONTROL, shiftKey: true, key: 'f' }, null],
-    ['macOS のほかの Ctrl+Alt+F は、ブラウザに任せる', HTML_ON_WINDOWS, { ...CONTROL, altKey: true, key: 'f' }, null],
+    ['macOS のほかの Ctrl+F は、検索の操作にする', HTML_OUTSIDE_MAC, { ...CONTROL, key: 'f' }, 'find'],
+    ['macOS のほかの Windows キー+F は、OS に任せる', HTML_OUTSIDE_MAC, { ...COMMAND, key: 'f' }, null],
+    ['macOS のほかの Ctrl+Shift+F は、ブラウザに任せる', HTML_OUTSIDE_MAC, { ...CONTROL, shiftKey: true, key: 'f' }, null],
+    ['macOS のほかの Ctrl+Alt+F は、ブラウザに任せる', HTML_OUTSIDE_MAC, { ...CONTROL, altKey: true, key: 'f' }, null],
   ])('%s', (_, environment, press, shortcut) => {
     expect(shortcutOf(press, environment)).toBe(shortcut);
   });
 
   it.each(['p', '[', ']', '+', '=', '-', '0'])('印刷・履歴の移動・拡大と縮小に使う %s のキーは、ブラウザに任せる', (key) => {
     expect(shortcutOf({ ...COMMAND, key }, HTML_ON_MAC)).toBeNull();
-    expect(shortcutOf({ ...CONTROL, key }, HTML_ON_WINDOWS)).toBeNull();
+    expect(shortcutOf({ ...CONTROL, key }, HTML_OUTSIDE_MAC)).toBeNull();
   });
 });
 
@@ -51,7 +51,7 @@ describe('画面に出すキーの名前', () => {
     ['アプリの検索は ⌘F', 'find', APP, '⌘F'],
     ['アプリの UC を探す欄は ⌘P', 'quickOpen', APP, '⌘P'],
     ['macOS で開いた HTML の検索は ⌘F', 'find', HTML_ON_MAC, '⌘F'],
-    ['macOS のほかで開いた HTML の検索は Ctrl+F', 'find', HTML_ON_WINDOWS, 'Ctrl+F'],
+    ['macOS のほかで開いた HTML の検索は Ctrl+F', 'find', HTML_OUTSIDE_MAC, 'Ctrl+F'],
     ['HTML では効かない UC を探す欄は、無し', 'quickOpen', HTML_ON_MAC, null],
   ])('%s', (_, shortcut, environment, label) => {
     expect(keyLabelOf(shortcut, environment)).toBe(label);

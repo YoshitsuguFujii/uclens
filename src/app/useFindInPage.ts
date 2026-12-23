@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { moveAmongMatches, type FindDirection } from './findPosition';
-import { closedBranchAt, countRangesBehind, findRanges, scrollToCenter, startsAtSamePlace } from './findRanges';
+import { matchIndexToMoveTo, type FindDirection } from './findPosition';
+import { closedBranchIdAt, countRangesBeforeReadingPosition, findRanges, scrollToCenter, startsAtSamePlace } from './findRanges';
 
-/** current は、いまの一致の添字。まだどの一致にも移っていなければ null。 */
-type Found = { ranges: Range[]; current: number | null };
+/** currentIndex は、まだどの一致にも移っていなければ null。 */
+type Found = { ranges: Range[]; currentIndex: number | null };
 
-const NOTHING_FOUND: Found = { ranges: [], current: null };
+const NOTHING_FOUND: Found = { ranges: [], currentIndex: null };
 
 export type FindInPage = ReturnType<typeof useFindInPage>;
 
-/** main の中の本文を探す。閉じた枝の中の一致へ移るときは、openBranch で枝を開く。 */
 export function useFindInPage(main: RefObject<HTMLElement | null>, openBranch: (branchId: string) => void) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -21,7 +20,7 @@ export function useFindInPage(main: RefObject<HTMLElement | null>, openBranch: (
   useEffect(() => {
     const container = main.current;
     if (!isOpen || !container) return;
-    const observer = new MutationObserver(() => setFound((previous) => foundAgain(previous, findRanges(container, query))));
+    const observer = new MutationObserver(() => setFound((previous) => foundKeepingCurrent(previous, findRanges(container, query))));
     observer.observe(container, { childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
   }, [main, isOpen, query]);
@@ -32,12 +31,12 @@ export function useFindInPage(main: RefObject<HTMLElement | null>, openBranch: (
     return () => highlight(NOTHING_FOUND);
   }, [isOpen, found]);
 
-  const moveTo = (ranges: Range[], current: number | null) => {
-    const target = current === null ? undefined : ranges[current];
-    const closedBranch = target ? closedBranchAt(target) : null;
+  const moveTo = (ranges: Range[], currentIndex: number | null) => {
+    const target = currentIndex === null ? undefined : ranges[currentIndex];
+    const closedBranch = target ? closedBranchIdAt(target) : null;
     // 枝が開いてからでないと、一致の位置が決まらない
     flushSync(() => {
-      setFound({ ranges, current });
+      setFound({ ranges, currentIndex });
       if (closedBranch !== null) openBranch(closedBranch);
     });
     if (main.current && target) scrollToCenter(main.current, target);
@@ -47,14 +46,14 @@ export function useFindInPage(main: RefObject<HTMLElement | null>, openBranch: (
     isOpen,
     query,
     count: found.ranges.length,
-    current: found.current,
+    currentIndex: found.currentIndex,
     field,
     open: () => {
       // 閉じた枝の中身と入力欄が DOM に置かれてから、探してフォーカスを移す
       flushSync(() => setIsOpen(true));
       if (main.current) {
         const ranges = findRanges(main.current, query);
-        setFound((previous) => foundAgain(previous, ranges));
+        setFound((previous) => foundKeepingCurrent(previous, ranges));
       }
       field.current?.focus();
       field.current?.select();
@@ -68,33 +67,32 @@ export function useFindInPage(main: RefObject<HTMLElement | null>, openBranch: (
       setQuery(nextQuery);
       if (!main.current) return;
       const ranges = findRanges(main.current, nextQuery);
-      const previous = found.current === null ? undefined : found.ranges[found.current];
-      const countBehind = previous ? countRangesBefore(previous, ranges) : countRangesBehind(main.current, ranges);
-      moveTo(ranges, moveAmongMatches('next', null, ranges.length, countBehind));
+      const previous = found.currentIndex === null ? undefined : found.ranges[found.currentIndex];
+      const countBefore = previous ? countRangesBeforeMatch(previous, ranges) : countRangesBeforeReadingPosition(main.current, ranges);
+      moveTo(ranges, matchIndexToMoveTo('next', null, ranges.length, countBefore));
     },
     move: (direction: FindDirection) => {
       if (!main.current) return;
-      const { ranges, current } = found;
-      moveTo(ranges, moveAmongMatches(direction, current, ranges.length, countRangesBehind(main.current, ranges)));
+      const { ranges, currentIndex } = found;
+      moveTo(ranges, matchIndexToMoveTo(direction, currentIndex, ranges.length, countRangesBeforeReadingPosition(main.current, ranges)));
     },
   };
 }
 
-/** 取り直しても同じ場所が一致していれば、いまの一致のままにする。 */
-function foundAgain({ ranges: previousRanges, current }: Found, ranges: Range[]): Found {
-  const previous = current === null ? undefined : previousRanges[current];
+function foundKeepingCurrent({ ranges: previousRanges, currentIndex }: Found, ranges: Range[]): Found {
+  const previous = currentIndex === null ? undefined : previousRanges[currentIndex];
   const index = previous ? ranges.findIndex((range) => startsAtSamePlace(range, previous)) : -1;
-  return { ranges, current: index === -1 ? null : index };
+  return { ranges, currentIndex: index === -1 ? null : index };
 }
 
-function countRangesBefore(place: Range, ranges: Range[]): number {
+function countRangesBeforeMatch(place: Range, ranges: Range[]): number {
   return ranges.filter((range) => range.compareBoundaryPoints(Range.START_TO_START, place) < 0).length;
 }
 
-function highlight({ ranges, current }: Found) {
+function highlight({ ranges, currentIndex }: Found) {
   // CSS Custom Highlight API の無いブラウザでは、件数と移動だけが動く
   if (!('highlights' in CSS)) return;
-  const currentRange = current === null ? undefined : ranges[current];
+  const currentRange = currentIndex === null ? undefined : ranges[currentIndex];
   const currentHighlight = new Highlight(...(currentRange ? [currentRange] : []));
   currentHighlight.priority = 1;
   CSS.highlights.set('find-match', new Highlight(...ranges));

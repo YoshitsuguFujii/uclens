@@ -20,7 +20,7 @@ export default defineConfig({
   },
 });
 
-/** JS と CSS を HTML の中に移し、CSP で通信と、ここで移した JS のほかの実行を止める。中に入るパッケージのライセンスも添える。 */
+/** CSP で、通信と、HTML の中に移した JS のほかの実行を止める。 */
 function singleHtml(): Plugin {
   return {
     name: 'uclens-single-html',
@@ -60,7 +60,6 @@ function singleHtml(): Plugin {
   };
 }
 
-/** UC Lens と、JS に入ったモジュールのパッケージと、CSS に入るパッケージのライセンス。 */
 function viewerLicenses(moduleIds: string[]): string {
   const scriptPackages = moduleIds.flatMap((id) => {
     // バンドラーが足す補助のコードは「\0rolldown/runtime.js」のように、パッケージの名前から始まる

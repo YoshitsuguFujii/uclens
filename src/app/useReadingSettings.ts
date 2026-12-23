@@ -27,6 +27,6 @@ export function saveReadingSettings(settings: ReadingSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
-    // 保存できなくても、いま開いている画面の大きさは変えられる
+    // 保存できなくても、いま開いている画面の見せ方は変えられる
   }
 }
