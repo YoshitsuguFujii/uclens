@@ -3,6 +3,7 @@
   "version": "0.1.1",
   "private": true,
   "license": "MIT",
+  "repository": "https://github.com/YoshitsuguFujii/uclens",
   "type": "module",
   "engines": {
     "node": ">=24"

@@ -74,6 +74,8 @@ In the app, choose 「ファイル > HTML として書き出す…」 (⇧⌘E) 
 
 The file contains the full text of every Markdown file that was read, so export only a location you are willing to share. The app adds no absolute paths from your Mac, only the name of the opened directory and the relative paths of the files. Later changes to the Markdown are not reflected.
 
+The copyright notices and license texts of UC Lens and of the packages inside the HTML are in a comment at the end of the file. They are not shown on the page.
+
 ## Screens
 
 ### Read a long use case

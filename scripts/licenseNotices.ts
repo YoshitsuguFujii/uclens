@@ -22,8 +22,14 @@ export function licenseNotices(dependencies: Dependency[]): string {
     return concern ? [`${name} (${license}): ${concern}`] : [];
   });
   if (concerns.length > 0) throw new Error(`配布してよいかを確かめる必要がある依存があります\n${concerns.join('\n')}`);
-  const standardTexts = Object.entries(STANDARD_TEXTS).map(([name, text]) => `Standard license text: ${name}\n\n${text}`);
+  const needsStandardTexts = licensed.some(({ licenseTexts }) => licenseTexts.length === 0);
+  const standardTexts = Object.entries(needsStandardTexts ? STANDARD_TEXTS : {}).map(([name, text]) => `Standard license text: ${name}\n\n${text}`);
   return `${[...licensed.map(licenseNotice), ...standardTexts].join(`\n\n${'-'.repeat(80)}\n\n`)}\n`;
+}
+
+/** 画面に出ない HTML のコメントにする。文章の中の綴りでコメントが閉じないように、「--」と「>」の間を空ける。 */
+export function htmlComment(text: string): string {
+  return `<!--\n${text.replaceAll(/--(!?)>/g, '-- $1>')}\n-->`;
 }
 
 export function npmPackage(directory: string): Dependency {

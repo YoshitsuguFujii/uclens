@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
+import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { htmlComment, licenseNotices, npmPackage, STYLE_PACKAGES } from './scripts/licenseNotices.ts';
+
+const PACKAGES = join(import.meta.dirname, 'node_modules');
 
 /** 書き出す HTML の土台を作る。Rust が、これに読み込んだ文書を埋め込む。 */
 export default defineConfig({
@@ -14,7 +18,7 @@ export default defineConfig({
   },
 });
 
-/** JS と CSS を HTML の中に移し、CSP で通信と、ここで移した JS のほかの実行を止める。 */
+/** JS と CSS を HTML の中に移し、CSP で通信と、ここで移した JS のほかの実行を止める。中に入るパッケージのライセンスも添える。 */
 function singleHtml(): Plugin {
   return {
     name: 'uclens-single-html',
@@ -39,11 +43,23 @@ function singleHtml(): Plugin {
         .replace(/<script type="module"[^>]*><\/script>/, '')
         .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${String(style.source)}</style>`)
         .replace('<meta charset="utf-8" />', (charset) => `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`)
-        .replace('</body>', () => `<script type="module">${code}</script>\n  </body>`);
+        .replace('</body>', () => `<script type="module">${code}</script>\n  </body>\n  ${htmlComment(viewerLicenses(script.moduleIds))}`);
       if (/<(?:script|link)[^>]*(?:src|href)=/.test(source.replace(code, ''))) this.error('HTML に、ほかのファイルの読み込みが残っています');
       html.source = source;
       delete bundle[script.fileName];
       delete bundle[style.fileName];
     },
   };
+}
+
+/** UC Lens と、JS に入ったモジュールのパッケージと、CSS に入るパッケージのライセンス。 */
+function viewerLicenses(moduleIds: string[]): string {
+  const scriptPackages = moduleIds.flatMap((id) => {
+    // バンドラーが足す補助のコードは「\0rolldown/runtime.js」のように、パッケージの名前から始まる
+    const path = id.replace(/^\0/, `${PACKAGES}/`);
+    return path.match(/^.*\/node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0] ?? [];
+  });
+  const stylePackages = STYLE_PACKAGES.map((name) => join(PACKAGES, name));
+  const directories = new Set([import.meta.dirname, ...scriptPackages, ...stylePackages]);
+  return `この HTML を表示するプログラム（UC Lens）と、その中に入っているパッケージのライセンス\n\n${licenseNotices([...directories].map(npmPackage))}`;
 }
