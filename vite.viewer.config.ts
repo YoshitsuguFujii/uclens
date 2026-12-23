@@ -50,6 +50,7 @@ function singleHtml(): Plugin {
         .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`)
         .replace('<meta charset="utf-8" />', (charset) => `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`)
         .replace('</body>', () => `<script type="module">${code}</script>\n  </body>\n  ${htmlComment(viewerLicenses(script.moduleIds))}`);
+      if (!source.includes(`content="${policy}"`)) this.error('HTML に CSP が入っていません。viewer.html の <meta charset="utf-8" /> の後ろに入れます');
       if (/<(?:script|link)[^>]*(?:src|href)=/.test(source.replace(code, ''))) this.error('HTML に、ほかのファイルの読み込みが残っています');
       if (source.includes(REPLACEMENT_CHARACTER)) this.error('HTML に、置き換え文字 U+FFFD が残っています');
       html.source = source;

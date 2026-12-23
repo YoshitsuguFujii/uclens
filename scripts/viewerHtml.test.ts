@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,6 +26,15 @@ describe('書き出す HTML の土台', () => {
   }, 60_000);
 
   afterAll(() => rmSync(output, { recursive: true }));
+
+  it('CSP で、通信と、埋め込んだスクリプトのほかの実行を止める', () => {
+    const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)" \/>/)?.[1]?.split('; ');
+    const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map(([, code = '']) => createHash('sha256').update(code).digest('base64'));
+
+    expect(scripts).toHaveLength(1);
+    expect(policy).toContain("default-src 'none'");
+    expect(policy).toContain(`script-src 'sha256-${scripts[0]}'`);
+  });
 
   it.each([
     ['UC Lens', 'uclens', 'Copyright (c) 2026 Yoshitsugu Fujii'],
