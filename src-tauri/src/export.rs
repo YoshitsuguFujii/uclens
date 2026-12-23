@@ -39,8 +39,10 @@ fn is_mentioned(entry: &UnloadedEntry, files: &[MarkdownFile]) -> bool {
 
 fn embed(snapshot: &Snapshot) -> String {
     let json = serde_json::to_string(snapshot).expect("文字列だけの構造は、必ず JSON にできる");
-    // 本文の </script> で、JSON を入れた要素が閉じないようにする
-    VIEWER.replacen(SNAPSHOT_PLACE, &json.replace('<', "\\u003c"), 1)
+    // 本文の </script> で、JSON を入れた要素が閉じないようにする。
+    // 置き換え文字は、そのまま入った HTML の公開を断るところ（Claude の Artifacts など）がある
+    let json = json.replace('<', "\\u003c").replace(char::REPLACEMENT_CHARACTER, "\\ufffd");
+    VIEWER.replacen(SNAPSHOT_PLACE, &json, 1)
 }
 
 fn describe(output: &Path, error: &io::Error) -> String {
@@ -152,14 +154,15 @@ mod tests {
     }
 
     #[test]
-    fn 本文に_html_のタグや埋め込む場所の目印があっても_本文のまま渡る() {
-        let text = "</script><script>alert(1)</script> <!-- __UCLENS_SNAPSHOT__ \\u003c";
+    fn 本文に_html_のタグや埋め込む場所の目印や置き換え文字があっても_本文のまま渡る() {
+        let text = "</script><script>alert(1)</script> <!-- __UCLENS_SNAPSHOT__ \\u003c \\\u{FFFD}";
         let (_temporary, directory) = use_cases(&[("UC-001.md", text)]);
 
         let html = export(&directory);
 
         assert_eq!(embedded_snapshot(&html)["files"][0]["text"], text);
         assert!(!html.contains("<script>alert(1)"));
+        assert!(!html.contains('\u{FFFD}'));
     }
 
     #[test]

@@ -6,6 +6,8 @@ import { defineConfig, type Plugin } from 'vite';
 import { htmlComment, licenseNotices, npmPackage, STYLE_PACKAGES } from './scripts/licenseNotices.ts';
 
 const PACKAGES = join(import.meta.dirname, 'node_modules');
+/** これがそのまま入った HTML は、文字化けとみなされて、公開を断られることがある（Claude の Artifacts など）。 */
+const REPLACEMENT_CHARACTER = '\uFFFD';
 
 /** 書き出す HTML の土台を作る。Rust が、これに読み込んだ文書を埋め込む。 */
 export default defineConfig({
@@ -31,7 +33,11 @@ function singleHtml(): Plugin {
       if (html?.type !== 'asset' || !script || style?.type !== 'asset' || otherScripts.length + otherAssets.length > 0) {
         this.error(`HTML・JS・CSS が 1 つずつになりません: ${Object.keys(bundle).join(', ')}`);
       }
-      const code = script.code.replaceAll('</script', '<\\/script').replaceAll('<!--', '<\\!--');
+      const code = script.code
+        .replaceAll('</script', '<\\/script')
+        .replaceAll('<!--', '<\\!--')
+        .replaceAll(REPLACEMENT_CHARACTER, '\\uFFFD');
+      const css = String(style.source).replaceAll(REPLACEMENT_CHARACTER, '\\FFFD ');
       const policy = [
         "default-src 'none'",
         `script-src 'sha256-${createHash('sha256').update(code).digest('base64')}'`,
@@ -41,10 +47,11 @@ function singleHtml(): Plugin {
       ].join('; ');
       const source = String(html.source)
         .replace(/<script type="module"[^>]*><\/script>/, '')
-        .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${String(style.source)}</style>`)
+        .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`)
         .replace('<meta charset="utf-8" />', (charset) => `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`)
         .replace('</body>', () => `<script type="module">${code}</script>\n  </body>\n  ${htmlComment(viewerLicenses(script.moduleIds))}`);
       if (/<(?:script|link)[^>]*(?:src|href)=/.test(source.replace(code, ''))) this.error('HTML に、ほかのファイルの読み込みが残っています');
+      if (source.includes(REPLACEMENT_CHARACTER)) this.error('HTML に、置き換え文字 U+FFFD が残っています');
       html.source = source;
       delete bundle[script.fileName];
       delete bundle[style.fileName];
