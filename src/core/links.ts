@@ -21,7 +21,7 @@ export function resolveHref(href: string, from: string, index: DocumentIndex): L
   if (target === '') return { kind: 'document', path: from, fragment };
 
   const isAbsolute = target.startsWith('/');
-  if (isAbsolute && !index.rootPath.startsWith('/')) return { kind: 'notIncluded', href };
+  if (isAbsolute && !index.rootPath.startsWith('/')) return { kind: 'unverifiable', href };
   const joined = isAbsolute ? target : `${index.rootPath}/${directoryOf(from)}/${target}`;
   const path = relativeToRoot(joined, index.rootPath);
   if (path === null) return { kind: 'outside', href };
@@ -32,7 +32,7 @@ export function resolveHref(href: string, from: string, index: DocumentIndex): L
   if (unloaded?.reason === 'outsideRoot') return { kind: 'outside', href };
   if (unloaded) return { kind: 'unavailable', href, reason: unloaded.reason };
   if (isDirectory(path, index)) return { kind: 'unavailable', href, reason: 'directory' };
-  return { kind: index.unloaded === null ? 'notIncluded' : 'missing', href };
+  return { kind: index.unloaded === null ? 'unverifiable' : 'missing', href };
 }
 
 /** 濁点を分けて表すファイル名（NFD）と、合成した文字で書かれたリンクを、同じパスにする。 */

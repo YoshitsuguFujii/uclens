@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { inlineScript } from './scripts/inlineScript.ts';
+import { escapeForScriptElement } from './scripts/escapeForScriptElement.ts';
 import { BUNDLED_DEV_PACKAGES, htmlComment, licenseNotices, npmPackage } from './scripts/licenseNotices.ts';
 
 const PACKAGES = join(import.meta.dirname, 'node_modules');
@@ -33,7 +33,7 @@ function singleHtml(): Plugin {
       if (html?.type !== 'asset' || !script || style?.type !== 'asset' || otherScripts.length + otherAssets.length > 0) {
         this.error(`HTML・JS・CSS が 1 つずつになりません: ${Object.keys(bundle).join(', ')}`);
       }
-      const code = inlineScript(script.code);
+      const code = escapeForScriptElement(script.code);
       const css = String(style.source).replaceAll(REPLACEMENT_CHARACTER, '\\FFFD ');
       const policy = [
         "default-src 'none'",

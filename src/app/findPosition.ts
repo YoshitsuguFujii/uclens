@@ -1,4 +1,4 @@
-/** 一致の始まり。Range の位置は、DOM が書き換わると動くので、値で持つ。 */
+/** Range の位置は、DOM が書き換わると動くので、値で持つ。 */
 export type MatchStart = { node: Node; offset: number };
 
 /**

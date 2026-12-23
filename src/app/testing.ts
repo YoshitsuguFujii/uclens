@@ -25,7 +25,7 @@ export function renderInReader(workspace: Workspace, content: ReactNode): string
   return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, content));
 }
 
-/** jsdom に無いもののうち、画面が使うものを補う。レイアウトをしないので、範囲の位置はどれも 0 とする。 */
+/** jsdom はレイアウトをしないので、範囲の位置はどれも 0 とする。 */
 export function stubMissingInJsdom() {
   vi.stubGlobal('CSS', { escape: (text: string) => text });
   Range.prototype.getBoundingClientRect = () => new DOMRect();

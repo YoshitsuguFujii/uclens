@@ -81,8 +81,8 @@ export function topOf(path: string): Destination {
 export type BlockedLink =
   | { kind: 'outside'; href: string }
   | { kind: 'missing'; href: string }
-  /** 読み込んだ文書の中に見つからないが、元の場所に在るかどうかは分からない。 */
-  | { kind: 'notIncluded'; href: string }
+  /** 行き先が読み込んだ文書かどうか、元の場所に在るかどうかを、確かめられない。 */
+  | { kind: 'unverifiable'; href: string }
   | { kind: 'external'; href: string }
   | { kind: 'unavailable'; href: string; reason: Exclude<UnloadedReason, 'outsideRoot'> | 'directory' };
 

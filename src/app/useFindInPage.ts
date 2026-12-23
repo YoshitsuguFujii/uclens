@@ -125,7 +125,7 @@ function highlight({ ranges, position }: Found) {
   showRanges('find-current', currentRange ? [currentRange] : [], 1);
 }
 
-// 新しい Highlight に置き換えると、WebKit は前の範囲を描き直さず、前の語の色が画面に残る。登録した Highlight の中身を入れ替える
+// 新しい Highlight に置き換えると、WebKit は前の範囲を描き直さず、前の語の色が画面に残る
 function showRanges(name: string, ranges: Range[], priority: number) {
   let shown = CSS.highlights.get(name);
   if (!shown) {

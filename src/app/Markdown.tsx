@@ -124,7 +124,7 @@ function describeBlockedLink(link: BlockedLink): { label: string; explanation: s
       return { label: '範囲外', explanation: '読み込んだ場所の外にあるため、開けません' };
     case 'missing':
       return { label: 'リンク切れ', explanation: 'リンク先のファイルがありません' };
-    case 'notIncluded':
+    case 'unverifiable':
       return { label: '未収録', explanation: 'リンク先は、この HTML に入っていないか、絶対パスで書かれているため、開けません' };
     case 'external':
       return { label: '外部', explanation: '外部のページは開きません' };

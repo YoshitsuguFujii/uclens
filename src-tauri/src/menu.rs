@@ -19,7 +19,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             submenu.set_text("ファイル")?;
             submenu.prepend_items(&[&export, &PredefinedMenuItem::separator(app)?])?;
         }
-        // 書き出しの入口はこのメニューだけなので、既定のメニューの見出しが変わっても出す
+        // 画面からの書き出しの入口はこのメニューだけなので、既定のメニューの見出しが変わっても出す
         None => menu.insert(&Submenu::with_items(app, "ファイル", true, &[&export])?, 1)?,
     }
     Ok(menu)
