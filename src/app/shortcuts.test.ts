@@ -14,6 +14,7 @@ it.each([
   ['⌘]', { ...COMMAND, key: ']' }, 'forward'],
   ['⌘P', { ...COMMAND, key: 'p' }, 'quickOpen'],
   ['⌘F', { ...COMMAND, key: 'f' }, 'find'],
+  ['CapsLock の入った ⌘P', { ...COMMAND, key: 'P' }, 'quickOpen'],
   ['Shift を押して打つ ⌘＋', { ...COMMAND, shiftKey: true, key: '+' }, 'largerText'],
   ['US 配列で Shift を押さない ⌘＋', { ...COMMAND, key: '=' }, 'largerText'],
   ['JIS 配列で Shift を押さない ⌘＋', { ...COMMAND, key: ';' }, 'largerText'],
@@ -24,7 +25,8 @@ it.each([
   ['⌘ の無い P', { ...COMMAND, metaKey: false, key: 'p' }, null],
   ['⌃⌘P', { ...COMMAND, ctrlKey: true, key: 'p' }, null],
   ['⌥⌘P', { ...COMMAND, altKey: true, key: 'p' }, null],
-  ['⇧⌘P', { ...COMMAND, shiftKey: true, key: 'p' }, null],
+  ['⇧⌘P', { ...COMMAND, shiftKey: true, key: 'P' }, null],
+  ['CapsLock の入った ⇧⌘P', { ...COMMAND, shiftKey: true, key: 'p' }, null],
 ])('アプリで %s に割り当てた操作を決める', (_, press, shortcut) => {
   expect(shortcutOf(press, APP)).toBe(shortcut);
 });
@@ -39,6 +41,7 @@ describe('書き出した HTML', () => {
     ['macOS の ⌘F は、検索の操作にする', HTML_ON_MAC, { ...COMMAND, key: 'f' }, 'find'],
     ['macOS の ⌃F は、ブラウザに任せる', HTML_ON_MAC, { ...CONTROL, key: 'f' }, null],
     ['macOS のほかの Ctrl+F は、検索の操作にする', HTML_OUTSIDE_MAC, { ...CONTROL, key: 'f' }, 'find'],
+    ['macOS のほかの、CapsLock の入った Ctrl+F は、検索の操作にする', HTML_OUTSIDE_MAC, { ...CONTROL, key: 'F' }, 'find'],
     ['macOS のほかの Windows キー+F は、OS に任せる', HTML_OUTSIDE_MAC, { ...COMMAND, key: 'f' }, null],
     ['macOS のほかの Ctrl+Shift+F は、ブラウザに任せる', HTML_OUTSIDE_MAC, { ...CONTROL, shiftKey: true, key: 'f' }, null],
     ['macOS のほかの Ctrl+Alt+F は、ブラウザに任せる', HTML_OUTSIDE_MAC, { ...CONTROL, altKey: true, key: 'f' }, null],

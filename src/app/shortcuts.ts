@@ -48,7 +48,7 @@ function shortcutOfKey({ key, shiftKey }: KeyPress): Shortcut | null {
   // ＋ は、配列によって Shift を押して打つ
   if (key === '+') return 'largerText';
   if (shiftKey) return null;
-  switch (key) {
+  switch (key.toLowerCase()) {
     case '[':
       return 'back';
     case ']':
