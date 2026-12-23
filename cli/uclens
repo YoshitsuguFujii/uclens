@@ -30,10 +30,17 @@ else
   exit 66
 fi
 
+# .app に同梱したコマンドなら、その .app で開く
+self=$(readlink -f -- "$0")
+bundled=${self%/Contents/Resources/uclens}
+if [ -z "${UCLENS_APP:-}" ] && [ "$bundled" != "$self" ]; then
+  UCLENS_APP=$bundled
+fi
+
 if [ -n "${UCLENS_APP:-}" ]; then
   exec open -a "$UCLENS_APP" "$path"
 fi
 if ! open -b com.yoshitsugufujii.uclens "$path"; then
-  echo "uclens: UC Lens.app を開けません。/Applications に入っているかを確かめてください" >&2
+  echo "uclens: UC Lens.app を開けません。入れ直してください" >&2
   exit 69
 fi

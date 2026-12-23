@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "fixtures", "vite.config.ts", "eslint.config.js"]
+  "include": ["src", "scripts", "fixtures", "vite.config.ts", "eslint.config.js"]
 }

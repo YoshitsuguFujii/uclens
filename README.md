@@ -11,17 +11,23 @@
 
 ## 入れ方
 
-macOS 15 以降で動く。ビルドには Node.js 24 以上と Rust が要る。
+macOS 15 以降の、Apple シリコンの Mac で動く。
+
+```sh
+curl -fsSL https://github.com/YoshitsuguFujii/uclens/releases/latest/download/install.sh | bash
+```
+
+アプリを `~/Applications` に、起動コマンド `uclens` を `~/.local/bin` に入れる。`~/.local/bin` は `PATH` に入れておく。新しい版にするときは、もう一度実行する。
+
+Apple の公証を受けていないので、macOS の設定によっては起動を止められることがある。
+
+自分でビルドするときと、Intel の Mac では、Node.js 24 以上と Rust を用意して、リポジトリで次を実行する。
 
 ```sh
 npm ci
-npm run tauri build
-cp -R 'src-tauri/target/release/bundle/macos/UC Lens.app' /Applications/
-mkdir -p ~/.local/bin
-ln -s "$PWD/cli/uclens" ~/.local/bin/uclens
+scripts/package-release.sh
+scripts/install.sh "src-tauri/target/release/dist/uclens-macos-$(uname -m).zip"
 ```
-
-`~/.local/bin` は `PATH` に入れておく。署名と公証はしていないので、ビルドした Mac で使う。
 
 ## 使い方
 
@@ -64,12 +70,15 @@ npm run lint && npm run typecheck && npm test
 (cd src-tauri && cargo clippy --all-targets && cargo test)
 ```
 
+版を出すときは、`package.json` の `version` を上げて `v0.1.0` の形のタグを push する。GitHub Releases に下書きができるので、中身を確かめて公開する。
+
 ```text
 src/core/      UC の解析と関係の算出。React にも Tauri にも依存しない
 src/app/       画面
 src/platform/  ファイルの読み込みの差し替え口（Tauri 版・メモリ版）
 src-tauri/     ファイルの読み込み・範囲の検査・監視・開く場所の受け取り
 cli/           起動コマンド
+scripts/       配布する zip の作成と、入れるためのスクリプト
 fixtures/      架空の UC。テストと開発で使う
 ```
 
