@@ -15,7 +15,6 @@ type TopBarProps = {
 };
 
 export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, onQuickOpen, readingMenu }: TopBarProps) {
-  const findLabel = withKeyLabel('この文書の中を探す', 'find', keyEnvironment);
   const quickOpenKey = keyLabelOf('quickOpen', keyEnvironment);
   return (
     <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5 print:hidden">
@@ -29,15 +28,9 @@ export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, on
         {document && breadcrumbs(document).map((crumb) => <span key={crumb}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
         <span className="text-ink">{document?.kind === 'useCase' ? `${document.id} ${document.title}` : document?.title}</span>
       </nav>
-      <button
-        type="button"
-        title={findLabel}
-        aria-label={findLabel}
-        className="grid h-6 w-8 flex-none place-items-center rounded-md border border-line text-muted hover:bg-hover"
-        onClick={onFind}
-      >
+      <ActionButton label={withKeyLabel('この文書の中を探す', 'find', keyEnvironment)} onClick={onFind}>
         <FindIcon />
-      </button>
+      </ActionButton>
       {readingMenu}
       <button
         type="button"
@@ -64,6 +57,20 @@ function TravelButton({ label, onClick, children }: { label: string; onClick: ((
       disabled={onClick === null}
       className="grid h-6 w-[26px] place-items-center rounded-md text-muted enabled:hover:bg-hover disabled:opacity-30"
       onClick={onClick ?? undefined}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ActionButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      className="grid h-6 w-8 flex-none place-items-center rounded-md border border-line text-muted hover:bg-hover"
+      onClick={onClick}
     >
       {children}
     </button>
