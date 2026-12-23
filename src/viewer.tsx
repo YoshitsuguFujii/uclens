@@ -15,6 +15,6 @@ document.title = `${onlyFile?.path ?? snapshot.rootPath} - UC Lens`;
 
 createRoot(container).render(
   <StrictMode>
-    <App source={createMemorySource(snapshot)} />
+    <App source={createMemorySource(snapshot)} host="exportedHtml" />
   </StrictMode>,
 );
