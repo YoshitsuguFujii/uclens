@@ -81,9 +81,9 @@ In the app, choose 「ファイル > HTML として書き出す…」 (⇧⌘E) 
 
 Printing the page prints the whole document, including the steps of collapsed extensions.
 
-If some Markdown files or directories cannot be read because of their encoding or permissions, the rest is still exported. `uclens export` prints the relative path of each unreadable item to standard error. The app lists them in the sidebar.
+If some Markdown files or directories cannot be read because of their encoding or permissions, the rest is still exported. `uclens export` prints the relative path of each unreadable item to standard error. The app lists them in the sidebar and in a dialog after the export.
 
-Targets of symbolic links that point outside the exported location are not read and are not in the HTML. `uclens export` prints the relative paths of such links to standard error when they are Markdown files or directories. The app does not report them.
+Targets of symbolic links that point outside the exported location are not read and are not in the HTML. `uclens export` prints the relative paths of such links to standard error when they are Markdown files or directories. The app lists them in a dialog after the export.
 
 The file contains the full text of every Markdown file that was read, including files whose names start with `.`, so export only a location you are willing to share. The only location information the app adds is the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac, no name of the opened directory, and no names of files that were not read. There is one exception: if you open a symbolic link to a Markdown file in the app and export it, the HTML contains the name of the file the link points to. Use `uclens export` to keep the name of the link instead. Use cases directly under the opened directory get the scope name 「ユースケース」 (use cases). Later changes to the Markdown are not reflected.
 

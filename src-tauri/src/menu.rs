@@ -49,8 +49,12 @@ pub fn export_html(app: &AppHandle, opened: Result<Root, String>) {
     app.dialog().file().set_file_name(default_file_name(&root)).add_filter("HTML", &["html"]).save_file(move |chosen| {
         let Some(chosen) = chosen else { return };
         let written = chosen.into_path().map_err(|error| error.to_string()).and_then(|output| export::write_html(&root, &output));
-        if let Err(message) = written {
-            show_failure(&handle, message);
+        match written.map(|omitted| omission_message(&omitted.notices())) {
+            Ok(None) => {}
+            Ok(Some(message)) => {
+                show_message(&handle, "書き出しましたが、HTML に入っていないものがあります", message, MessageDialogKind::Warning);
+            }
+            Err(message) => show_failure(&handle, message),
         }
     });
 }
@@ -64,8 +68,22 @@ fn default_file_name(root: &Root) -> String {
     format!("{}.html", name.unwrap_or("use-cases".as_ref()).to_string_lossy())
 }
 
+/// ダイアログはスクロールできないので、多いときは残りの件数だけを出す。
+fn omission_message(notices: &[String]) -> Option<String> {
+    let (shown, rest) = notices.split_at(notices.len().min(10));
+    let mut message = shown.join("\n");
+    if !rest.is_empty() {
+        message += &format!("\nほか {} 件", rest.len());
+    }
+    (!message.is_empty()).then_some(message)
+}
+
 fn show_failure(app: &AppHandle, message: String) {
-    let mut dialog = app.dialog().message(message).title("HTML に書き出せませんでした").kind(MessageDialogKind::Error);
+    show_message(app, "HTML に書き出せませんでした", message, MessageDialogKind::Error);
+}
+
+fn show_message(app: &AppHandle, title: &str, message: String, kind: MessageDialogKind) {
+    let mut dialog = app.dialog().message(message).title(title).kind(kind);
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         dialog = dialog.parent(&window);
     }
@@ -77,6 +95,16 @@ mod tests {
     use super::*;
     use std::fs;
     use tempfile::TempDir;
+
+    #[test]
+    fn 入らなかったものの知らせは_10_件までを並べ_残りは件数だけを出す() {
+        let notices: Vec<String> = (1..=12).map(|number| format!("{number}.md")).collect();
+
+        assert_eq!(omission_message(&[]), None);
+        assert_eq!(omission_message(&notices[..2]).unwrap(), "1.md\n2.md");
+        assert_eq!(omission_message(&notices[..10]).unwrap(), notices[..10].join("\n"));
+        assert_eq!(omission_message(&notices).unwrap(), format!("{}\nほか 2 件", notices[..10].join("\n")));
+    }
 
     #[test]
     fn 書き出すファイルの名前の候補は_文書を_1_つ開いていればその名前から作り_ディレクトリなら決まった名前にする() {

@@ -75,11 +75,8 @@ fn export_from_command_line(arguments: &[OsString]) -> ExitCode {
     let output = Path::new(output);
     match Root::open(Path::new(source)).and_then(|root| export::write_html(&root, output)) {
         Ok(omitted) => {
-            for path in omitted.unreadable {
-                eprintln!("uclens: 読めなかったため、HTML に入っていません: {}", escape_controls(&path));
-            }
-            for path in omitted.outside_root {
-                eprintln!("uclens: 開いた場所の外を指すリンクのため、HTML に入っていません: {}", escape_controls(&path));
+            for notice in omitted.notices() {
+                eprintln!("uclens: {}", escape_controls(&notice));
             }
             println!("{}", escape_controls(&output.to_string_lossy()));
             ExitCode::SUCCESS

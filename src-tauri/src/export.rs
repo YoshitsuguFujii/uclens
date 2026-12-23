@@ -15,6 +15,15 @@ pub struct Omitted {
     pub outside_root: Vec<String>,
 }
 
+impl Omitted {
+    pub fn notices(&self) -> Vec<String> {
+        let unreadable = self.unreadable.iter().map(|path| format!("読めなかったため、HTML に入っていません: {path}"));
+        let outside_root =
+            self.outside_root.iter().map(|path| format!("開いた場所の外を指すリンクのため、HTML に入っていません: {path}"));
+        unreadable.chain(outside_root).collect()
+    }
+}
+
 /// 開いた場所を、1 つの HTML に書き出す。output が既にあれば置き換える。
 pub fn write_html(root: &Root, output: &Path) -> Result<Omitted, String> {
     if is_markdown(output) {
