@@ -108,6 +108,9 @@ impl Root {
                 CoverageKind::Directory
             }
             Self::File { directory, file, .. } => {
+                if file.canonicalize().map_err(|error| describe(file, &error))? != *file {
+                    return Err(format!("開いたあとに、ほかのファイルへのリンクに変わっています: {}", file.display()));
+                }
                 let path = file.strip_prefix(directory).unwrap_or(file).to_string_lossy().into_owned();
                 let text = read_document(file).map_err(|error| describe(file, &error))?;
                 contents.files.push(MarkdownFile { path, text });
@@ -413,6 +416,18 @@ mod tests {
         assert_eq!(files(&snapshot), [("UC-001.md", "本文")]);
         assert!(matches!(snapshot.coverage, CoverageKind::File));
         assert_eq!(snapshot.root_path.unwrap(), root.path().canonicalize().unwrap().to_string_lossy());
+    }
+
+    #[test]
+    fn 開いたファイルが_あとからほかのファイルへのリンクに変わったら_リンク先を読まない() {
+        let outside = directory_with(&[("secret.md", "外の文書")]);
+        let directory = directory_with(&[("UC-001.md", "本文")]);
+        let file = directory.path().join("UC-001.md");
+        let root = Root::open(&file).unwrap();
+        fs::remove_file(&file).unwrap();
+        symlink(outside.path().join("secret.md"), &file).unwrap();
+
+        assert!(root.load().unwrap_err().starts_with("開いたあとに、ほかのファイルへのリンクに変わっています"));
     }
 
     #[test]
