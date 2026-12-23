@@ -49,6 +49,46 @@ async function type(text: string, { isComposing = false } = {}) {
 
 const note = (text: string): MarkdownFile => ({ path: 'README.md', text });
 
+describe('検索の欄を開くとき', () => {
+  it('上の帯のボタンで開き、欄にフォーカスを移す', async () => {
+    await openApp([note('予約')]);
+
+    await act(async () => element('header [aria-label^="この文書の中を探す"]').click());
+
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('本文を読んでいるときにもう一度 ⌘F を押すと、欄にフォーカスを戻し、前の語をすべて選ぶ', async () => {
+    await openApp([note('予約')]);
+    await openFind();
+    await type('予約');
+    element('main').focus();
+
+    await openFind();
+
+    expect(document.activeElement).toBe(field());
+    expect([field().selectionStart, field().selectionEnd]).toEqual([0, 2]);
+    expect(status()).toBe('1 / 1');
+  });
+});
+
+describe('横に長い部分の中の一致へ移るとき', () => {
+  it.each([
+    ['表', '| 期限 |\n|---|\n| 予約の前日 |', '.table-scroll'],
+    ['コードブロック', '```\n予約の前日\n```', 'pre'],
+  ])('%sを横にも動かし、一致を枠の中央に出す', async (_, text, frame) => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 0, 100, 50));
+    Range.prototype.getBoundingClientRect = () => new DOMRect(300, 0, 40, 10);
+    await openApp([note(text)]);
+    await openFind();
+
+    await type('予約');
+
+    const [centerOfMatch, centerOfFrame] = [320, 70];
+    expect(element(`main ${frame}`).scrollLeft).toBe(centerOfMatch - centerOfFrame);
+  });
+});
+
 describe('最初の一致が、閉じた枝の中にあるとき', () => {
   const useCase = {
     path: 'UC-010.md',
@@ -250,6 +290,19 @@ describe('日本語を変換している間', () => {
 
     await act(async () => field().dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })));
     expect(status()).toBe('1 / 1');
+  });
+
+  it.each([
+    ['変換中と伝える', { isComposing: true }],
+    ['keyCode だけで変換中を示す', { keyCode: 229 }],
+  ])('変換を確定する Enter では、%sブラウザでも、次の一致へ移らない', async (_, composing) => {
+    await openApp([note('予約一\n\n予約二')]);
+    await openFind();
+    await type('予約');
+
+    await press('Enter', composing);
+
+    expect(status()).toBe('1 / 2');
   });
 
   it('変換を取り消す Esc では、検索を閉じない', async () => {
