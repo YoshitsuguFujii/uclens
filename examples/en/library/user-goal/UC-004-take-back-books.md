@@ -17,6 +17,7 @@
 2. The system ends the loan and records the date of return.
 3. The system shows the librarian which shelf the book belongs on.
 4. The librarian puts the book back on the shelf.
+5. The librarian repeats steps 1–4 for as long as there are books that were handed in.
 
 ## Extensions
 
@@ -25,14 +26,15 @@
 
 2a. The book is damaged:
   2a1. The librarian describes the damage.
-  2a2. The system records the return and the damage, and stops lending the book. The use case succeeds.
+  2a2. The system records the return and the damage, stops lending the book, and tells the librarian to put it on the repair shelf.
+  2a3. The librarian puts the book on the repair shelf. Continue at step 5.
 
 3a. Someone is waiting for the book:
   3a1. The system tells the librarian to hold it for the next person.
   3a2. The librarian puts the book on the hold shelf.
-  3a3. The system asks the notification service to tell the next person that the book is ready. The use case succeeds.
+  3a3. The system asks the notification service to tell the next person that the book is ready. Continue at step 5.
   3a3a. The notification service does not accept the request:
-    3a3a1. The system lists the person for the librarian to call. The use case succeeds.
+    3a3a1. The system lists the person for the librarian to call. Continue at step 5.
 
 ## Related information
 

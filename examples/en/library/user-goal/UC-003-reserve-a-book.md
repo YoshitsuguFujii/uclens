@@ -29,7 +29,7 @@
 
 2a. The book is on the shelf after all:
   2a1. The system shows where it is.
-  2a2. The member goes to get it. The use case ends without a reservation.
+  2a2. The member goes to get it without reserving it. The use case fails.
 
 4a. The member could not be identified:
   4a1. The system says that nothing can be reserved and that the member can register at the desk. The use case fails.

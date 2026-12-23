@@ -21,10 +21,10 @@ function splitNames(text: string): string[] {
   if (/[*_`~]/.test(text)) return [text];
   const names = [''];
   let depth = 0;
-  for (const token of text.match(/, |./gsu) ?? []) {
+  for (const token of text.match(/,\s+|./gsu) ?? []) {
     if (/\p{Ps}/u.test(token)) depth += 1;
     else if (/\p{Pe}/u.test(token)) depth -= 1;
-    if ((token === '、' || token === ', ') && depth === 0) names.push('');
+    if (/^(?:、|,\s+)$/.test(token) && depth === 0) names.push('');
     else names[names.length - 1] += token;
   }
   return depth === 0 ? names.map((name) => name.trim()) : [text];

@@ -23,4 +23,4 @@ A member with an overdue item cannot borrow anything else until it is returned, 
 A reserved book is held for 7 days once it is ready. After that it goes to the next person waiting.
 
 - A held book is not lent to anyone else
-- A member can cancel a reservation at any time
+- A member who cannot come for the book can cancel the reservation at any time

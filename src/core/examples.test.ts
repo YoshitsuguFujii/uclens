@@ -10,7 +10,7 @@ function example(language: 'ja' | 'en') {
 }
 
 describe.each(['ja', 'en'] as const)('サンプルの UC（%s）', (language) => {
-  it('リンク切れも、枝にできない節も無い', () => {
+  it('5 件の UC を読み込み、開けないリンクも、枝にできない節も無い', () => {
     const { useCases, problems } = example(language);
 
     expect(useCases).toHaveLength(5);
@@ -18,7 +18,7 @@ describe.each(['ja', 'en'] as const)('サンプルの UC（%s）', (language) =>
   });
 });
 
-it('日本語と英語のサンプルは、番号・レベル・ステップ・拡張・UC の関係がそろっている', () => {
+it('日本語と英語のサンプルは、ファイルの配置・番号・レベル・ステップ・拡張・文書どうしの関係がそろっている', () => {
   const outline = (language: 'ja' | 'en') => {
     const { useCases, relations } = example(language);
     return {

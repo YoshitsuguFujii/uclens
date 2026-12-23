@@ -29,21 +29,23 @@
 
 2a. The number of books exceeds the limit:
   2a1. The system shows the limit and the books already on loan.
-  2a2. The member puts some books back. Continue at step 3.
+  2a2. The member puts books back until the rest fit within the limit. Continue at step 3.
   2a2a. The member returns books already on loan instead:
     2a2a1. The librarian [takes back the books](./UC-004-take-back-books.md). Return to step 2.
+  2a2b. The member is already at the limit and cannot borrow any:
+    2a2b1. The system says that nothing was lent. The use case fails.
 
 3a. One of the books is on hold for someone else:
   3a1. The system says that the book cannot be lent, and shows the member's place in line if it is reserved now.
-  3a2. The member leaves the book out. Continue at step 4.
+  3a2. The member leaves the book out. Return to step 3.
   3a2a. The member wants to reserve that book:
-    3a2a1. The member [reserves the book](./UC-003-reserve-a-book.md). Continue at step 4.
+    3a2a1. The member [reserves the book](./UC-003-reserve-a-book.md). Return to 3a2.
   3a2b. No books are left to borrow:
     3a2b1. The system says that nothing was lent. The use case fails.
 
 3b. The member has an overdue book:
   3b1. The system shows the overdue book and says that nothing can be borrowed until it is returned.
-  3b2. The member returns the book. Return to step 3.
+  3b2. The member hands over the book. The librarian [takes it back](./UC-004-take-back-books.md). Return to step 3.
   3b2a. The member did not bring the book:
     3b2a1. The system says that nothing was lent. The use case fails.
 
