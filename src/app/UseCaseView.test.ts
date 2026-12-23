@@ -152,3 +152,22 @@ describe('題名の下に出した属性だけの節', () => {
     expect(html).toContain('食料が減る');
   });
 });
+
+describe('WebKit は、ブロックの要素と同じ親の直下に並ぶ文に、検索の色を付けない', () => {
+  it('枝を持つステップの文を、枝の一覧とは別の要素に入れる', () => {
+    const html = renderUseCase('# UC-010: 荷上げ\n\n- レベル: 要約\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 日程を示す。\n\n## 拡張\n\n2a. 日程が無い:\n  2a1. 近い日を示す。', 'flow');
+
+    expect(html).toContain('<div>日程を示す。</div><ul');
+  });
+
+  it.each([
+    ['下に箇条書きを持つ項目', '- 予約金は返す\n  - 休業のときは必ず返す', '<li><div>予約金は返す\n</div><ul>'],
+    ['下にコードを持つ項目', '- 次を打つ\n  ```\n  uclens .\n  ```', '<li><div>次を打つ\n</div><pre>'],
+  ])('%sの文を、下のものとは別の要素に入れる', (_, list, shown) => {
+    expect(renderUseCase(`# UC-010: 荷上げ\n\n- レベル: 要約\n\n## 備考\n\n${list}`, 'source')).toContain(shown);
+  });
+
+  it('下に何も持たない項目は、項目の直下に文を置く', () => {
+    expect(renderUseCase('# UC-010: 荷上げ\n\n- レベル: 要約\n\n## 備考\n\n- 予約金は返す', 'source')).toContain('<li>予約金は返す</li>');
+  });
+});

@@ -1,3 +1,4 @@
+import type { Element, ElementContent, Root as HtmlRoot } from 'hast';
 import { toJsxRuntime, type Components } from 'hast-util-to-jsx-runtime';
 import { createContext, use, useMemo, type ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
@@ -19,8 +20,39 @@ function useRendered(render: typeof renderMarkdown, source: string, document: Pa
   const { index } = useReader().workspace;
   return useMemo(() => {
     const { tree, links }: RenderedMarkdown = render(source, { document, index });
-    return <LinksContext value={links}>{toJsxRuntime(tree, { Fragment, jsx, jsxs, components: COMPONENTS })}</LinksContext>;
+    return <LinksContext value={links}>{toJsxRuntime(withItemTextApartFromBlocks(tree), { Fragment, jsx, jsxs, components: COMPONENTS })}</LinksContext>;
   }, [render, source, document, index]);
+}
+
+// 項目の文を、下の箇条書きやコードと同じ要素の直下に並べると、WebKit は、その文に検索の色を付けない
+function withItemTextApartFromBlocks<T extends HtmlRoot | Element>(node: T): T {
+  const children = node.children.map((child) => (child.type === 'element' ? withItemTextApartFromBlocks(child) : child));
+  const isItemWithBlocks = node.type === 'element' && node.tagName === 'li' && children.some(isBlock);
+  return { ...node, children: isItemWithBlocks ? groupedText(children as ElementContent[]) : children };
+}
+
+function groupedText(children: ElementContent[]): ElementContent[] {
+  const grouped: ElementContent[] = [];
+  let text: ElementContent[] = [];
+  const closeText = () => {
+    const isBlank = text.every((child) => child.type === 'text' && child.value.trim() === '');
+    grouped.push(...(isBlank ? text : [{ type: 'element' as const, tagName: 'div', properties: {}, children: text }]));
+    text = [];
+  };
+  for (const child of children) {
+    if (!isBlock(child)) {
+      text.push(child);
+      continue;
+    }
+    closeText();
+    grouped.push(child);
+  }
+  closeText();
+  return grouped;
+}
+
+function isBlock(node: HtmlRoot['children'][number]): boolean {
+  return node.type === 'element' && ['p', 'ul', 'ol', 'pre', 'blockquote', 'table', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(node.tagName);
 }
 
 const LinksContext = createContext<LinkTarget[]>([]);

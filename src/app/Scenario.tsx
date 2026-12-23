@@ -124,7 +124,10 @@ export function ExtensionLines({ lines, useCase }: { lines: ExtensionLine[]; use
 function NumberedText({ line, useCase }: { line: Step | ExtensionLine; useCase: UseCase }) {
   return (
     <>
-      <InlineMarkdown source={line.text} document={useCase} />
+      {/* 文を、枝の一覧や続きの段落と同じ要素の直下に並べると、WebKit は、その文に検索の色を付けない */}
+      <div>
+        <InlineMarkdown source={line.text} document={useCase} />
+      </div>
       {line.detail !== '' && <Markdown source={line.detail} document={useCase} />}
     </>
   );
