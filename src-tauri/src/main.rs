@@ -154,7 +154,10 @@ mod tests {
             escape_controls("\u{61c}\u{200e}\u{200f}\u{2028}\u{2029}\u{202a}\u{202e}\u{2066}\u{2069}"),
             r"\u{61c}\u{200e}\u{200f}\u{2028}\u{2029}\u{202a}\u{202e}\u{2066}\u{2069}"
         );
-        assert_eq!(escape_controls("家族👨\u{200d}👩\u{202f}\u{2065}.md"), "家族👨\u{200d}👩\u{202f}\u{2065}.md");
+        assert_eq!(
+            escape_controls("家族👨\u{200d}👩\u{2027}\u{202f}\u{2065}\u{206a}.md"),
+            "家族👨\u{200d}👩\u{2027}\u{202f}\u{2065}\u{206a}.md"
+        );
         assert_eq!(escape_controls(r#"下書き/It's "が" \u{1b}.md"#), r#"下書き/It's "が" \u{1b}.md"#);
     }
 }

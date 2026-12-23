@@ -26,18 +26,20 @@ pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
 
 /// 読み込んだ文書のほかに、共有していないファイルの名前や、この Mac の中の場所が渡らないようにする。
 /// 開いた場所がシンボリックリンクなら、実体の名前も、利用者が渡すつもりの無いものでありうる。
-fn shareable(mut snapshot: Snapshot, root: &Root) -> Snapshot {
+fn shareable(snapshot: Snapshot, root: &Root) -> Snapshot {
+    // 項目を足したときに、渡してよいかを決めるまでコンパイルが通らないように、「..」でまとめない
+    let Snapshot { root_path: _, coverage, mut files, unloaded: _ } = snapshot;
     let directory = match root {
         Root::Directory(directory) => directory,
         Root::File { directory, file } => {
-            if let ([opened], Some(name)) = (&mut snapshot.files[..], &file.name) {
+            if let ([opened], Some(name)) = (&mut files[..], &file.name) {
                 opened.path.clone_from(name);
             }
             directory
         }
     };
     let root_path = directory.name.clone().unwrap_or_else(|| "/".to_owned());
-    Snapshot { root_path, unloaded: None, ..snapshot }
+    Snapshot { root_path, coverage, files, unloaded: None }
 }
 
 fn embed(snapshot: &Snapshot) -> String {
@@ -183,7 +185,7 @@ mod tests {
     }
 
     #[test]
-    fn 渡したパスが名前で終わらなければ_そのディレクトリの実体の名前が_html_に入る() {
+    fn 渡したパスが名前で終わらなければ_指しているディレクトリの名前が_html_に入る() {
         let (_temporary, directory) = use_cases(&[("hut/summary/UC-001.md", "本文")]);
 
         for (opened, root_path) in
