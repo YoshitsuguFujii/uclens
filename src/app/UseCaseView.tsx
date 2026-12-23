@@ -1,6 +1,8 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { actorsOf } from '../core/actors';
 import { layOutScenario, type ScenarioLayout, type ScenarioView } from '../core/scenario';
 import { fieldsOf, type Field, type Section, type UseCase } from '../core/model';
+import { ActorDiagram } from './ActorDiagram';
 import { ExtensionLines, ScenarioFlow, type BranchDisclosure } from './Scenario';
 import { headlineFields } from './headlineFields';
 import { LevelMark, LEVELS } from './level';
@@ -17,13 +19,28 @@ export type UseCaseViewProps = {
 export function UseCaseView({ useCase, view, onViewChange, disclosure }: UseCaseViewProps) {
   const layout = useMemo(() => layOutScenario(useCase, view), [useCase, view]);
   const headline = headlineFields(useCase);
+  const actors = actorsOf(useCase);
+  const hasActors = actors.primary.length + actors.secondary.length > 0;
+  const [showsActors, setShowsActors] = useState(false);
   return (
     <article className="min-w-0">
       <header className="gutter-row mb-3">
         <div className="col-start-2">
           <div className="text-[0.8em] text-muted tabular-nums">{useCase.id}</div>
           <h1 className="mb-2 text-[1.6em] leading-normal font-semibold">{useCase.title}</h1>
-          <Headline useCase={useCase} fields={headline} />
+          <Headline useCase={useCase} fields={headline}>
+            {hasActors && (
+              <button
+                type="button"
+                aria-expanded={showsActors}
+                className="text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
+                onClick={() => setShowsActors(!showsActors)}
+              >
+                アクターと境界{showsActors ? 'を閉じる' : 'を図で見る'}
+              </button>
+            )}
+          </Headline>
+          {showsActors && hasActors && <ActorDiagram useCase={useCase} actors={actors} />}
         </div>
       </header>
       {bodySections(useCase.sections, headline).map((section, index) => (
@@ -51,7 +68,7 @@ function bodySections(sections: Section[], headline: Field[]): Section[] {
   });
 }
 
-function Headline({ useCase, fields }: { useCase: UseCase; fields: Field[] }) {
+function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Field[]; children: ReactNode }) {
   const level = fields.find(({ role }) => role === 'level');
   const primaryActor = fields.find(({ role }) => role === 'primaryActor');
   const hasScopeField = fieldsOf(useCase.sections).some(({ role }) => role === 'scope');
@@ -69,6 +86,7 @@ function Headline({ useCase, fields }: { useCase: UseCase; fields: Field[] }) {
         </span>
       )}
       {!hasScopeField && <span>スコープ: {useCase.scope.name}</span>}
+      {children}
     </div>
   );
 }

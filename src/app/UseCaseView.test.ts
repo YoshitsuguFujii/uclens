@@ -105,6 +105,14 @@ it.each(['flow', 'source'] as const)('コメントにしたステップ・拡張
   for (const text of ['要約', '頼む。', '示す。', '1a. 雨:', '3a. 雪:']) expect(html).toContain(text);
 });
 
+it.each([
+  ['主アクターがあれば', '- 主アクター: 小屋番', true],
+  ['二次アクターだけでも', '- 二次アクター: 運送会社', true],
+  ['アクターの欄が無ければ', '- トリガー: 食料が減る', false],
+])('%s、アクターの図を開くボタンを出すかを決める', (_, field, isShown) => {
+  expect(render(`# UC-010: 荷上げ\n\n- レベル: 要約\n${field}`, 'flow').includes('アクターと境界を図で見る')).toBe(isShown);
+});
+
 describe('題名の下に出した属性だけの節', () => {
   const page = (after: string) => render(`# UC-010: 荷上げ\n\n## 基本情報\n\n- レベル: 要約\n- 主アクター: 小屋番\n\n${after}`, 'flow');
 

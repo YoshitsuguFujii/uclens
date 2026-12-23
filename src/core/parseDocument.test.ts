@@ -124,7 +124,7 @@ describe('シナリオと拡張のほかの節', () => {
         kind: 'fields',
         heading: '関連情報',
         fields: [
-          { label: '二次アクター', role: null, text: '運送会社', detail: '' },
+          { label: '二次アクター', role: 'secondaryActor', text: '運送会社', detail: '' },
           { label: '頻度', role: null, text: '月に 1 回', detail: '' },
         ],
       },

@@ -3,6 +3,7 @@ import type { FieldRole, Level } from './model';
 const FIELD_LABELS: Record<FieldRole, string[]> = {
   level: ['レベル', '目的レベル', 'ゴールレベル', 'level', 'goal level'],
   primaryActor: ['主アクター', 'プライマリアクター', 'primary actor'],
+  secondaryActor: ['二次アクター', 'セカンダリアクター', '支援アクター', 'secondary actor', 'secondary actors', 'supporting actor', 'supporting actors'],
   scope: ['スコープ', 'scope'],
   upperUseCase: ['上位の UC', '上位 UC', '上位のユースケース', '上位ユースケース', 'parent use case'],
   lowerUseCase: ['下位の UC', '下位 UC', '下位のユースケース', '下位ユースケース', 'child use cases'],

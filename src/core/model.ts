@@ -5,7 +5,7 @@ export const LEVEL_ORDER = ['summary', 'userGoal', 'subfunction'] as const;
 
 export type Level = (typeof LEVEL_ORDER)[number];
 
-export type FieldRole = 'level' | 'primaryActor' | 'scope' | 'upperUseCase' | 'lowerUseCase';
+export type FieldRole = 'level' | 'primaryActor' | 'secondaryActor' | 'scope' | 'upperUseCase' | 'lowerUseCase';
 
 /**
  * 「ラベル: 値」の箇条書きの 1 項目。text はラベルと同じ行から続く文、detail はその下の箇条書きや段落（Markdown）。
