@@ -28,7 +28,8 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
               <span className={`z-1 justify-self-end pr-3 tabular-nums ${branches ? 'pt-[calc((1lh-(--spacing(6)))/2)]' : ''}`}>
                 {branches ? (
                   <span className="grid size-6 place-items-center rounded-full border-[1.5px] border-accent bg-surface text-xs font-semibold text-accent">
-                    {step.number}
+                    {/* flex・grid やボタンの直下に文字を置くと、WebKit は、その文字に検索の色を付けない */}
+                    <span>{step.number}</span>
                   </span>
                 ) : (
                   <span className="font-semibold text-muted">{step.number}.</span>
@@ -79,7 +80,7 @@ function BranchView({ branch: { condition, lines }, useCase, disclosure }: { bra
         onClick={handleClick}
       >
         <button type="button" aria-expanded={isOpen} className="min-w-[1.8em] flex-none font-semibold text-branch tabular-nums">
-          {condition.id}
+          <span>{condition.id}</span>
         </button>
         <div className="min-w-0">
           <InlineMarkdown source={condition.text} document={useCase} />

@@ -78,7 +78,14 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
       {(level || useCase.level) && (
         <span className={`inline-flex items-center gap-1.5 ${useCase.level ? LEVELS[useCase.level].color : ''}`}>
           <LevelMark level={useCase.level} />
-          {level ? <InlineMarkdown source={level.text} document={useCase} /> : useCase.level && <span data-find-skip>{LEVELS[useCase.level].label}</span>}
+          {level ? (
+            // flex の直下に文字を置くと、WebKit は、その文字に検索の色を付けない
+            <span>
+              <InlineMarkdown source={level.text} document={useCase} />
+            </span>
+          ) : (
+            useCase.level && <span data-find-skip>{LEVELS[useCase.level].label}</span>
+          )}
         </span>
       )}
       {primaryActor && (

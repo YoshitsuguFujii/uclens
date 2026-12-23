@@ -161,6 +161,21 @@ describe('検索の色が付くように、文を入れる要素', () => {
   });
 
   it.each([
+    ['レベル', /<svg[^>]*>(?:(?!<\/svg>).)*<\/svg><span>要約<\/span>/],
+    ['ステップの番号', /<span class="grid [^>]*><span>2<\/span><\/span>/],
+    ['枝の番号', /<button [^>]*><span>2a<\/span><\/button>/],
+  ])('%sを、並べ方を決める要素やボタンの直下に置かず、文字だけの要素に入れる', (_, shown) => {
+    expect(renderUseCase('# UC-010: 荷上げ\n\n- レベル: 要約\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 日程を示す。\n\n## 拡張\n\n2a. 日程が無い:\n  2a1. 近い日を示す。', 'flow')).toMatch(shown);
+  });
+
+  it('行を空けた箇条書きの、段落と段落の間には、空の要素を足さない', () => {
+    const html = renderUseCase('# UC-010: 荷上げ\n\n- レベル: 要約\n\n## 備考\n\n- 予約金は返す\n\n  休業のときは必ず返す', 'source');
+
+    expect(html).toContain('休業のときは必ず返す');
+    expect(html).not.toMatch(/<div>\s*<\/div>/);
+  });
+
+  it.each([
     ['下に箇条書きを持つ項目', '- 予約金は返す\n  - 休業のときは必ず返す', '<li><div>予約金は返す\n</div><ul>'],
     ['下にコードを持つ項目', '- 次を打つ\n  ```\n  uclens .\n  ```', '<li><div>次を打つ\n</div><pre>'],
   ])('%sの文を、下のものとは別の要素に入れる', (_, list, shown) => {
