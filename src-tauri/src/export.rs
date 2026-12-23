@@ -1,5 +1,5 @@
-use std::fs;
-use std::io;
+use std::fs::{self, File};
+use std::io::{self, Write};
 use std::path::Path;
 
 use crate::workspace::{Root, Snapshot, UnloadedReason, is_markdown};
@@ -7,7 +7,7 @@ use crate::workspace::{Root, Snapshot, UnloadedReason, is_markdown};
 const VIEWER: &str = include_str!("../../dist-viewer/viewer.html");
 const SNAPSHOT_PLACE: &str = "__UCLENS_SNAPSHOT__";
 
-/// 開いた場所を、1 つの HTML に書き出す。output が既にあれば上書きする。
+/// 開いた場所を、1 つの HTML に書き出す。output が既にあれば置き換える。
 /// 読めずに HTML に入らなかったものがあれば、その相対パスを返す。
 pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
     if is_markdown(output) {
@@ -19,7 +19,7 @@ pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
     }
     let unreadable = snapshot.unloaded.iter().filter(|entry| entry.reason == UnloadedReason::Unreadable);
     let unreadable = unreadable.map(|entry| entry.path.clone()).collect();
-    fs::write(output, embed(&shareable(snapshot, root))).map_err(|error| describe(output, &error))?;
+    replace_file(output, &embed(&shareable(snapshot, root))).map_err(|error| describe(output, &error))?;
     Ok(unreadable)
 }
 
@@ -35,6 +35,20 @@ fn embed(snapshot: &Snapshot) -> String {
     // 置き換え文字がそのまま入った HTML を、文字化けとみなして受け付けない置き場がある
     let json = json.replace('<', "\\u003c").replace(char::REPLACEMENT_CHARACTER, "\\ufffd");
     VIEWER.replacen(SNAPSHOT_PLACE, &json, 1)
+}
+
+/// そのまま書くと、書き出す先が原本へのリンクのときに、原本を上書きする。別のファイルに書いてから、名前を付け替える。
+fn replace_file(output: &Path, text: &str) -> io::Result<()> {
+    if output.is_dir() {
+        return Err(io::ErrorKind::IsADirectory.into());
+    }
+    let temporary = output.with_file_name(format!(".uclens-{}.tmp", std::process::id()));
+    let mut file = File::create_new(&temporary)?;
+    let result = file.write_all(text.as_bytes()).and_then(|()| fs::rename(&temporary, output));
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result
 }
 
 fn describe(output: &Path, error: &io::Error) -> String {
@@ -72,6 +86,13 @@ mod tests {
         let file = output.path().join("out.html");
         write_html(&Root::open(opened).unwrap(), &file).unwrap();
         fs::read_to_string(file).unwrap()
+    }
+
+    fn names_in(directory: &Path) -> Vec<String> {
+        let mut names: Vec<_> =
+            fs::read_dir(directory).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+        names.sort();
+        names
     }
 
     fn embedded_snapshot(html: &str) -> Value {
@@ -179,6 +200,55 @@ mod tests {
         assert!(failure(temporary.path().to_path_buf()).starts_with("書き出す先がディレクトリです"));
         assert!(failure(directory.join("UC-001.md")).starts_with("Markdown のファイルには書き出しません"));
         assert_eq!(fs::read_to_string(directory.join("UC-001.md")).unwrap(), "本文");
+    }
+
+    #[test]
+    fn 書き出す先が原本へのリンクなら_原本を変えずに_リンクを_html_のファイルに置き換える() {
+        let (temporary, directory) = use_cases(&[("UC-001.md", "本文")]);
+        let original = directory.join("UC-001.md");
+        let outputs = temporary.path().join("書き出す先");
+        fs::create_dir(&outputs).unwrap();
+        symlink(&original, outputs.join("symbolic.html")).unwrap();
+        fs::hard_link(&original, outputs.join("hard.html")).unwrap();
+
+        for name in ["symbolic.html", "hard.html"] {
+            write_html(&Root::open(&directory).unwrap(), &outputs.join(name)).unwrap();
+
+            assert_eq!(fs::read_to_string(&original).unwrap(), "本文", "{name} に書き出すと、原本が変わる");
+            assert!(outputs.join(name).symlink_metadata().unwrap().is_file());
+            assert!(fs::read_to_string(outputs.join(name)).unwrap().starts_with("<!doctype html>"));
+        }
+        assert_eq!(names_in(&outputs), ["hard.html", "symbolic.html"]);
+    }
+
+    #[test]
+    fn 書き出す先のファイルがロックされていれば_書きかけのファイルを残さずに_理由を返す() {
+        let (temporary, directory) = use_cases(&[("UC-001.md", "本文")]);
+        let outputs = temporary.path().join("書き出す先");
+        fs::create_dir(&outputs).unwrap();
+        let locked = outputs.join("locked.html");
+        fs::write(&locked, "前の HTML").unwrap();
+        let set_flag =
+            |flag: &str| assert!(std::process::Command::new("chflags").arg(flag).arg(&locked).status().unwrap().success());
+
+        set_flag("uchg");
+        let result = write_html(&Root::open(&directory).unwrap(), &locked);
+        set_flag("nouchg");
+
+        assert!(result.unwrap_err().starts_with("書き出す先に書く権限がありません"));
+        assert_eq!(fs::read_to_string(&locked).unwrap(), "前の HTML");
+        assert_eq!(names_in(&outputs), ["locked.html"]);
+    }
+
+    #[test]
+    fn 書き出したファイルの権限は_普通に作ったファイルと同じになる() {
+        let (temporary, directory) = use_cases(&[("UC-001.md", "本文")]);
+        let (ordinary, output) = (temporary.path().join("ordinary.html"), temporary.path().join("out.html"));
+        fs::write(&ordinary, "").unwrap();
+
+        write_html(&Root::open(&directory).unwrap(), &output).unwrap();
+
+        assert_eq!(output.metadata().unwrap().permissions(), ordinary.metadata().unwrap().permissions());
     }
 
     #[test]
