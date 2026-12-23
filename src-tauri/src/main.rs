@@ -1,4 +1,5 @@
 mod export;
+mod menu;
 mod session;
 mod watch;
 mod workspace;
@@ -97,7 +98,15 @@ fn main() -> ExitCode {
 /// path は、.app を通さずに起動したとき（開発時）の引数。
 fn run_app(path: Option<PathBuf>) {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState(Mutex::new(Session::NothingOpened)))
+        .menu(menu::build)
+        .on_menu_event(|app, event| {
+            if menu::is_export(&event) {
+                let opened = app.state::<AppState>().0.lock().unwrap().opened_root();
+                menu::export_html(app, opened);
+            }
+        })
         .invoke_handler(tauri::generate_handler![load_workspace])
         .setup(move |app| {
             if let Some(path) = path {
