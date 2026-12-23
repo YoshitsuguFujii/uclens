@@ -3,6 +3,7 @@ import { createContext, use, useMemo, type ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import type { BlockedLink, LinkTarget, ParsedDocument } from '../core/model';
 import { renderInlineMarkdown, renderMarkdown, type RenderedMarkdown } from '../core/renderMarkdown';
+import type { Host } from './host';
 import { useReader } from './ReaderContext';
 
 type MarkdownProps = { source: string; document: ParsedDocument };
@@ -68,24 +69,26 @@ function LinkView({ target, children }: { target: LinkTarget; children: ReactNod
 }
 
 function BlockedLinkView({ link, children }: { link: BlockedLink; children: ReactNode }) {
-  const isMissing = link.kind === 'missing';
-  const { label, explanation } = describeBlockedLink(link);
+  const { host } = useReader();
+  const { label, explanation, isBroken = false } = describeBlockedLink(link, host);
   return (
     <span title={`${explanation}: ${link.href}`} className="cursor-help">
-      <span className={`underline underline-offset-3 ${isMissing ? 'text-bad decoration-wavy' : 'text-muted decoration-dashed'}`}>
+      <span className={`underline underline-offset-3 ${isBroken ? 'text-bad decoration-wavy' : 'text-muted decoration-dashed'}`}>
         {children}
       </span>
-      <small data-find-skip className={`mx-1 rounded border px-1 text-[11px] whitespace-nowrap ${isMissing ? 'text-bad' : 'text-muted'}`}>{label}</small>
+      <small data-find-skip className={`mx-1 rounded border px-1 text-[11px] whitespace-nowrap ${isBroken ? 'text-bad' : 'text-muted'}`}>{label}</small>
     </span>
   );
 }
 
-function describeBlockedLink(link: BlockedLink): { label: string; explanation: string } {
+function describeBlockedLink(link: BlockedLink, host: Host): { label: string; explanation: string; isBroken?: boolean } {
   switch (link.kind) {
     case 'outside':
       return { label: '範囲外', explanation: '読み込んだ場所の外にあるため、開けません' };
     case 'missing':
-      return { label: 'リンク切れ', explanation: 'リンク先のファイルがありません' };
+      // 書き出した HTML は、入れなかったファイルの名前を持たない。元の場所にファイルが在るかどうかは分からない
+      if (host === 'exportedHtml') return { label: '未収録', explanation: 'リンク先は、この HTML に入っていません' };
+      return { label: 'リンク切れ', explanation: 'リンク先のファイルがありません', isBroken: true };
     case 'external':
       return { label: '外部', explanation: '外部のページは開きません' };
     case 'unavailable':

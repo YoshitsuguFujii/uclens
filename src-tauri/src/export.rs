@@ -2,9 +2,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use percent_encoding::percent_decode_str;
-
-use crate::workspace::{MarkdownFile, Root, Snapshot, UnloadedEntry, UnloadedReason, is_markdown};
+use crate::workspace::{Root, Snapshot, UnloadedReason, is_markdown};
 
 const VIEWER: &str = include_str!("../../dist-viewer/viewer.html");
 const SNAPSHOT_PLACE: &str = "__UCLENS_SNAPSHOT__";
@@ -28,13 +26,7 @@ pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
 /// 読み込んだ文書のほかに、共有していないファイルの名前や、この Mac の中の場所が渡らないようにする。
 fn shareable(snapshot: Snapshot, root: &Root) -> Snapshot {
     let root_path = root.directory().file_name().map_or("/".into(), |name| name.to_string_lossy().into_owned());
-    let unloaded = snapshot.unloaded.into_iter().filter(|entry| is_mentioned(entry, &snapshot.files)).collect();
-    Snapshot { root_path, unloaded, ..snapshot }
-}
-
-fn is_mentioned(entry: &UnloadedEntry, files: &[MarkdownFile]) -> bool {
-    let name = entry.path.rsplit('/').next().unwrap_or(&entry.path);
-    files.iter().any(|file| file.text.contains(name) || percent_decode_str(&file.text).decode_utf8_lossy().contains(name))
+    Snapshot { root_path, unloaded: Vec::new(), ..snapshot }
 }
 
 fn embed(snapshot: &Snapshot) -> String {
@@ -119,10 +111,7 @@ mod tests {
                     { "path": "hut/UC-001.md", "text": "[図](図.png) [外](外.md)" },
                     { "path": "別名.md", "text": "[図](図.png) [外](外.md)" },
                 ],
-                "unloaded": [
-                    { "path": "hut/図.png", "reason": "notMarkdown" },
-                    { "path": "hut/外.md", "reason": "outsideRoot" },
-                ],
+                "unloaded": [],
             })
         );
         assert_eq!(
@@ -137,20 +126,21 @@ mod tests {
     }
 
     #[test]
-    fn 読み込めなかったものは_名前が本文に出ているものだけが_html_に入る() {
+    fn 読み込んでいないものの名前は_本文に出ている名前と重なっても_html_に入らない() {
         let (_temporary, directory) = use_cases(&[
-            ("README.md", "[画面](images/画面 1.png)"),
-            ("UC-001.md", "[見積もり](./%E8%A6%8B%E7%A9%8D.xlsx)"),
-            ("images/画面 1.png", ""),
+            ("UC-001.md", "[見積](images/a.png) [表](./%E8%A6%8B%E7%A9%8D.xlsx)"),
+            ("images/a.png", ""),
             ("見積.xlsx", ""),
-            ("未公開の計画.pdf", ""),
+            ("買収計画X社/a.png", ""),
+            ("a", ""),
             ("node_modules/x.md", ""),
         ]);
+        fs::write(directory.join("買収計画X社/壊れた文字.md"), b"\xff\xfe").unwrap();
 
-        assert_eq!(
-            embedded_snapshot(&export(&directory))["unloaded"],
-            json!([{ "path": "images/画面 1.png", "reason": "notMarkdown" }, { "path": "見積.xlsx", "reason": "notMarkdown" }])
-        );
+        let html = export(&directory);
+
+        assert_eq!(embedded_snapshot(&html)["unloaded"], json!([]));
+        assert!(!html.contains("買収計画X社"));
     }
 
     #[test]

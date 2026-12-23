@@ -12,7 +12,7 @@ function render(text: string, view: ScenarioView, isOpen = true, isDiagramOpen =
   if (!useCase) throw new Error('UC として読めていない');
   const disclosure = { isOpen: () => isOpen, toggle: () => {}, keepsClosedInDom };
   const page = createElement(UseCaseView, { useCase, view, onViewChange: () => {}, disclosure, diagramDisclosure: { isOpen: isDiagramOpen, toggle: () => {} } });
-  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, page));
+  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, host: 'app', navigate: () => {} } }, page));
 }
 
 const EXTENSIONS = '## 拡張\n\n2a. 日程が無い:\n  2a1. 近い日を示す。\n*a. 電波が無い:\n  *a1. 後で送る。\n3a. 荷が多い:';

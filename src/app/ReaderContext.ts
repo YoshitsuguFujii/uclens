@@ -1,9 +1,11 @@
 import { createContext, use } from 'react';
 import type { Destination } from '../core/model';
 import type { Workspace } from '../core/workspace';
+import type { Host } from './host';
 
 export type ReaderContextValue = {
   workspace: Workspace;
+  host: Host;
   navigate: (destination: Destination) => void;
 };
 

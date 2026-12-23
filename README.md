@@ -74,7 +74,9 @@ In the app, choose 「ファイル > HTML として書き出す…」 (⇧⌘E) 
 
 If some Markdown files or directories cannot be read because of their encoding or permissions, the rest is still exported. `uclens export` prints the relative path of each unreadable item to standard error. The app lists them in the sidebar.
 
-The file contains the full text of every Markdown file that was read, so export only a location you are willing to share. The app adds no absolute paths from your Mac, only the name of the opened directory and the relative paths of the files. Later changes to the Markdown are not reflected.
+The file contains the full text of every Markdown file that was read, so export only a location you are willing to share. The only location information the app adds is the name of the opened directory (for a single file, the name of the directory that contains it) and the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac and no names of files that were not read. Later changes to the Markdown are not reflected.
+
+Links that point inside the exported location but to something that is not in the HTML are marked 「未収録」 (not included) and do not open.
 
 The copyright notices and license texts of UC Lens and of the packages inside the HTML are in a comment at the end of the file. They are not shown on the page.
 
