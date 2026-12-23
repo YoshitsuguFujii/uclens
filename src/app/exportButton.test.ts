@@ -33,7 +33,7 @@ async function openApp(source: FileSource, host: Host) {
   await act(async () => root.render(createElement(App, { source, host })));
 }
 
-it('アプリでは、上の帯のボタンを押すと、書き出しを始める', async () => {
+it('アプリでは、上の帯の書き出しのボタンを押すと、書き出しを始める', async () => {
   const exportHtml = vi.fn(async () => {});
   await openApp({ ...memorySource, exportHtml }, 'app');
   expect(exportHtml).not.toHaveBeenCalled();
@@ -41,6 +41,16 @@ it('アプリでは、上の帯のボタンを押すと、書き出しを始め�
   await act(async () => exportButton()?.click());
 
   expect(exportHtml).toHaveBeenCalledOnce();
+});
+
+it('書き出しのボタンを押しても、本文からフォーカスを移さない', async () => {
+  await openApp({ ...memorySource, exportHtml: async () => {} }, 'app');
+  const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+
+  await act(async () => exportButton()?.dispatchEvent(press));
+
+  // jsdom は、押したときのフォーカスの移動をまねない。ブラウザに移動させないことを確かめる
+  expect(press.defaultPrevented).toBe(true);
 });
 
 it('書き出した HTML には、書き出しのボタンを出さない', async () => {

@@ -12,6 +12,7 @@ const EXPORT_HTML: &str = "export-html";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::default(app)?;
+    // 名前とキーは、上の帯のボタンの説明にも出る。変えるときは TopBar.tsx も変える
     let export = MenuItem::with_id(app, EXPORT_HTML, "HTML として書き出す…", true, Some("Cmd+Shift+E"))?;
     match file_submenu(&menu)? {
         Some(submenu) => {

@@ -76,6 +76,8 @@ function ActionButton({ label, onClick, children }: { label: string; onClick: ()
       title={label}
       aria-label={label}
       className="grid h-6 w-8 flex-none place-items-center rounded-md border border-line text-muted hover:bg-hover"
+      // 本文からフォーカスが外れると、キーで本文をスクロールできなくなる
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
     >
       {children}
