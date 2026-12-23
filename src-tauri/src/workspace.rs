@@ -108,8 +108,10 @@ impl Root {
                 CoverageKind::Directory
             }
             Self::File { directory, file, .. } => {
-                if file.canonicalize().map_err(|error| describe(file, &error))? != *file {
-                    return Err(format!("開いたあとに、ほかのファイルへのリンクに変わっています: {}", file.display()));
+                // ファイルまで canonicalize して比べると、名前の大文字と小文字だけを変えたときも、違う場所になる
+                let is_link = file.symlink_metadata().map_err(|error| describe(file, &error))?.is_symlink();
+                if is_link || directory.canonicalize().map_err(|error| describe(directory, &error))? != *directory {
+                    return Err(format!("開いた場所が、開いたあとに変わっています。開き直してください: {}", file.display()));
                 }
                 let path = file.strip_prefix(directory).unwrap_or(file).to_string_lossy().into_owned();
                 let text = read_document(file).map_err(|error| describe(file, &error))?;
@@ -427,7 +429,29 @@ mod tests {
         fs::remove_file(&file).unwrap();
         symlink(outside.path().join("secret.md"), &file).unwrap();
 
-        assert!(root.load().unwrap_err().starts_with("開いたあとに、ほかのファイルへのリンクに変わっています"));
+        assert!(root.load().unwrap_err().starts_with("開いた場所が、開いたあとに変わっています"));
+    }
+
+    #[test]
+    fn 開いたファイルの名前の大文字と小文字だけを変えても_読み続ける() {
+        let directory = directory_with(&[("UC-001.md", "本文")]);
+        let file = directory.path().join("UC-001.md");
+        let root = Root::open(&file).unwrap();
+        fs::rename(&file, directory.path().join("uc-001.md")).unwrap();
+
+        assert_eq!(files(&root.load().unwrap()), [("UC-001.md", "本文")]);
+    }
+
+    #[test]
+    fn 開いたファイルのディレクトリが_あとからほかの場所へのリンクに変わったら_リンク先を読まない() {
+        let outside = directory_with(&[("UC-001.md", "外の文書")]);
+        let parent = directory_with(&[("hut/UC-001.md", "本文")]);
+        let hut = parent.path().join("hut");
+        let root = Root::open(&hut.join("UC-001.md")).unwrap();
+        fs::remove_dir_all(&hut).unwrap();
+        symlink(outside.path(), &hut).unwrap();
+
+        assert!(root.load().unwrap_err().starts_with("開いた場所が、開いたあとに変わっています"));
     }
 
     #[test]
