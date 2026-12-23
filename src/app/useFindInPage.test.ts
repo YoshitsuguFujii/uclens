@@ -200,3 +200,52 @@ describe('ユースケースを探す欄を開いている間', () => {
     expect(element('main').textContent).toBe('二つ目');
   });
 });
+
+describe('一致に付ける色', () => {
+  class FakeHighlight extends Set<Range> {
+    priority = 0;
+  }
+  const texts = (name: string) => [...(CSS.highlights.get(name) ?? [])].map(String);
+
+  beforeEach(() => {
+    vi.stubGlobal('Highlight', FakeHighlight);
+    vi.stubGlobal('CSS', { escape: (text: string) => text, highlights: new Map() });
+  });
+
+  it('語を変えると、前の語の一致から色を外し、新しい語の一致だけに付ける', async () => {
+    await openApp([note('# 手引き\n\nシステムとシナリオ。キャンセルの手順。')]);
+    await openFind();
+    await type('シ');
+    const forFirstWord = CSS.highlights.get('find-match');
+    expect(texts('find-match')).toEqual(['シ', 'シ']);
+
+    await type('キャンセル');
+
+    expect(texts('find-match')).toEqual(['キャンセル']);
+    expect(texts('find-current')).toEqual(['キャンセル']);
+    // 描き直しが起きるように、登録した Highlight を取り替えずに、中身を入れ替える
+    expect(CSS.highlights.get('find-match')).toBe(forFirstWord);
+  });
+
+  it('語を消すと、どの一致からも色を外す', async () => {
+    await openApp([note('# 手引き\n\nシステムとシナリオ。')]);
+    await openFind();
+    await type('シ');
+    const forWord = [CSS.highlights.get('find-match'), CSS.highlights.get('find-current')];
+
+    await type('');
+
+    expect(forWord.map((highlight) => highlight?.size)).toEqual([0, 0]);
+  });
+
+  it('検索を閉じると、どの一致からも色を外す', async () => {
+    await openApp([note('# 手引き\n\nシステムとシナリオ。')]);
+    await openFind();
+    await type('シ');
+    const forWord = [CSS.highlights.get('find-match'), CSS.highlights.get('find-current')];
+
+    await press('Escape');
+
+    expect(forWord.map((highlight) => highlight?.size)).toEqual([0, 0]);
+  });
+});

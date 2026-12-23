@@ -100,8 +100,18 @@ function highlight({ ranges, currentIndex }: Found) {
   // CSS Custom Highlight API の無いブラウザでは、件数と移動だけが動く
   if (!('highlights' in CSS)) return;
   const currentRange = currentIndex === null ? undefined : ranges[currentIndex];
-  const currentHighlight = new Highlight(...(currentRange ? [currentRange] : []));
-  currentHighlight.priority = 1;
-  CSS.highlights.set('find-match', new Highlight(...ranges));
-  CSS.highlights.set('find-current', currentHighlight);
+  showRanges('find-match', ranges, 0);
+  showRanges('find-current', currentRange ? [currentRange] : [], 1);
+}
+
+// 新しい Highlight に置き換えると、WebKit は前の範囲を描き直さず、前の語の色が画面に残る。登録した Highlight の中身を入れ替える
+function showRanges(name: string, ranges: Range[], priority: number) {
+  let shown = CSS.highlights.get(name);
+  if (!shown) {
+    shown = new Highlight();
+    shown.priority = priority;
+    CSS.highlights.set(name, shown);
+  }
+  shown.clear();
+  for (const range of ranges) shown.add(range);
 }
