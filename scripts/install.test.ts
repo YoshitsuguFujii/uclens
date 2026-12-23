@@ -1,11 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const INSTALL = join(import.meta.dirname, 'install.sh');
+const COMMAND = join(import.meta.dirname, '../cli/uclens');
 const ZIP = 'uclens-macos-arm64.zip';
 
 let work: string;
@@ -17,16 +18,17 @@ beforeEach(() => {
   home = join(work, 'home');
   script = INSTALL;
   mkdirSync(home);
-  executable(join(work, 'bin/sysctl'), 'echo "$FAKE_ARM64"');
-  executable(join(work, 'bin/codesign'), 'exit 0');
+  writeExecutable(join(work, 'bin/sysctl'), 'echo "$FAKE_ARM64"');
+  writeExecutable(join(work, 'bin/codesign'), 'exit 0');
+  writeExecutable(join(work, 'bin/open'), 'printf "%s\\n" "$@"');
   // curl -fsSL -o <保存先> <URL> の URL の末尾を、配布物のディレクトリから渡す
-  executable(join(work, 'bin/curl'), 'echo "$4" >>"$HOME/urls"; cp "$RELEASE_DIR/${4##*/}" "$3"');
+  writeExecutable(join(work, 'bin/curl'), 'echo "$4" >>"$HOME/urls"; cp "$RELEASE_DIR/${4##*/}" "$3"');
   publish('1.0.0');
 });
 
 afterEach(() => rmSync(work, { recursive: true }));
 
-function executable(path: string, body: string) {
+function writeExecutable(path: string, body: string) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `#!/bin/bash\n${body}\n`);
   chmodSync(path, 0o755);
@@ -34,7 +36,9 @@ function executable(path: string, body: string) {
 
 function publish(version: string) {
   const app = join(work, 'package/UC Lens.app');
-  executable(join(app, 'Contents/Resources/uclens'), `# com.yoshitsugufujii.uclens\necho ${version}`);
+  mkdirSync(join(app, 'Contents/Resources/cli'), { recursive: true });
+  cpSync(COMMAND, join(app, 'Contents/Resources/cli/uclens'));
+  writeFileSync(join(app, 'version'), version);
   const dist = join(work, 'dist');
   mkdirSync(dist, { recursive: true });
   rmSync(join(dist, ZIP), { force: true });
@@ -51,7 +55,8 @@ function install({ args = [] as string[], isAppleSilicon = true } = {}) {
 }
 
 const command = () => join(home, '.local/bin/uclens');
-const installedVersion = () => execFileSync(command(), { encoding: 'utf8' }).trim();
+const installedApp = () => join(home, 'Applications/UC Lens.app');
+const installedVersion = () => readFileSync(join(installedApp(), 'version'), 'utf8');
 
 describe.runIf(process.platform === 'darwin')('install.sh', () => {
   it('アプリをホームの Applications に入れ、uclens コマンドをアプリの中のコマンドにつなぐ', () => {
@@ -59,7 +64,7 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
 
     expect(status, output).toBe(0);
     expect(installedVersion()).toBe('1.0.0');
-    expect(readlinkSync(command())).toBe(join(home, 'Applications/UC Lens.app/Contents/Resources/uclens'));
+    expect(readlinkSync(command())).toBe(join(installedApp(), 'Contents/Resources/cli/uclens'));
   });
 
   it('もう一度実行すると、新しい版だけが残る', () => {
@@ -80,26 +85,43 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
     expect(installedVersion()).toBe('1.0.0');
   });
 
-  it.each([
-    ['失敗したら', 'exit 1'],
-    ['強制終了されたら、次に実行したときに', 'kill -9 $PPID; exit 1'],
-  ])('新しい版を置く直前に%s、前の版に戻す', (_, interruption) => {
+  it('アプリの署名が壊れていれば、前の版を残して止まる', () => {
     install();
     publish('2.0.0');
-    executable(join(work, 'bin/mv'), `case "$1" in *.new) ${interruption} ;; esac\nexec /bin/mv "$@"`);
-    expect(install().status).not.toBe(0);
-    writeFileSync(join(work, 'dist', `${ZIP}.sha256`), `${'0'.repeat(64)}  ${ZIP}\n`);
-    install();
+    writeExecutable(join(work, 'bin/codesign'), 'exit 1');
 
+    expect(install().status).not.toBe(0);
+    expect(installedVersion()).toBe('1.0.0');
+  });
+
+  it('新しい版を置くのに失敗したら、前の版に戻す', () => {
+    install();
+    publish('2.0.0');
+    writeExecutable(join(work, 'bin/mv'), 'case "$1" in *.new) exit 1 ;; esac\nexec /bin/mv "$@"');
+
+    expect(install().status).not.toBe(0);
+    expect(installedVersion()).toBe('1.0.0');
+    expect(readdirSync(join(home, 'Applications'))).toEqual(['UC Lens.app']);
+  });
+
+  it('新しい版を置く直前に強制終了されても、次の実行が途中で止まったときに、前の版が残る', () => {
+    install();
+    publish('2.0.0');
+    writeExecutable(join(work, 'bin/mv'), 'case "$1" in *.new) kill -9 $PPID; exit 1 ;; esac\nexec /bin/mv "$@"');
+    install();
+    expect(existsSync(installedApp())).toBe(false);
+    writeFileSync(join(work, 'dist', `${ZIP}.sha256`), `${'0'.repeat(64)}  ${ZIP}\n`);
+
+    expect(install().status).not.toBe(0);
     expect(installedVersion()).toBe('1.0.0');
     expect(readdirSync(join(home, 'Applications'))).toEqual(['UC Lens.app']);
   });
 
   it('uclens という名前の別のコマンドがあれば、上書きせずに止まる', () => {
-    executable(command(), 'echo other');
+    writeExecutable(command(), 'echo other');
 
     expect(install().status).not.toBe(0);
-    expect(installedVersion()).toBe('other');
+    expect(execFileSync(command(), { encoding: 'utf8' })).toBe('other\n');
     expect(existsSync(join(home, 'Applications'))).toBe(false);
   });
 
@@ -120,5 +142,26 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
 
     const base = 'https://github.com/YoshitsuguFujii/uclens/releases/download/v1.0.0';
     expect(readFileSync(join(home, 'urls'), 'utf8').trim().split('\n')).toEqual([`${base}/${ZIP}`, `${base}/${ZIP}.sha256`]);
+  });
+});
+
+describe.runIf(process.platform === 'darwin')('uclens コマンドが開くアプリ', () => {
+  const opened = (path: string, variables: Record<string, string> = {}) =>
+    execFileSync(path, [work], { env: { PATH: `${work}/bin:/usr/bin:/bin`, ...variables }, encoding: 'utf8' }).trim().split('\n');
+
+  it('入れたコマンドは、一緒に入れたアプリで開く', () => {
+    install();
+
+    expect(opened(command())).toEqual(['-a', installedApp(), work]);
+  });
+
+  it('UCLENS_APP があれば、入れたコマンドでもそのアプリで開く', () => {
+    install();
+
+    expect(opened(command(), { UCLENS_APP: '/other/UC Lens.app' })).toEqual(['-a', '/other/UC Lens.app', work]);
+  });
+
+  it('アプリに同梱していないコマンドは、Bundle ID で開く', () => {
+    expect(opened(COMMAND)).toEqual(['-b', 'com.yoshitsugufujii.uclens', work]);
   });
 });

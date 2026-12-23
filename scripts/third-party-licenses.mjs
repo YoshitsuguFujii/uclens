@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { distributionConcern } from './licensePolicy.ts';
 
 const root = join(import.meta.dirname, '..');
 const cargo = (...args) =>
@@ -28,12 +29,19 @@ function bundledPackages() {
     });
 }
 
-function describe({ name, version, license, repository, authors = [], directory }) {
-  const texts = readdirSync(directory, { withFileTypes: true })
+function withLicenseTexts(dependency) {
+  const texts = readdirSync(dependency.directory, { withFileTypes: true })
     .filter((entry) => entry.isFile() && /^(licen[cs]e|copying|notice)/i.test(entry.name))
-    .map((entry) => readFileSync(join(directory, entry.name), 'utf8').trim());
-  if (texts.length === 0) texts.push(`Copyright: ${authors.join(', ') || `the ${name} contributors`}`, 'The package ships no license file. See the standard license texts at the end.');
-  return [`${name} ${version}`, `License: ${license}`, `Source: ${repository}`, ...texts].join('\n\n');
+    .map((entry) => readFileSync(join(dependency.directory, entry.name), 'utf8').trim());
+  return { ...dependency, texts };
+}
+
+function licenseNotice({ name, version, license, repository, authors = [], texts }) {
+  const body =
+    texts.length > 0
+      ? texts
+      : [`Copyright: ${authors.join(', ') || `the ${name} contributors`}`, 'The package ships no license file. See the standard license texts at the end.'];
+  return [`${name} ${version}`, `License: ${license}`, `Source: ${repository}`, ...body].join('\n\n');
 }
 
 const STANDARD_TEXTS = `Standard license texts
@@ -62,9 +70,10 @@ MPL-2.0
 
 https://www.mozilla.org/en-US/MPL/2.0/`;
 
-const dependencies = [...linkedCrates(), ...bundledPackages()].sort((a, b) => a.name.localeCompare(b.name));
-const copyleftOnly = dependencies.filter(({ license }) => !license || (/GPL|EPL/.test(license) && !/\bOR\b/.test(license)));
-if (copyleftOnly.length > 0) {
-  throw new Error(`配布の条件を確かめる必要がある依存: ${copyleftOnly.map(({ name, license }) => `${name} (${license})`).join(', ')}`);
-}
-writeFileSync(process.argv[2], `${[...dependencies.map(describe), STANDARD_TEXTS].join(`\n\n${'-'.repeat(80)}\n\n`)}\n`);
+const dependencies = [...linkedCrates(), ...bundledPackages()].map(withLicenseTexts).sort((a, b) => a.name.localeCompare(b.name));
+const concerns = dependencies.flatMap(({ name, license, texts }) => {
+  const concern = distributionConcern(license, texts.length > 0);
+  return concern ? [`${name} (${license}): ${concern}`] : [];
+});
+if (concerns.length > 0) throw new Error(`配布してよいかを確かめる必要がある依存があります\n${concerns.join('\n')}`);
+writeFileSync(process.argv[2], `${[...dependencies.map(licenseNotice), STANDARD_TEXTS].join(`\n\n${'-'.repeat(80)}\n\n`)}\n`);

@@ -32,7 +32,7 @@ main() {
         mv "$app" "$app.old"
     fi
     mv "$app.new" "$app"
-    ln -sfn "$app/Contents/Resources/uclens" "$command"
+    ln -sfn "$app/Contents/Resources/cli/uclens" "$command"
 
     echo "入れました: $app"
     echo "入れました: $command"

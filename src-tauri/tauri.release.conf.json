@@ -1,7 +1,7 @@
 {
   "bundle": {
     "resources": {
-      "../cli/uclens": "uclens",
+      "../cli/uclens": "cli/uclens",
       "../LICENSE": "LICENSE",
       "target/release/THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt"
     },

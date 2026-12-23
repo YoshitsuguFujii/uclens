@@ -32,7 +32,7 @@ fi
 
 # .app に同梱したコマンドなら、その .app で開く
 self=$(readlink -f -- "$0")
-bundled=${self%/Contents/Resources/uclens}
+bundled=${self%/Contents/Resources/cli/uclens}
 if [ -z "${UCLENS_APP:-}" ] && [ "$bundled" != "$self" ]; then
   UCLENS_APP=$bundled
 fi

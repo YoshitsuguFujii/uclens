@@ -11,7 +11,7 @@
 
 ## 入れ方
 
-macOS 15 以降の、Apple シリコンの Mac で動く。
+macOS 15 以降で動く。ビルド済みのアプリは、Apple シリコンの Mac 用だけを配っている。
 
 ```sh
 curl -fsSL https://github.com/YoshitsuguFujii/uclens/releases/latest/download/install.sh | bash
