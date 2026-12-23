@@ -1,6 +1,7 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::workspace::{Root, Snapshot, UnloadedReason, is_markdown};
 
@@ -52,9 +53,15 @@ fn replace_file(output: &Path, text: &str) -> io::Result<()> {
     if output.is_dir() {
         return Err(io::ErrorKind::IsADirectory.into());
     }
-    let temporary = output.with_file_name(format!(".uclens-{}.tmp", std::process::id()));
+    let existing = fs::symlink_metadata(output).ok().filter(|metadata| metadata.is_file());
+    // 強制終了で残ったファイルと、プロセスの番号が重なることがある
+    let since_epoch = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    let temporary = output.with_file_name(format!(".uclens-{}-{}.tmp", std::process::id(), since_epoch.as_nanos()));
     let mut file = File::create_new(&temporary)?;
-    let result = file.write_all(text.as_bytes()).and_then(|()| fs::rename(&temporary, output));
+    let result = existing
+        .map_or(Ok(()), |metadata| file.set_permissions(metadata.permissions()))
+        .and_then(|()| file.write_all(text.as_bytes()))
+        .and_then(|()| fs::rename(&temporary, output));
     if result.is_err() {
         let _ = fs::remove_file(&temporary);
     }
@@ -75,7 +82,7 @@ fn describe(output: &Path, error: &io::Error) -> String {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
-    use std::os::unix::fs::symlink;
+    use std::os::unix::fs::{PermissionsExt, symlink};
     use std::path::PathBuf;
     use tempfile::TempDir;
 
@@ -281,14 +288,24 @@ mod tests {
     }
 
     #[test]
-    fn 書き出したファイルの権限は_普通に作ったファイルと同じになる() {
+    fn 書き出したファイルの権限は_前の_html_があればそれを引き継ぎ_無いかリンクなら_普通に作ったファイルと同じになる() {
         let (temporary, directory) = use_cases(&[("UC-001.md", "本文")]);
-        let (ordinary, output) = (temporary.path().join("ordinary.html"), temporary.path().join("out.html"));
-        fs::write(&ordinary, "").unwrap();
+        let at = |name: &str| temporary.path().join(name);
+        fs::write(at("ordinary.html"), "").unwrap();
+        fs::write(at("private.html"), "前の HTML").unwrap();
+        fs::set_permissions(at("private.html"), fs::Permissions::from_mode(0o600)).unwrap();
+        fs::write(at("link-target.html"), "").unwrap();
+        fs::set_permissions(at("link-target.html"), fs::Permissions::from_mode(0o600)).unwrap();
+        symlink(at("link-target.html"), at("link.html")).unwrap();
+        let mode = |name: &str| at(name).metadata().unwrap().permissions().mode() & 0o777;
 
-        write_html(&Root::open(&directory).unwrap(), &output).unwrap();
+        for name in ["new.html", "private.html", "link.html"] {
+            write_html(&Root::open(&directory).unwrap(), &at(name)).unwrap();
+        }
 
-        assert_eq!(output.metadata().unwrap().permissions(), ordinary.metadata().unwrap().permissions());
+        assert_eq!(mode("private.html"), 0o600);
+        assert_eq!(mode("new.html"), mode("ordinary.html"));
+        assert_eq!(mode("link.html"), mode("ordinary.html"));
     }
 
     #[test]

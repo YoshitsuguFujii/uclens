@@ -88,11 +88,16 @@ fn export_from_command_line(arguments: &[OsString]) -> ExitCode {
     }
 }
 
-/// ファイルの名前に入った制御文字で、端末の表示を書き換えられないようにする。
+/// ファイルの名前に入った文字で、端末の表示を書き換えたり、並びを入れ替えたりできないようにする。
 fn escape_controls(text: &str) -> String {
+    let needs_escape = |character: char| character.is_control() || changes_line_or_direction(character);
     text.chars()
-        .map(|character| if character.is_control() { character.escape_default().to_string() } else { character.to_string() })
+        .map(|character| if needs_escape(character) { character.escape_default().to_string() } else { character.to_string() })
         .collect()
+}
+
+fn changes_line_or_direction(character: char) -> bool {
+    matches!(character, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
 fn main() -> ExitCode {
@@ -143,8 +148,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn 端末に出す文章では_制御文字だけを_見える書き方に変える() {
+    fn 端末に出す文章では_制御文字と_改行や文字の向きを変える文字だけを_見える書き方に変える() {
         assert_eq!(escape_controls("UC\u{1b}[2K\r偽の表示\n\u{7f}\u{9b}.md"), r"UC\u{1b}[2K\r偽の表示\n\u{7f}\u{9b}.md");
+        assert_eq!(
+            escape_controls("\u{61c}\u{200e}\u{200f}\u{2028}\u{2029}\u{202a}\u{202e}\u{2066}\u{2069}"),
+            r"\u{61c}\u{200e}\u{200f}\u{2028}\u{2029}\u{202a}\u{202e}\u{2066}\u{2069}"
+        );
+        assert_eq!(escape_controls("家族👨\u{200d}👩\u{202f}\u{2065}.md"), "家族👨\u{200d}👩\u{202f}\u{2065}.md");
         assert_eq!(escape_controls(r#"下書き/It's "が" \u{1b}.md"#), r#"下書き/It's "が" \u{1b}.md"#);
     }
 }
