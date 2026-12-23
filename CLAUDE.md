@@ -45,7 +45,7 @@ Data                             既存の Markdown ファイル（原本）
 | スタイリング | Tailwind CSS |
 | Markdown の表示 | unified / remark / rehype |
 | ユースケースの構造の解析 | 自前の行単位の解析（`src/core/`）。拡張は Markdown のリストではないため |
-| 単体テスト | Vitest、cargo test |
+| 単体テスト | Vitest（DOM を相手にするテストのファイルだけ、jsdom で動かす）、cargo test |
 | グラフ描画（未導入の候補） | React Flow |
 | グラフ自動配置（未導入の候補） | ELK.js |
 | UI テスト（未導入の候補） | Playwright |

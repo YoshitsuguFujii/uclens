@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MarkdownFile } from '../core/snapshot';
+import { createMemorySource } from '../platform/memorySource';
+import { App } from './App';
+
+let root: Root;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  // jsdom に無いもの。レイアウトをしないので、位置はどれも 0 とする
+  vi.stubGlobal('CSS', { escape: (text: string) => text });
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+  Element.prototype.scrollIntoView = () => {};
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+});
+
+async function openApp(files: MarkdownFile[]) {
+  const snapshot = (current: MarkdownFile[]) => ({ rootPath: '/work', coverage: 'directory' as const, files: current, unloaded: [] });
+  const source = createMemorySource(snapshot(files));
+  const container = document.body.appendChild(document.createElement('div'));
+  root = createRoot(container);
+  await act(async () => root.render(createElement(App, { source, host: 'app' })));
+  return { rewrite: (changed: MarkdownFile[]) => act(async () => source.replace(snapshot(changed))) };
+}
+
+const element = <T extends Element = HTMLElement>(selector: string) => {
+  const found = document.querySelector<T & Element>(selector);
+  if (!found) throw new Error(`${selector} が無い`);
+  return found;
+};
+const field = () => element<HTMLInputElement>('search input');
+const status = () => element('search [role=status]').textContent;
+const press = (key: string, options: KeyboardEventInit = {}) =>
+  act(async () => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...options })));
+const openFind = () => press('f', { metaKey: true });
+
+async function type(text: string, { isComposing = false } = {}) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), text);
+    field().dispatchEvent(new InputEvent('input', { bubbles: true, isComposing }));
+  });
+}
+
+const note = (text: string): MarkdownFile => ({ path: 'README.md', text });
+
+describe('検索の途中で、ファイルが書き換わったとき', () => {
+  it('いまの一致が残っていれば、前に一致が増えても、その一致のままにする', async () => {
+    const { rewrite } = await openApp([note('予約一\n\n- 予約二')]);
+    await openFind();
+    await type('予約');
+    await press('Enter');
+    expect(status()).toBe('2 / 2');
+
+    await rewrite([note('予約一と予約の控え\n\n- 予約二')]);
+
+    expect(status()).toBe('3 / 3');
+  });
+
+  it('いまの一致が無くなれば、どの一致にもいないことにする', async () => {
+    const { rewrite } = await openApp([note('予約一\n\n- 予約二')]);
+    await openFind();
+    await type('予約');
+    await press('Enter');
+
+    await rewrite([note('予約一')]);
+
+    expect(status()).toBe('1 件');
+  });
+});
+
+describe('日本語を変換している間', () => {
+  it('変換の途中の文字では探さず、確定した文字で探す', async () => {
+    await openApp([note('予約')]);
+    await openFind();
+
+    await type('予約', { isComposing: true });
+    expect(status()).toBe('');
+
+    await act(async () => field().dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })));
+    expect(status()).toBe('1 / 1');
+  });
+
+  it('変換を取り消す Esc では、検索を閉じない', async () => {
+    await openApp([note('予約')]);
+    await openFind();
+
+    await press('Escape', { isComposing: true });
+
+    expect(document.querySelector('search')).not.toBeNull();
+  });
+});
+
+describe('Esc', () => {
+  it('検索を閉じ、本文にフォーカスを移す', async () => {
+    await openApp([note('予約')]);
+    await openFind();
+
+    await press('Escape');
+
+    expect(document.querySelector('search')).toBeNull();
+    expect(document.activeElement).toBe(element('main'));
+  });
+
+  it('文字の大きさのメニューが手前に開いていれば、メニューだけを閉じる', async () => {
+    await openApp([note('予約')]);
+    await openFind();
+    const menuButton = () => element('[aria-label="文字の大きさと本文の幅"]');
+    await act(async () => menuButton().click());
+
+    await press('Escape');
+
+    expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('search')).not.toBeNull();
+  });
+});
+
+describe('ほかの文書へ移ったとき', () => {
+  const openSecondDocument = async () => {
+    await openApp([note('予約'), { path: 'b.md', text: '# 二つ目' }]);
+    await act(async () => element('nav [title="b.md"]').click());
+  };
+
+  it('検索の欄を使っていれば、続けて探せるように、欄にフォーカスを残す', async () => {
+    await openSecondDocument();
+    await openFind();
+
+    await press('[', { metaKey: true });
+
+    expect(element('main').textContent).toBe('予約');
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('検索の欄を使っていなければ、本文にフォーカスを移す', async () => {
+    await openSecondDocument();
+
+    expect(element('main').textContent).toBe('二つ目');
+    expect(document.activeElement).toBe(element('main'));
+  });
+});
