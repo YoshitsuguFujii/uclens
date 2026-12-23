@@ -136,34 +136,48 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
 
 function SectionHeading({ heading, useCase, children }: { heading: string; useCase: UseCase; children?: ReactNode }) {
   return (
-    <div className="gutter-row mt-[2.6em] mb-[0.8em] items-center border-b border-line pb-1.5">
-      <div className="col-start-2 flex items-center gap-3">
-        <h2 className="text-[1.25em] leading-normal font-semibold">
-          <InlineMarkdown source={heading} document={useCase} />
-        </h2>
-        <span className="ml-auto">{children}</span>
-      </div>
-    </div>
+    <HeadingRow>
+      <h2 className={HEADING_TEXT}>
+        <InlineMarkdown source={heading} document={useCase} />
+      </h2>
+      <span className="ml-auto">{children}</span>
+    </HeadingRow>
   );
 }
 
 function Fields({ fields, useCase }: { fields: Field[]; useCase: UseCase }) {
   return (
-    <dl className="gutter-row">
+    <dl>
       {fields.map((field, index) => (
-        <div key={index} className="col-start-2 min-w-0 py-[0.7em]">
-          <dt className="font-semibold">{field.label}</dt>
-          <dd className="markdown">
-            {field.text !== '' && (
-              <p>
-                <InlineMarkdown source={field.text} document={useCase} />
-              </p>
-            )}
-            {field.detail !== '' && <Markdown source={field.detail} document={useCase} />}
+        <div key={index}>
+          <dt>
+            <HeadingRow>
+              <span className={HEADING_TEXT}>{field.label}</span>
+            </HeadingRow>
+          </dt>
+          <dd className="gutter-row">
+            <div className="markdown col-start-2 min-w-0">
+              {field.text !== '' && (
+                <p>
+                  <InlineMarkdown source={field.text} document={useCase} />
+                </p>
+              )}
+              {field.detail !== '' && <Markdown source={field.detail} document={useCase} />}
+            </div>
           </dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+const HEADING_TEXT = 'text-[1.25em] leading-normal font-semibold';
+
+function HeadingRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="gutter-row mt-[2.6em] mb-[0.8em] items-center border-b border-line pb-1.5">
+      <div className="col-start-2 flex items-center gap-3">{children}</div>
+    </div>
   );
 }
 
