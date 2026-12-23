@@ -165,3 +165,62 @@ describe.runIf(process.platform === 'darwin')('uclens コマンドが開くア�
     expect(openArguments(REPOSITORY_COMMAND)).toEqual(['-b', 'com.yoshitsugufujii.uclens', work]);
   });
 });
+
+describe.runIf(process.platform === 'darwin')('uclens export', () => {
+  const exportHtml = (args: string[], { path = command(), variables = {} as Record<string, string> } = {}) => {
+    const { status, stdout, stderr } = spawnSync(path, args, { cwd: work, env: { PATH: `${work}/bin:/usr/bin:/bin`, ...variables }, encoding: 'utf8' });
+    return { status, stdout, stderr };
+  };
+  const writeApp = (app: string, body: string) => writeExecutable(join(app, 'Contents/MacOS/uclens'), body);
+
+  beforeEach(() => {
+    install();
+    writeApp(installedApp(), 'printf "%s\\n" "$@"');
+  });
+
+  it.each([
+    ['後ろ', ['export', '-下書き/use cases', '-o', 'out put.html']],
+    ['前', ['export', '-o', 'out put.html', '-下書き/use cases']],
+  ])('-o を場所の%sに書いても、場所と出力をそのままアプリに渡す', (_, args) => {
+    expect(exportHtml(args)).toEqual({ status: 0, stdout: '--export\n-下書き/use cases\nout put.html\n', stderr: '' });
+  });
+
+  it('アプリが書き出しに失敗したら、アプリの終了コードと理由を返す', () => {
+    writeApp(installedApp(), 'echo "uclens: 見つかりません: docs" >&2; exit 1');
+
+    expect(exportHtml(['export', 'docs', '-o', 'out.html'])).toEqual({ status: 1, stdout: '', stderr: 'uclens: 見つかりません: docs\n' });
+  });
+
+  it('UCLENS_APP があれば、入れたアプリの代わりに使う', () => {
+    writeApp(join(work, 'other.app'), 'echo other');
+
+    expect(exportHtml(['export', 'docs', '-o', 'out.html'], { variables: { UCLENS_APP: join(work, 'other.app') } }).stdout).toBe('other\n');
+  });
+
+  it.each([
+    ['UCLENS_APP の場所にアプリが無い', { UCLENS_APP: '/無い.app' }],
+    ['アプリに同梱していないコマンドで、UCLENS_APP も無い', {}],
+  ])('%sときは、理由を出して失敗する', (_, variables) => {
+    const { status, stderr } = exportHtml(['export', 'docs', '-o', 'out.html'], { path: REPOSITORY_COMMAND, variables });
+
+    expect(status).toBe(69);
+    expect(stderr).toMatch(/^uclens: .*(UCLENS_APP|\/無い\.app)/);
+  });
+
+  it.each([[['export']], [['export', 'docs']], [['export', 'docs', '-o']], [['export', 'docs', 'out.html']], [['export', 'docs', '-o', 'a.html', 'b.html']]])(
+    '引数が足りないか多いとき（%j）は、使い方を出して失敗する',
+    (args) => {
+      const { status, stdout, stderr } = exportHtml(args);
+
+      expect(status).toBe(64);
+      expect(stdout).toBe('');
+      expect(stderr).toContain('uclens export <');
+    },
+  );
+
+  it('export という名前のディレクトリも、これだけを渡せば開ける', () => {
+    mkdirSync(join(work, 'export'));
+
+    expect(exportHtml(['export']).stdout.trim().split('\n')).toEqual(['-a', installedApp(), join(work, 'export')]);
+  });
+});
