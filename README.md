@@ -54,9 +54,11 @@ If the app is already running, the same window switches to the new location.
 | Key | Action |
 |---|---|
 | ⌘P | Find a use case by number or name |
-| ⌘F | Find text in the current document |
+| ⌘F | Find text in the current document (Ctrl+F when an exported HTML file is opened on Windows or Linux) |
 | ⌘[ / ⌘] | Back / forward |
 | ⌘+ / ⌘− / ⌘0 | Larger / smaller / default text |
+
+In an exported HTML file, only the find key works. The browser keeps the other keys.
 
 Directories that start with `.` and `node_modules` are skipped. Links that point outside the given location are marked as out of range and do not open.
 

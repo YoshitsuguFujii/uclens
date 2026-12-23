@@ -11,7 +11,7 @@ import { ReaderContext } from './ReaderContext';
 import { ReadingMenu } from './ReadingMenu';
 import { resized } from './readingSettings';
 import { reveal, visibleDestination } from './reveal';
-import { shortcutOf, type Shortcut } from './shortcuts';
+import { shortcutOf, type Host, type KeyEnvironment, type Shortcut } from './shortcuts';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { UseCasePage } from './UseCasePage';
@@ -21,9 +21,9 @@ import { useReadingSettings } from './useReadingSettings';
 const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 'reset' } as const;
 
 /** children は、本文の上に出す知らせ。 */
-type ReaderProps = { workspace: Workspace; firstPath: string; children: ReactNode };
+type ReaderProps = { workspace: Workspace; firstPath: string; host: Host; children: ReactNode };
 
-export function Reader({ workspace, firstPath, children }: ReaderProps) {
+export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
   const [history, setHistory] = useState(() => startHistory(topOf(firstPath)));
   const [view, setView] = useState<ScenarioView>('flow');
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
@@ -31,6 +31,7 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
   const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
   const [readingSettings, setReadingSettings] = useReadingSettings();
   const main = useRef<HTMLElement>(null);
+  const keyEnvironment = { host, isMac: navigator.userAgent.includes('Mac') };
 
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
@@ -70,7 +71,7 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
     setOpenPanel(null);
     find.open();
   };
-  useShortcuts((shortcut) => {
+  useShortcuts(keyEnvironment, (shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
     if (openPanel === 'quickOpen') return;
     if (shortcut === 'back') travel(goBack);
@@ -98,12 +99,14 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}
+            keyEnvironment={keyEnvironment}
             onBack={history.back.length > 0 ? () => travel(goBack) : null}
             onForward={history.forward.length > 0 ? () => travel(goForward) : null}
             onFind={openFind}
             onQuickOpen={() => setOpenPanel('quickOpen')}
             readingMenu={
               <ReadingMenu
+                keyEnvironment={keyEnvironment}
                 settings={readingSettings}
                 onChange={setReadingSettings}
                 isOpen={openPanel === 'readingMenu'}
@@ -147,10 +150,10 @@ function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
   return next;
 }
 
-function useShortcuts(run: (shortcut: Shortcut) => void) {
+function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => void) {
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
-      const shortcut = shortcutOf(event);
+      const shortcut = shortcutOf(event, environment);
       if (!shortcut) return;
       event.preventDefault();
       run(shortcut);

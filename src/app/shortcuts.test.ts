@@ -1,7 +1,12 @@
-import { expect, it } from 'vitest';
-import { shortcutOf } from './shortcuts';
+import { describe, expect, it } from 'vitest';
+import { keyLabelOf, shortcutOf, withKeyLabel, type KeyEnvironment, type Shortcut } from './shortcuts';
 
 const COMMAND = { metaKey: true, ctrlKey: false, altKey: false, shiftKey: false };
+const CONTROL = { ...COMMAND, metaKey: false, ctrlKey: true };
+
+const APP: KeyEnvironment = { host: 'app', isMac: true };
+const HTML_ON_MAC: KeyEnvironment = { host: 'exportedHtml', isMac: true };
+const HTML_ON_WINDOWS: KeyEnvironment = { host: 'exportedHtml', isMac: false };
 
 it.each([
   ['⌘[', { ...COMMAND, key: '[' }, 'back'],
@@ -14,10 +19,46 @@ it.each([
   ['⌘−', { ...COMMAND, key: '-' }, 'smallerText'],
   ['⌘0', { ...COMMAND, key: '0' }, 'defaultText'],
   ['割り当ての無い ⌘K', { ...COMMAND, key: 'k' }, null],
+  ['⌃F', { ...CONTROL, key: 'f' }, null],
   ['⌘ の無い P', { ...COMMAND, metaKey: false, key: 'p' }, null],
   ['⌃⌘P', { ...COMMAND, ctrlKey: true, key: 'p' }, null],
   ['⌥⌘P', { ...COMMAND, altKey: true, key: 'p' }, null],
   ['⇧⌘P', { ...COMMAND, shiftKey: true, key: 'p' }, null],
-])('%s に割り当てた操作を決める', (_, press, shortcut) => {
-  expect(shortcutOf(press)).toBe(shortcut);
+])('アプリで %s に割り当てた操作を決める', (_, press, shortcut) => {
+  expect(shortcutOf(press, APP)).toBe(shortcut);
+});
+
+describe('書き出した HTML', () => {
+  it.each([
+    ['macOS の ⌘F で、検索を開く', HTML_ON_MAC, { ...COMMAND, key: 'f' }, 'find'],
+    ['macOS の ⌃F は、ブラウザに任せる', HTML_ON_MAC, { ...CONTROL, key: 'f' }, null],
+    ['macOS のほかの Ctrl+F で、検索を開く', HTML_ON_WINDOWS, { ...CONTROL, key: 'f' }, 'find'],
+    ['macOS のほかの Windows キー+F は、OS に任せる', HTML_ON_WINDOWS, { ...COMMAND, key: 'f' }, null],
+    ['macOS のほかの Ctrl+Shift+F は、ブラウザに任せる', HTML_ON_WINDOWS, { ...CONTROL, shiftKey: true, key: 'f' }, null],
+    ['macOS のほかの Ctrl+Alt+F は、ブラウザに任せる', HTML_ON_WINDOWS, { ...CONTROL, altKey: true, key: 'f' }, null],
+  ])('%s', (_, environment, press, shortcut) => {
+    expect(shortcutOf(press, environment)).toBe(shortcut);
+  });
+
+  it.each(['p', '[', ']', '+', '=', '-', '0'])('印刷・履歴の移動・拡大と縮小に使う %s のキーは、ブラウザに任せる', (key) => {
+    expect(shortcutOf({ ...COMMAND, key }, HTML_ON_MAC)).toBeNull();
+    expect(shortcutOf({ ...CONTROL, key }, HTML_ON_WINDOWS)).toBeNull();
+  });
+});
+
+describe('画面に出すキーの名前', () => {
+  it.each<[string, Shortcut, KeyEnvironment, string | null]>([
+    ['アプリの検索は ⌘F', 'find', APP, '⌘F'],
+    ['アプリの UC を探す欄は ⌘P', 'quickOpen', APP, '⌘P'],
+    ['macOS で開いた HTML の検索は ⌘F', 'find', HTML_ON_MAC, '⌘F'],
+    ['macOS のほかで開いた HTML の検索は Ctrl+F', 'find', HTML_ON_WINDOWS, 'Ctrl+F'],
+    ['HTML では効かない UC を探す欄は、無し', 'quickOpen', HTML_ON_MAC, null],
+  ])('%s', (_, shortcut, environment, label) => {
+    expect(keyLabelOf(shortcut, environment)).toBe(label);
+  });
+
+  it('効くキーがあるときだけ、ボタンの説明に添える', () => {
+    expect(withKeyLabel('戻る', 'back', APP)).toBe('戻る（⌘[）');
+    expect(withKeyLabel('戻る', 'back', HTML_ON_MAC)).toBe('戻る');
+  });
 });

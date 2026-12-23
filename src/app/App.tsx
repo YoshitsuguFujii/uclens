@@ -2,15 +2,18 @@ import type { ReactNode } from 'react';
 import { entryDocument, unreadablePaths, type Workspace } from '../core/workspace';
 import type { FileSource } from '../platform/fileSource';
 import { Reader } from './Reader';
+import type { Host } from './shortcuts';
 import { useWorkspace } from './useWorkspace';
 import type { WorkspaceState } from './workspaceState';
 
-export function App({ source }: { source: FileSource }) {
+export function App({ source, host = 'app' }: { source: FileSource; host?: Host }) {
   const { state, dismissOpenError } = useWorkspace(source);
-  return <Screen state={state} onDismissOpenError={dismissOpenError} />;
+  return <Screen state={state} host={host} onDismissOpenError={dismissOpenError} />;
 }
 
-export function Screen({ state, onDismissOpenError }: { state: WorkspaceState; onDismissOpenError: () => void }) {
+type ScreenProps = { state: WorkspaceState; host: Host; onDismissOpenError: () => void };
+
+export function Screen({ state, host, onDismissOpenError }: ScreenProps) {
   switch (state.phase) {
     case 'loading':
       return null;
@@ -44,7 +47,7 @@ export function Screen({ state, onDismissOpenError }: { state: WorkspaceState; o
         );
       }
       return (
-        <Reader key={openedPath} workspace={workspace} firstPath={firstPath}>
+        <Reader key={openedPath} workspace={workspace} firstPath={firstPath} host={host}>
           {alerts}
         </Reader>
       );
