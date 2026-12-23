@@ -2,7 +2,6 @@ import { findInBlock } from '../core/findText';
 import { closedBranchContaining } from './branches';
 import type { MatchStart } from './findPosition';
 
-/** 閉じた枝の中も含め、書かれた順に返す。 */
 export function findRanges(container: HTMLElement, query: string): Range[] {
   return [...container.querySelectorAll('.reading')].flatMap(inlineRunsOf).flatMap((texts) =>
     findInBlock(texts.map(({ data }) => data), query).flatMap(({ start, end }) => {

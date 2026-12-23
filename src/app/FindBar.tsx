@@ -4,7 +4,6 @@ import { CloseIcon, NextMatchIcon, PreviousMatchIcon } from './icons';
 import { isHandledByInputMethod } from './inputMethod';
 import type { FindInPage } from './useFindInPage';
 
-/** isBehindPanel は、Esc で先に閉じるものが手前に開いているか。 */
 export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPanel: boolean }) {
   const { query, position, count, field, search, move, close } = find;
   const [text, setText] = useState(query);

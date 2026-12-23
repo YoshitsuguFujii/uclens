@@ -73,7 +73,7 @@ describe('書き出す HTML の土台', () => {
     expect(notice).toMatch(/Permission (is hereby granted|to use, copy, modify)/);
   });
 
-  it('入っていないパッケージの表示は入らない', () => {
+  it('使っていない Tauri と、ビルドだけに使う Vite・TypeScript の表示は入らない', () => {
     expect(notices.filter((text) => /^(@tauri-apps\/|vite |typescript )/m.test(text))).toEqual([]);
   });
 

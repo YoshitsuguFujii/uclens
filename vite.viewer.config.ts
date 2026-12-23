@@ -7,7 +7,7 @@ import { inlineScript } from './scripts/inlineScript.ts';
 import { BUNDLED_DEV_PACKAGES, htmlComment, licenseNotices, npmPackage } from './scripts/licenseNotices.ts';
 
 const PACKAGES = join(import.meta.dirname, 'node_modules');
-/** これがそのまま入った HTML を、文字化けとみなして受け付けない置き場がある。 */
+/** 文字化けと見分けが付かないので、HTML にそのまま入れない。 */
 const REPLACEMENT_CHARACTER = '\uFFFD';
 
 /** 書き出す HTML の土台を作る。Rust が、これに読み込んだ文書を埋め込む。 */
@@ -21,7 +21,6 @@ export default defineConfig({
   },
 });
 
-/** CSP で、通信と、HTML の中に移した JS のほかの実行を止める。 */
 function singleHtml(): Plugin {
   return {
     name: 'uclens-single-html',
