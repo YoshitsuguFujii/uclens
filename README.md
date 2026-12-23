@@ -59,6 +59,18 @@ If the app is already running, the same window switches to the new location.
 
 Directories that start with `.` and `node_modules` are skipped. Links that point outside the given location are marked as out of range and do not open.
 
+### Export to HTML
+
+You can share use cases with people who do not have UC Lens as a single HTML file. It opens in a browser with the same view as the app and never connects to the network.
+
+```sh
+uclens export docs/use-cases -o use-cases.html
+```
+
+In the app, choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar to export the location that is open.
+
+The file contains the full text of every Markdown file that was read, so export only a location you are willing to share. The app adds no absolute paths from your Mac, only the name of the opened directory and the relative paths of the files. Later changes to the Markdown are not reflected.
+
 ## Screens
 
 ### Read a long use case
@@ -112,6 +124,7 @@ Headings may be numbered, as in `## 3. Main Success Scenario`. A section that ca
 npm run dev                                  # Show the fictional data in fixtures/ in a browser
 npm run tauri dev -- -- -- "$PWD/fixtures"  # Run as an app
 npm run lint && npm run typecheck && npm test
+npm run build:viewer                         # Build the base of the exported HTML. The app embeds it, so run this before cargo
 (cd src-tauri && cargo clippy --all-targets && cargo test)
 ```
 
@@ -121,7 +134,7 @@ To release, raise `version` in `package.json` and push a tag such as `v0.1.0`. G
 src/core/      Parses use cases and works out their relations. Depends on neither React nor Tauri
 src/app/       The user interface
 src/platform/  File sources (Tauri and in-memory)
-src-tauri/     Reads and watches files, checks that they are in range, receives the location to open
+src-tauri/     Reads and watches files, checks that they are in range, receives the location to open, exports HTML
 cli/           The uclens command
 scripts/       Builds the zip for release and installs it
 examples/      Samples to try, in English and Japanese
