@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { closedBranchIdAt, findRanges } from './findRanges';
 import { renderUseCase } from './testing';
 
-function find(body: string, query: string, { isOpen = true } = {}): Range[] {
-  document.body.innerHTML = renderUseCase(`# UC-010: 荷上げ\n\n- レベル: 要約\n\n${body}`, 'flow', { isOpen, keepsClosedBranchesInDom: true });
+function find(body: string, query: string, { isOpen = true, isDiagramOpen = false } = {}): Range[] {
+  document.body.innerHTML = renderUseCase(`# UC-010: 荷上げ\n\n- レベル: 要約\n\n${body}`, 'flow', { isOpen, isDiagramOpen });
   return findRanges(document.body, query);
 }
 const found = (body: string, query: string) => find(body, query).map(String);
@@ -37,6 +37,11 @@ describe('画面が原文に足した文字', () => {
   ])('%sには、一致しない', (_, body, added) => {
     expect(found(body, added)).toEqual([]);
     expect(document.body.textContent).toContain(added);
+  });
+
+  it('アクターと境界の図の中の文字には、一致しない', () => {
+    expect(find(`- 主アクター: 小屋番\n\n${steps}`, '小屋番', { isDiagramOpen: true }).map(String)).toEqual(['小屋番']);
+    expect(document.querySelector('figure')?.textContent).toContain('小屋番');
   });
 
   it('ディレクトリの名前から決めたレベルには、一致しない', () => {

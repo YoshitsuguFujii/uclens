@@ -89,6 +89,34 @@ it('右の欄に出る、ほかの文書の題名には、一致しない', asyn
   expect(status()).toBe('見つかりません');
 });
 
+describe('前後のボタン', () => {
+  const button = (label: string) => element<HTMLButtonElement>(`search [aria-label^="${label}の一致"]`);
+
+  it('次と前の一致へ移る', async () => {
+    await openApp([note('予約一\n\n予約二\n\n予約三')]);
+    await openFind();
+    await type('予約');
+
+    await act(async () => button('次').click());
+    expect(status()).toBe('2 / 3');
+    await act(async () => button('前').click());
+    await act(async () => button('前').click());
+
+    expect(status()).toBe('3 / 3');
+  });
+
+  it('一致が無ければ、押せない', async () => {
+    await openApp([note('予約')]);
+    await openFind();
+    await type('予約');
+    expect([button('前').disabled, button('次').disabled]).toEqual([false, false]);
+
+    await type('無い語');
+
+    expect([button('前').disabled, button('次').disabled]).toEqual([true, true]);
+  });
+});
+
 describe('横に長い部分の中の一致へ移るとき', () => {
   it.each([
     ['表', '| 期限 |\n|---|\n| 予約の前日 |', '.table-scroll'],
@@ -107,7 +135,7 @@ describe('横に長い部分の中の一致へ移るとき', () => {
 });
 
 describe('最初の一致が、閉じた枝の中にあるとき', () => {
-  const isBranchOpen = () => !element('[data-branch="1a"]').hidden;
+  const isBranchOpen = () => !element('[data-branch="1a"]').matches('[data-closed]');
 
   it('打っている間は、枝を開かず、どの一致にも移らない', async () => {
     await openApp([firstMatchInBranch1a]);
@@ -185,7 +213,7 @@ describe('語を打ち足したり、打ち直したりしたとき', () => {
       await type('予約');
 
       expect(status()).toBe('3 件');
-      expect(element('[data-branch="2a"]').hidden).toBe(true);
+      expect(element('[data-branch="2a"]').matches('[data-closed]')).toBe(true);
       return app;
     };
 
@@ -195,7 +223,7 @@ describe('語を打ち足したり、打ち直したりしたとき', () => {
       await press('Enter');
 
       expect(status()).toBe('2 / 3');
-      expect(element('[data-branch="2a"]').hidden).toBe(false);
+      expect(element('[data-branch="2a"]').matches('[data-closed]')).toBe(false);
     });
 
     it('移る前にファイルが書き換わっても、Enter で、その一致へ移る', async () => {
@@ -257,7 +285,7 @@ describe('読んでいる位置から探し始めるとき', () => {
       return bottomAt(this.querySelector(':scope > [data-extension="1a"]') ? bottomOfCondition : TOP_OF_MAIN);
     });
     Range.prototype.getBoundingClientRect = function () {
-      return bottomAt(this.startContainer.parentElement?.closest('[hidden]') ? 0 : TOP_OF_MAIN + 50);
+      return bottomAt(this.startContainer.parentElement?.closest('[data-closed]') ? 0 : TOP_OF_MAIN + 50);
     };
     await openApp([firstMatchInBranch1a]);
     await openFind();
@@ -439,14 +467,22 @@ describe('一致に付ける色', () => {
     await openApp([note('# 手引き\n\nシステムとシナリオ。キャンセルの手順。')]);
     await openFind();
     await type('シ');
-    const forFirstWord = CSS.highlights.get('find-match');
     expect(texts('find-match')).toEqual(['シ', 'シ']);
 
     await type('キャンセル');
 
     expect(texts('find-match')).toEqual(['キャンセル']);
     expect(texts('find-current')).toEqual(['キャンセル']);
-    // 描き直しが起きるように、登録した Highlight を取り替えずに、中身を入れ替える
+  });
+
+  it('語を変えても、登録した Highlight を取り替えずに、中身を入れ替える', async () => {
+    await openApp([note('システムとキャンセル')]);
+    await openFind();
+    await type('シ');
+    const forFirstWord = CSS.highlights.get('find-match');
+
+    await type('キャンセル');
+
     expect(CSS.highlights.get('find-match')).toBe(forFirstWord);
   });
 

@@ -6,17 +6,17 @@ import { buildWorkspace, type Workspace } from '../core/workspace';
 import { ReaderContext } from './ReaderContext';
 import { UseCasePage } from './UseCasePage';
 
-type UseCaseOptions = { path?: string; isOpen?: boolean; isDiagramOpen?: boolean; keepsClosedBranchesInDom?: boolean };
+type UseCaseOptions = { path?: string; isOpen?: boolean; isDiagramOpen?: boolean };
 
 export function renderUseCase(
   text: string,
   view: ScenarioView,
-  { path = 'UC-010.md', isOpen = true, isDiagramOpen = false, keepsClosedBranchesInDom = false }: UseCaseOptions = {},
+  { path = 'UC-010.md', isOpen = true, isDiagramOpen = false }: UseCaseOptions = {},
 ): string {
   const workspace = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [{ path, text }], unloaded: [] });
   const [useCase] = workspace.useCases;
   if (!useCase) throw new Error('UC として読めていない');
-  const disclosure = { isOpen: () => isOpen, toggle: () => {}, keepsClosedBranchesInDom };
+  const disclosure = { isOpen: () => isOpen, toggle: () => {} };
   const page = createElement(UseCasePage, { useCase, view, onViewChange: () => {}, disclosure, diagramDisclosure: { isOpen: isDiagramOpen, toggle: () => {} } });
   return renderInReader(workspace, page);
 }

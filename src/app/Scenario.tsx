@@ -7,7 +7,6 @@ import { InlineMarkdown, Markdown } from './Markdown';
 export type BranchDisclosure = {
   isOpen: (branchId: string) => boolean;
   toggle: (branchId: string) => void;
-  keepsClosedBranchesInDom: boolean;
 };
 
 type ScenarioFlowProps = {
@@ -86,16 +85,15 @@ function BranchView({ branch: { condition, lines }, useCase, disclosure }: { bra
           <InlineMarkdown source={condition.text} document={useCase} />
         </div>
       </div>
-      {(isOpen || disclosure.keepsClosedBranchesInDom) && (
-        <div hidden={!isOpen} data-branch={condition.id} className="pr-2.5 pl-1">
-          {condition.detail !== '' && (
-            <div className="pl-[3.4em]">
-              <Markdown source={condition.detail} document={useCase} />
-            </div>
-          )}
-          <ExtensionLines lines={lines} useCase={useCase} />
-        </div>
-      )}
+      {/* 閉じていても、中を検索で探せて、紙には出るように、DOM に置く */}
+      <div data-branch={condition.id} data-closed={isOpen ? undefined : ''} className={`pr-2.5 pl-1 ${isOpen ? '' : 'hidden print:block'}`}>
+        {condition.detail !== '' && (
+          <div className="pl-[3.4em]">
+            <Markdown source={condition.detail} document={useCase} />
+          </div>
+        )}
+        <ExtensionLines lines={lines} useCase={useCase} />
+      </div>
     </div>
   );
 }

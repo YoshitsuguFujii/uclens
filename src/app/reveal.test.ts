@@ -30,13 +30,13 @@ describe('拡張の節を指すリンクの行き先', () => {
   });
 });
 
-describe('検索のために閉じた枝の中身が DOM にあるとき', () => {
+describe('枝の中を指すとき', () => {
   beforeEach(stubMissingInJsdom);
   afterEach(() => vi.unstubAllGlobals());
 
   const revealedIn = (isOpen: boolean, destination: Destination) => {
     const body = '## 主成功シナリオ\n\n1. 頼む。\n\n## 拡張\n\n1a. 雨:\n\n   ### 備考\n\n  1a1. 延ばす。\n\n## 備考\n\n前日まで。';
-    document.body.innerHTML = renderUseCase(`# UC-010: 荷上げ\n\n${body}`, 'flow', { isOpen, keepsClosedBranchesInDom: true });
+    document.body.innerHTML = renderUseCase(`# UC-010: 荷上げ\n\n${body}`, 'flow', { isOpen });
     const isFound = reveal(document.body, destination);
     return { isFound, tag: document.querySelector('.arrival-flash')?.tagName };
   };

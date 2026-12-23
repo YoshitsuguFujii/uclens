@@ -64,20 +64,15 @@ it('番号の重複で枝にできない主成功シナリオを、書かれた�
   ]);
 });
 
-it('条件の下にリストで書かれた中身を、枝を開いたときだけ出す', () => {
-  const text = '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n\n## 拡張\n\n1a. 日程が無い:\n  1. 近い日を示す。\n  2. 日を選び直す。';
+it.each([
+  ['番号で書かれた手順', '1a1. 近い日を示す。'],
+  ['条件の下にリストで書かれた中身', '1. 近い日を示す。\n  2. 日を選び直す。'],
+])('閉じた枝の%sは、画面では隠し、紙には出す', (_, lines) => {
+  const text = `# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n\n## 拡張\n\n1a. 日程が無い:\n  ${lines}`;
+  const branchOf = (html: string) => html.match(/<div data-branch="1a"([^>]*)>.*近い日を示す。/s)?.[1];
 
-  const closed = renderUseCase(text, 'flow', { isOpen: false });
-  expect(closed).toContain('日程が無い:');
-  expect(closed).not.toContain('近い日を示す。');
-  expect(renderUseCase(text, 'flow')).toContain('近い日を示す。');
-});
-
-it('閉じた枝の中身も DOM に置くときは、閉じた枝の中身だけを隠す', () => {
-  const text = '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n\n## 拡張\n\n1a. 日程が無い:\n  1a1. 近い日を示す。';
-
-  expect(renderUseCase(text, 'flow', { isOpen: false, keepsClosedBranchesInDom: true })).toMatch(/<div hidden="" data-branch="1a".*近い日を示す。/);
-  expect(renderUseCase(text, 'flow', { keepsClosedBranchesInDom: true })).not.toContain('hidden=""');
+  expect(branchOf(renderUseCase(text, 'flow', { isOpen: false }))).toMatch(/data-closed="" class="[^"]*\bhidden print:block"/);
+  expect(branchOf(renderUseCase(text, 'flow'))).not.toMatch(/data-closed|hidden/);
 });
 
 it.each(['flow', 'source'] as const)('中身の無い節の見出しを、%s の表示でも出す', (view) => {

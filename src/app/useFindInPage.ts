@@ -55,7 +55,7 @@ export function useFindInPage(main: RefObject<HTMLElement | null>, openBranch: (
     position: found.position,
     field,
     open: () => {
-      // 閉じた枝の中身と入力欄が DOM に置かれてから、探してフォーカスを移す
+      // 入力欄が DOM に置かれてから、フォーカスを移す
       flushSync(() => setIsOpen(true));
       const container = main.current;
       if (container) setFound(({ position }) => foundAgain(position, container, findRanges(container, query)));
