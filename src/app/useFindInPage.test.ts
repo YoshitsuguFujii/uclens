@@ -48,6 +48,10 @@ async function type(text: string, { isComposing = false } = {}) {
 }
 
 const note = (text: string): MarkdownFile => ({ path: 'README.md', text });
+const firstMatchInBranch1a: MarkdownFile = {
+  path: 'UC-010.md',
+  text: '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 予約を示す。\n\n## 拡張\n\n1a. 雨:\n  1a1. 予約を延ばす。',
+};
 
 describe('検索の欄を開くとき', () => {
   it('上の帯のボタンで開き、欄にフォーカスを移す', async () => {
@@ -72,6 +76,19 @@ describe('検索の欄を開くとき', () => {
   });
 });
 
+it('右の欄に出る、ほかの文書の題名には、一致しない', async () => {
+  await openApp([
+    { path: 'UC-010.md', text: '# UC-010: 荷上げ\n\n- レベル: ユーザー目的\n\n## 主成功シナリオ\n\n1. [小屋を開ける](UC-011.md)。' },
+    { path: 'UC-011.md', text: '# UC-011: 鍵を借りる\n\n- レベル: サブ機能\n\n## 主成功シナリオ\n\n1. 頼む。' },
+  ]);
+  await openFind();
+
+  await type('鍵を借りる');
+
+  expect(element('main aside').textContent).toContain('鍵を借りる');
+  expect(status()).toBe('見つかりません');
+});
+
 describe('横に長い部分の中の一致へ移るとき', () => {
   it.each([
     ['表', '| 期限 |\n|---|\n| 予約の前日 |', '.table-scroll'],
@@ -90,14 +107,10 @@ describe('横に長い部分の中の一致へ移るとき', () => {
 });
 
 describe('最初の一致が、閉じた枝の中にあるとき', () => {
-  const useCase = {
-    path: 'UC-010.md',
-    text: '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 予約を示す。\n\n## 拡張\n\n1a. 雨:\n  1a1. 予約を延ばす。',
-  };
   const isBranchOpen = () => !element('[data-branch="1a"]').hidden;
 
   it('打っている間は、枝を開かず、どの一致にも移らない', async () => {
-    await openApp([useCase]);
+    await openApp([firstMatchInBranch1a]);
     await openFind();
 
     await type('予約');
@@ -107,7 +120,7 @@ describe('最初の一致が、閉じた枝の中にあるとき', () => {
   });
 
   it('Enter で移ると、枝を開く', async () => {
-    await openApp([useCase]);
+    await openApp([firstMatchInBranch1a]);
     await openFind();
     await type('予約');
 
@@ -220,6 +233,22 @@ describe('読んでいる位置から探し始めるとき', () => {
     expect(status()).toBe(shown);
   });
 
+  it('最後に移った一致のある文書から、ほかの文書へ移ったあとは、移った先で読んでいる位置から探す', async () => {
+    Range.prototype.getBoundingClientRect = function () {
+      return bottomAt(this.startContainer.textContent === '予約二' ? TOP_OF_MAIN : TOP_OF_MAIN + 50);
+    };
+    await openApp([note('予約一'), { path: 'b.md', text: '# 二つ目\n\n予約二\n\n予約三' }]);
+    await openFind();
+    await type('予約');
+    await type('予約の控え');
+    expect(status()).toBe('見つかりません');
+
+    await act(async () => element('nav [title="b.md"]').click());
+    await type('予約');
+
+    expect(status()).toBe('2 / 2');
+  });
+
   it.each([
     ['条件の行が本文の上端までに終わっていれば、飛ばす', TOP_OF_MAIN, '2 / 2'],
     ['条件の行が 1px でも見えていれば、飛ばさない', TOP_OF_MAIN + 1, '2 件'],
@@ -230,7 +259,7 @@ describe('読んでいる位置から探し始めるとき', () => {
     Range.prototype.getBoundingClientRect = function () {
       return bottomAt(this.startContainer.parentElement?.closest('[hidden]') ? 0 : TOP_OF_MAIN + 50);
     };
-    await openApp([{ path: 'UC-010.md', text: '# UC-010: 荷上げ\n\n## 主成功シナリオ\n\n1. 頼む。\n2. 予約を示す。\n\n## 拡張\n\n1a. 雨:\n  1a1. 予約を延ばす。' }]);
+    await openApp([firstMatchInBranch1a]);
     await openFind();
 
     await type('予約');
@@ -253,14 +282,14 @@ describe('検索の途中で、ファイルが書き換わったとき', () => {
   });
 
   it.each([
-    ['後ろの文字が変わっても', '予約一と予約二', '予約一と予約二。', '2 / 2'],
-    ['前に文字が増えても', '予約一と予約二', '予約一と、次の予約二', '2 / 2'],
-    ['段落の先頭に一致が無くても', '今日も明日も予約', '今日も明日も予約。', '1 / 1'],
-  ])('いまの一致がある段落が書き換わったとき、%s、いちばん近い一致に残る', async (_, before, after, shown) => {
+    ['後ろの文字が変わっても', { before: '予約一と予約二', after: '予約一と予約二。', moves: 1, shown: '2 / 2' }],
+    ['前に文字が増えても', { before: '予約一と予約二', after: '予約一と、次の予約二', moves: 1, shown: '2 / 2' }],
+    ['段落の先頭に一致が無くても', { before: '今日も明日も予約', after: '今日も明日も予約。', moves: 0, shown: '1 / 1' }],
+  ])('いまの一致がある段落が書き換わったとき、%s、いちばん近い一致に残る', async (_, { before, after, moves, shown }) => {
     const { rewrite } = await openApp([note(before)]);
     await openFind();
     await type('予約');
-    if (shown === '2 / 2') await press('Enter');
+    for (let moved = 0; moved < moves; moved++) await press('Enter');
     expect(status()).toBe(shown);
 
     await rewrite([note(after)]);
@@ -315,18 +344,23 @@ describe('日本語を変換している間', () => {
   });
 });
 
-describe('Esc', () => {
-  it('検索を閉じ、本文にフォーカスを移す', async () => {
+const closingWays: [string, () => Promise<unknown>][] = [
+  ['Esc', () => press('Escape')],
+  ['閉じるボタン', () => act(async () => element('search [aria-label^="検索を閉じる"]').click())],
+];
+
+describe('検索を閉じるとき', () => {
+  it.each(closingWays)('%sで、欄を消し、本文にフォーカスを移す', async (_, close) => {
     await openApp([note('予約')]);
     await openFind();
 
-    await press('Escape');
+    await close();
 
     expect(document.querySelector('search')).toBeNull();
     expect(document.activeElement).toBe(element('main'));
   });
 
-  it('文字の大きさのメニューが手前に開いていれば、メニューだけを閉じる', async () => {
+  it('Esc を押したとき、文字の大きさのメニューが手前に開いていれば、メニューだけを閉じる', async () => {
     await openApp([note('予約')]);
     await openFind();
     const menuButton = () => element('[aria-label="文字の大きさと本文の幅"]');
@@ -398,7 +432,7 @@ describe('一致に付ける色', () => {
 
   beforeEach(() => {
     vi.stubGlobal('Highlight', FakeHighlight);
-    vi.stubGlobal('CSS', { escape: (text: string) => text, highlights: new Map() });
+    vi.stubGlobal('CSS', { ...CSS, highlights: new Map() });
   });
 
   it('語を変えると、前の語の一致から色を外し、新しい語の一致だけに付ける', async () => {
@@ -427,13 +461,23 @@ describe('一致に付ける色', () => {
     expect(forWord.map((highlight) => highlight?.size)).toEqual([0, 0]);
   });
 
-  it('検索を閉じると、どの一致からも色を外す', async () => {
+  it('最初の一致が閉じた枝の中にあって、まだ移っていなければ、いまの一致の色は付けない', async () => {
+    await openApp([firstMatchInBranch1a]);
+    await openFind();
+
+    await type('予約');
+
+    expect(texts('find-match')).toEqual(['予約', '予約']);
+    expect(texts('find-current')).toEqual([]);
+  });
+
+  it.each(closingWays)('%sで検索を閉じると、どの一致からも色を外す', async (_, close) => {
     await openApp([note('# 手引き\n\nシステムとシナリオ。')]);
     await openFind();
     await type('シ');
     const forWord = [CSS.highlights.get('find-match'), CSS.highlights.get('find-current')];
 
-    await press('Escape');
+    await close();
 
     expect(forWord.map((highlight) => highlight?.size)).toEqual([0, 0]);
   });

@@ -38,17 +38,6 @@ it('濁点を分けて表すファイル名（NFD）にも、合成した文字�
   expect(build(files).relations).toEqual([{ kind: 'reference', from: 'a.md', to: 'ガイド.md' }]);
 });
 
-it('ルートの絶対パスを隠し、ディレクトリの名前だけを渡しても、直下の UC のスコープは、そのディレクトリの名前になる', () => {
-  const { useCases } = buildWorkspace({
-    rootPath: 'use-cases',
-    coverage: 'directory',
-    files: [useCase('UC-001', '要約', '1. 頼む。')],
-    unloaded: [],
-  });
-
-  expect(useCases.map(({ scope }) => scope.name)).toEqual(['use-cases']);
-});
-
 describe('最初に見せる文書', () => {
   it.each([
     ['直下の README', [plain('README.markdown'), plain('hut/README.md'), useCase('UC-010', '要約', '1. 頼む。')], 'README.markdown'],
@@ -107,6 +96,17 @@ describe('スコープ', () => {
 
   it('読み込んだ場所の直下に UC があるときは、その場所の名前を使う', () => {
     expect(build([useCase('UC-010', '要約', '1. 頼む。')]).useCases[0]?.scope.name).toBe('use-cases');
+  });
+
+  it('ルートの絶対パスを隠し、ディレクトリの名前だけを渡しても、直下の UC のスコープは、そのディレクトリの名前になる', () => {
+    const { useCases } = buildWorkspace({
+      rootPath: 'use-cases',
+      coverage: 'directory',
+      files: [useCase('UC-001', '要約', '1. 頼む。')],
+      unloaded: [],
+    });
+
+    expect(useCases.map(({ scope }) => scope.name)).toEqual(['use-cases']);
   });
 });
 
