@@ -84,4 +84,14 @@ mod tests {
 
         assert!(matches!(session, Session::Opened { root, .. } if root.directory() == second.path().canonicalize().unwrap()));
     }
+
+    #[test]
+    fn 書き出す場所として_開いている場所を返し_無ければ理由を返す() {
+        let directory = TempDir::new().unwrap();
+        let opened = Session::open(directory.path(), || {}).unwrap();
+
+        assert_eq!(opened.opened_root().unwrap().directory(), directory.path().canonicalize().unwrap());
+        assert!(Session::NothingOpened.opened_root().unwrap_err().starts_with("何も開いていません"));
+        assert_eq!(Session::Failed("見つかりません: docs".to_owned()).opened_root().unwrap_err(), "見つかりません: docs");
+    }
 }

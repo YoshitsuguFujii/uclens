@@ -211,6 +211,21 @@ describe('リンク', () => {
     ]);
   });
 
+  describe('ルートの絶対パスを隠し、ディレクトリの名前だけを渡したとき', () => {
+    const linksFromHut = (hrefs: string[]) => targets(hrefs.map((href) => `[a](${href})`).join(' '), orderSupplies.path, { rootPath: 'use-cases' });
+
+    it('ルートの中のリンクはたどれる', () => {
+      expect(linksFromHut(['../notes/調査.md', './UC-011.md', '../../use-cases/notes/調査.md'])).toEqual([page(note.path), page(openHut.path), page(note.path)]);
+    });
+
+    it.each(['../../notes/調査.md', '../../../use-cases/notes/調査.md', '/use-cases/notes/調査.md', '/notes/調査.md'])(
+      'ルートの外を指すリンク %s を、ルートの中の文書と取り違えない',
+      (href) => {
+        expect(linksFromHut([href])).toEqual([{ kind: 'outside', href }]);
+      },
+    );
+  });
+
   it('節の外にある参照形式のリンクの定義を使う', () => {
     const files = [{ ...orderSupplies, text: `${orderSupplies.text}\n\n[開ける]: ./UC-011.md` }, openHut];
 

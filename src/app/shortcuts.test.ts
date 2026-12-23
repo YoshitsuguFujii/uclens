@@ -5,6 +5,7 @@ const COMMAND = { metaKey: true, ctrlKey: false, altKey: false, shiftKey: false 
 const CONTROL = { ...COMMAND, metaKey: false, ctrlKey: true };
 
 const APP: KeyEnvironment = { host: 'app', isMac: true };
+const APP_OUTSIDE_MAC: KeyEnvironment = { host: 'app', isMac: false };
 const HTML_ON_MAC: KeyEnvironment = { host: 'exportedHtml', isMac: true };
 const HTML_OUTSIDE_MAC: KeyEnvironment = { host: 'exportedHtml', isMac: false };
 
@@ -26,6 +27,11 @@ it.each([
   ['⇧⌘P', { ...COMMAND, shiftKey: true, key: 'p' }, null],
 ])('アプリで %s に割り当てた操作を決める', (_, press, shortcut) => {
   expect(shortcutOf(press, APP)).toBe(shortcut);
+});
+
+it('アプリでは、macOS かどうかに関わらず、⌘ を使う', () => {
+  expect(shortcutOf({ ...COMMAND, key: 'f' }, APP_OUTSIDE_MAC)).toBe('find');
+  expect(shortcutOf({ ...CONTROL, key: 'f' }, APP_OUTSIDE_MAC)).toBeNull();
 });
 
 describe('書き出した HTML', () => {

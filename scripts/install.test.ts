@@ -185,6 +185,12 @@ describe.runIf(process.platform === 'darwin')('uclens export', () => {
     expect(runUclens(args)).toEqual({ status: 0, stdout: '--export\n-下書き/use cases\nout put.html\n', stderr: '' });
   });
 
+  it('export という名前のディレクトリがある場所でも、場所と出力を渡せば書き出す', () => {
+    mkdirSync(join(work, 'export'));
+
+    expect(runUclens(['export', 'docs', '-o', 'out.html']).stdout).toBe('--export\ndocs\nout.html\n');
+  });
+
   it('アプリが書き出しに失敗したら、アプリの終了コードと理由を返す', () => {
     writeApp(installedApp(), 'echo "uclens: 見つかりません: docs" >&2; exit 1');
 
@@ -212,6 +218,9 @@ describe.runIf(process.platform === 'darwin')('uclens export', () => {
     ['出力の指定が無い', ['export', 'docs']],
     ['-o の後ろに出力が無い', ['export', 'docs', '-o']],
     ['-o が無い', ['export', 'docs', 'out.html']],
+    ['-o の代わりに知らないオプションがある', ['export', 'docs', '-x', 'out.html']],
+    ['場所が空', ['export', '', '-o', 'out.html']],
+    ['出力が空', ['export', 'docs', '-o', '']],
     ['出力が 2 つある', ['export', 'docs', '-o', 'a.html', 'b.html']],
   ])('%sと、使い方を出して失敗する', (_, args) => {
     const { status, stdout, stderr } = runUclens(args);

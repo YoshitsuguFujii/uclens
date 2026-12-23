@@ -62,3 +62,19 @@ fn show_failure(app: &AppHandle, message: String) {
     }
     dialog.show(|_| {});
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn 書き出すファイルの名前の候補は_開いたディレクトリかファイルの名前から作る() {
+        let directory = PathBuf::from("/work/use-cases.v2");
+        let file = directory.join("UC-001.予約.md");
+
+        assert_eq!(default_file_name(&Root::Directory(directory.clone())), "use-cases.v2.html");
+        assert_eq!(default_file_name(&Root::File { directory, file }), "UC-001.予約.html");
+        assert_eq!(default_file_name(&Root::Directory(PathBuf::from("/"))), "uclens.html");
+    }
+}
