@@ -96,7 +96,7 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
 
   return (
     <ReaderContext value={context}>
-      <div className="flex h-full">
+      <div className="flex h-full print:block">
         <Sidebar currentPath={path} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
@@ -119,7 +119,7 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
           />
           {children}
           <div className="relative min-h-0 flex-1">
-            <main ref={main} tabIndex={-1} className="h-full overflow-auto px-7 pt-6 pb-24 outline-none">
+            <main ref={main} tabIndex={-1} className="h-full overflow-auto px-7 pt-6 pb-24 outline-none print:overflow-visible print:p-0">
               {document?.kind === 'useCase' && (
                 <UseCasePage
                   key={path}

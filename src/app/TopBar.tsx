@@ -18,7 +18,7 @@ export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, on
   const findLabel = withKeyLabel('この文書の中を探す', 'find', keyEnvironment);
   const quickOpenKey = keyLabelOf('quickOpen', keyEnvironment);
   return (
-    <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5">
+    <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5 print:hidden">
       <TravelButton label={withKeyLabel('戻る', 'back', keyEnvironment)} onClick={onBack}>
         <BackIcon />
       </TravelButton>

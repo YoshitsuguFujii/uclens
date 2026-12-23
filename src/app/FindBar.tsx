@@ -22,7 +22,7 @@ export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPan
   return (
     <search
       aria-label="この文書の中を探す"
-      className="absolute top-2 right-4 z-5 flex items-center gap-0.5 rounded-lg border border-line bg-surface py-1 pr-1 pl-2.5 shadow-lg"
+      className="absolute top-2 right-4 z-5 flex items-center gap-0.5 rounded-lg border border-line bg-surface py-1 pr-1 pl-2.5 shadow-lg print:hidden"
     >
       <input
         ref={field}

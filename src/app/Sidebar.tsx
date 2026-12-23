@@ -22,7 +22,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   }, [currentPath, grouping]);
 
   return (
-    <aside className="flex w-[280px] flex-none flex-col border-r border-line bg-side">
+    <aside className="flex w-[280px] flex-none flex-col border-r border-line bg-side print:hidden">
       {/* macOS の閉じる・しまうボタンは、この帯の左に重なる */}
       <div data-tauri-drag-region className="h-[38px] flex-none" />
       <div className="flex-none px-2.5 pb-2">

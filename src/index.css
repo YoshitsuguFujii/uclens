@@ -281,6 +281,38 @@
   }
 }
 
+@media print {
+  /* 印刷では背景が省かれるので、暗い配色の明るい文字は、紙の上で読めない */
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+  }
+
+  .table-scroll,
+  .markdown pre {
+    overflow: visible;
+  }
+
+  /* 紙では横に動かせないので、幅に収まるように折り返す */
+  .markdown pre {
+    white-space: pre-wrap;
+  }
+
+  .markdown table {
+    overflow-wrap: anywhere;
+  }
+
+  .markdown th {
+    white-space: normal;
+  }
+}
+
 ::highlight(find-match) {
   background-color: var(--find-match);
   color: var(--ink);
