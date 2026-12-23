@@ -17,5 +17,5 @@ export function renderUseCase(
   if (!useCase) throw new Error('UC として読めていない');
   const disclosure = { isOpen: () => isOpen, toggle: () => {}, keepsClosedBranchesInDom };
   const page = createElement(UseCasePage, { useCase, view, onViewChange: () => {}, disclosure, diagramDisclosure: { isOpen: isDiagramOpen, toggle: () => {} } });
-  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, host: 'app', navigate: () => {} } }, page));
+  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, page));
 }

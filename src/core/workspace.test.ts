@@ -269,3 +269,9 @@ it('範囲外のリンク・リンク切れ・解析できない節を、行番�
     { kind: 'unparsedSection', path: 'UC-010.md', line: 9, reason: '2a1 の元になる 2a が無い' },
   ]);
 });
+
+it('読み込んでいないものの一覧が渡されていなければ、見つからないファイルへのリンクを、問題に挙げない', () => {
+  const files = [{ path: 'README.md', text: '[料金](./fee.md) [理由](/work/use-cases/reasons.md)' }];
+
+  expect(buildWorkspace({ rootPath: 'use-cases', coverage: 'directory', files, unloaded: null }).problems).toEqual([]);
+});

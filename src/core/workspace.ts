@@ -60,7 +60,7 @@ export function entryDocument({ plainDocuments, useCases }: Workspace): UseCase 
 }
 
 export function unreadablePaths({ index }: Workspace): string[] {
-  return index.unloaded.flatMap(({ path, reason }) => (reason === 'unreadable' ? [path] : []));
+  return (index.unloaded ?? []).flatMap(({ path, reason }) => (reason === 'unreadable' ? [path] : []));
 }
 
 export function findUseCase(workspace: Workspace, path: string): UseCase | undefined {
@@ -105,7 +105,7 @@ function buildIndex(snapshot: WorkspaceSnapshot, parsed: ParsedDocument[]): Docu
   return {
     rootPath: normalizePath(snapshot.rootPath),
     coverage: snapshot.coverage,
-    unloaded: snapshot.unloaded.map((entry) => ({ ...entry, path: normalizePath(entry.path) })),
+    unloaded: snapshot.unloaded?.map((entry) => ({ ...entry, path: normalizePath(entry.path) })) ?? null,
     byPath: new Map(parsed.map((document) => [document.path, document])),
     useCaseById,
     useCasePrefixes: new Set(['UC', ...parsed.flatMap((document) => (document.kind === 'useCase' ? [useCasePrefix(document.id)] : []))]),

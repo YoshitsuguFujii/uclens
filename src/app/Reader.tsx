@@ -57,8 +57,8 @@ export function Reader({ workspace, firstPath, host, children }: ReaderProps) {
       const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
       setHistory((current) => visit(current, visible, leavingScrollTop));
     };
-    return { workspace, host, navigate };
-  }, [workspace, host, view, openBranch]);
+    return { workspace, navigate };
+  }, [workspace, view, openBranch]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);

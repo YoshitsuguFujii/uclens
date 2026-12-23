@@ -205,6 +205,15 @@ describe('リンク', () => {
     ]);
   });
 
+  it('読み込んでいないものの一覧が渡されていなければ、見つからないファイルを、リンク切れにしない', () => {
+    expect(targets('[a](./図.png) [b](./UC-012.md) [c](../notes/) [d](../../外.md)', orderSupplies.path, { unloaded: null })).toEqual([
+      { kind: 'notIncluded', href: './図.png' },
+      { kind: 'notIncluded', href: './UC-012.md' },
+      { kind: 'unavailable', href: '../notes/', reason: 'directory' },
+      { kind: 'outside', href: '../../外.md' },
+    ]);
+  });
+
   it('ファイルを 1 つだけ開いたときは、同じディレクトリのほかのファイルも範囲外にする', () => {
     expect(targets('[a](./UC-011.md)', orderSupplies.path, { coverage: 'file', files: [orderSupplies] })).toEqual([
       { kind: 'outside', href: './UC-011.md' },
@@ -218,10 +227,14 @@ describe('リンク', () => {
       expect(linksFromHut(['../notes/調査.md', './UC-011.md', '../../use-cases/notes/調査.md'])).toEqual([page(note.path), page(openHut.path), page(note.path)]);
     });
 
-    it.each(['../../notes/調査.md', '../../../use-cases/notes/調査.md', '/use-cases/notes/調査.md', '/notes/調査.md'])(
-      'ルートの外を指すリンク %s を、ルートの中の文書と取り違えない',
+    it.each(['../../notes/調査.md', '../../../use-cases/notes/調査.md'])('ルートの外を指すリンク %s を、ルートの中の文書と取り違えない', (href) => {
+      expect(linksFromHut([href])).toEqual([{ kind: 'outside', href }]);
+    });
+
+    it.each(['/work/use-cases/notes/調査.md', '/use-cases/notes/調査.md', '/notes/調査.md'])(
+      '絶対パスのリンク %s は、ルートの中か外かを決めない',
       (href) => {
-        expect(linksFromHut([href])).toEqual([{ kind: 'outside', href }]);
+        expect(linksFromHut([href])).toEqual([{ kind: 'notIncluded', href }]);
       },
     );
   });

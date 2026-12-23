@@ -76,7 +76,7 @@ If some Markdown files or directories cannot be read because of their encoding o
 
 The file contains the full text of every Markdown file that was read, so export only a location you are willing to share. The only location information the app adds is the name of the opened directory (for a single file, the name of the directory that contains it) and the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac and no names of files that were not read. Later changes to the Markdown are not reflected.
 
-Links that point inside the exported location but to something that is not in the HTML are marked 「未収録」 (not included) and do not open.
+In the exported HTML, relative links that point inside the exported location but to something that is not in the HTML, and links written as absolute paths starting with `/`, are marked 「未収録」 (not included) and do not open. Absolute links do not open even when their target is in the HTML.
 
 The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 119 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
 

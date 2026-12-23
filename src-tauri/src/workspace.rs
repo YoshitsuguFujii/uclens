@@ -10,7 +10,8 @@ pub struct Snapshot {
     pub root_path: String,
     pub coverage: CoverageKind,
     pub files: Vec<MarkdownFile>,
-    pub unloaded: Vec<UnloadedEntry>,
+    /// None は、一覧を渡さないこと。
+    pub unloaded: Option<Vec<UnloadedEntry>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -39,6 +40,12 @@ pub enum UnloadedReason {
     SkippedDirectory,
     OutsideRoot,
     Unreadable,
+}
+
+#[derive(Default)]
+struct Contents {
+    files: Vec<MarkdownFile>,
+    unloaded: Vec<UnloadedEntry>,
 }
 
 /// 読み込んでよい範囲。どちらのパスも、シンボリックリンクを解いた絶対パス。
@@ -86,42 +93,43 @@ impl Root {
     }
 
     pub fn load(&self) -> Result<Snapshot, String> {
-        let mut snapshot = Snapshot {
-            root_path: self.directory().to_string_lossy().into_owned(),
-            coverage: CoverageKind::Directory,
-            files: Vec::new(),
-            unloaded: Vec::new(),
-        };
-        match self {
+        let mut contents = Contents::default();
+        let coverage = match self {
             Self::Directory(directory) => {
                 let mut ancestors = vec![directory.clone()];
-                read_directory(directory, &mut ancestors, "", &mut snapshot).map_err(|error| describe(directory, &error))?;
+                read_directory(directory, &mut ancestors, "", &mut contents).map_err(|error| describe(directory, &error))?;
+                CoverageKind::Directory
             }
             Self::File { directory, file } => {
-                snapshot.coverage = CoverageKind::File;
                 let path = file.strip_prefix(directory).unwrap_or(file).to_string_lossy().into_owned();
                 let text = read_document(file).map_err(|error| describe(file, &error))?;
-                snapshot.files.push(MarkdownFile { path, text });
+                contents.files.push(MarkdownFile { path, text });
+                CoverageKind::File
             }
-        }
-        Ok(snapshot)
+        };
+        Ok(Snapshot {
+            root_path: self.directory().to_string_lossy().into_owned(),
+            coverage,
+            files: contents.files,
+            unloaded: Some(contents.unloaded),
+        })
     }
 }
 
 /// ancestors は、ルートから directory までの実体のパス。シンボリックリンクの循環を見つけるために持つ。
-fn read_directory(directory: &Path, ancestors: &mut Vec<PathBuf>, prefix: &str, snapshot: &mut Snapshot) -> io::Result<()> {
+fn read_directory(directory: &Path, ancestors: &mut Vec<PathBuf>, prefix: &str, contents: &mut Contents) -> io::Result<()> {
     let mut names: Vec<_> = fs::read_dir(directory)?.filter_map(|entry| Some(entry.ok()?.file_name())).collect();
     names.sort();
     for name in names {
         let path = format!("{prefix}{}", name.to_string_lossy());
-        if let Err(reason) = read_entry(&directory.join(&name), &path, ancestors, snapshot) {
-            snapshot.unloaded.push(UnloadedEntry { path, reason });
+        if let Err(reason) = read_entry(&directory.join(&name), &path, ancestors, contents) {
+            contents.unloaded.push(UnloadedEntry { path, reason });
         }
     }
     Ok(())
 }
 
-fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, snapshot: &mut Snapshot) -> Result<(), UnloadedReason> {
+fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, contents: &mut Contents) -> Result<(), UnloadedReason> {
     let canonical = entry
         .canonicalize()
         .map_err(|_| if is_markdown(entry) { UnloadedReason::Unreadable } else { UnloadedReason::NotMarkdown })?;
@@ -132,7 +140,7 @@ fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, snapshot: 
             return Err(UnloadedReason::SkippedDirectory);
         }
         ancestors.push(canonical.clone());
-        let result = read_directory(&canonical, ancestors, &format!("{path}/"), snapshot);
+        let result = read_directory(&canonical, ancestors, &format!("{path}/"), contents);
         ancestors.pop();
         return result.map_err(|_| UnloadedReason::Unreadable);
     }
@@ -144,7 +152,7 @@ fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, snapshot: 
         return Err(UnloadedReason::SkippedDirectory);
     }
     let text = read_document(&canonical).map_err(|_| UnloadedReason::Unreadable)?;
-    snapshot.files.push(MarkdownFile { path: path.to_owned(), text });
+    contents.files.push(MarkdownFile { path: path.to_owned(), text });
     Ok(())
 }
 
@@ -209,7 +217,7 @@ mod tests {
     }
 
     fn unloaded(snapshot: &Snapshot) -> Vec<(&str, &UnloadedReason)> {
-        snapshot.unloaded.iter().map(|entry| (entry.path.as_str(), &entry.reason)).collect()
+        snapshot.unloaded.iter().flatten().map(|entry| (entry.path.as_str(), &entry.reason)).collect()
     }
 
     #[test]

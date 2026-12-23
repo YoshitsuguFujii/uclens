@@ -17,7 +17,7 @@ pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
     if snapshot.files.is_empty() {
         return Err(format!("読み込めた Markdown のファイルがありません: {}", root.opened_path().display()));
     }
-    let unreadable = snapshot.unloaded.iter().filter(|entry| entry.reason == UnloadedReason::Unreadable);
+    let unreadable = snapshot.unloaded.iter().flatten().filter(|entry| entry.reason == UnloadedReason::Unreadable);
     let unreadable = unreadable.map(|entry| entry.path.clone()).collect();
     replace_file(output, &embed(&shareable(snapshot, root))).map_err(|error| describe(output, &error))?;
     Ok(unreadable)
@@ -26,7 +26,7 @@ pub fn write_html(root: &Root, output: &Path) -> Result<Vec<String>, String> {
 /// 読み込んだ文書のほかに、共有していないファイルの名前や、この Mac の中の場所が渡らないようにする。
 fn shareable(snapshot: Snapshot, root: &Root) -> Snapshot {
     let root_path = root.directory().file_name().map_or("/".into(), |name| name.to_string_lossy().into_owned());
-    Snapshot { root_path, unloaded: Vec::new(), ..snapshot }
+    Snapshot { root_path, unloaded: None, ..snapshot }
 }
 
 fn embed(snapshot: &Snapshot) -> String {
@@ -132,7 +132,7 @@ mod tests {
                     { "path": "hut/UC-001.md", "text": "[図](図.png) [外](外.md)" },
                     { "path": "別名.md", "text": "[図](図.png) [外](外.md)" },
                 ],
-                "unloaded": [],
+                "unloaded": null,
             })
         );
         assert_eq!(
@@ -141,7 +141,7 @@ mod tests {
                 "rootPath": "hut",
                 "coverage": "file",
                 "files": [{ "path": "UC-001.md", "text": "[図](図.png) [外](外.md)" }],
-                "unloaded": [],
+                "unloaded": null,
             })
         );
     }
@@ -160,7 +160,7 @@ mod tests {
 
         let html = export(&directory);
 
-        assert_eq!(embedded_snapshot(&html)["unloaded"], json!([]));
+        assert_eq!(embedded_snapshot(&html)["unloaded"], Value::Null);
         assert!(!html.contains("買収計画X社"));
     }
 

@@ -1,37 +1,41 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import type { WorkspaceSnapshot } from '../core/snapshot';
 import { buildWorkspace } from '../core/workspace';
-import type { Host } from './host';
 import { Markdown } from './Markdown';
 import { ReaderContext } from './ReaderContext';
 
-function render(source: string, host: Host): string {
+type Place = Pick<WorkspaceSnapshot, 'rootPath' | 'unloaded'>;
+
+const IN_APP: Place = { rootPath: '/work/use-cases', unloaded: [] };
+const IN_EXPORTED_HTML: Place = { rootPath: 'use-cases', unloaded: null };
+
+function markOf(href: string, place: Place) {
+  const source = `[a](${href})`;
   const files = [{ path: 'README.md', text: source }, { path: 'hut/UC-001.md', text: '# UC-001: 小屋を開ける' }];
-  const workspace = buildWorkspace({ rootPath: 'use-cases', coverage: 'directory', files, unloaded: [] });
+  const workspace = buildWorkspace({ coverage: 'directory', files, ...place });
   const [document] = workspace.plainDocuments;
   if (!document) throw new Error('文書として読めていない');
-  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, host, navigate: () => {} } }, createElement(Markdown, { source, document })));
+  const html = renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, createElement(Markdown, { source, document })));
+  return {
+    title: html.match(/title="([^"]*)"/)?.[1],
+    label: html.match(/<small[^>]*>([^<]*)/)?.[1],
+    isShownAsBad: html.includes('text-bad'),
+  };
 }
-
-const markOf = (html: string) => ({
-  title: html.match(/title="([^"]*)"/)?.[1],
-  label: html.match(/<small[^>]*>([^<]*)/)?.[1],
-  isShownAsBad: html.includes('text-bad'),
-});
 
 describe('開けないリンクの印と説明', () => {
   it('アプリでは、リンク先のファイルが無いことを、リンク切れとして目立たせる', () => {
-    expect(markOf(render('[見積](images/a.png)', 'app'))).toEqual({
-      title: 'リンク先のファイルがありません: images/a.png',
-      label: 'リンク切れ',
-      isShownAsBad: true,
-    });
+    expect(markOf('images/a.png', IN_APP)).toEqual({ title: 'リンク先のファイルがありません: images/a.png', label: 'リンク切れ', isShownAsBad: true });
   });
 
-  it('書き出した HTML では、ファイルが無いとは言わず、HTML に入っていないことだけを示す', () => {
-    expect(markOf(render('[見積](images/a.png)', 'exportedHtml'))).toEqual({
-      title: 'リンク先は、この HTML に入っていません: images/a.png',
+  it.each([
+    ['HTML に入っていないファイルへの', 'images/a.png'],
+    ['HTML に入っている文書を絶対パスで指す', '/work/use-cases/hut/UC-001.md'],
+  ])('書き出した HTML では、%sリンクを、ファイルが無いとも範囲外とも言わずに示す', (_, href) => {
+    expect(markOf(href, IN_EXPORTED_HTML)).toEqual({
+      title: `リンク先は、この HTML に入っていないか、絶対パスで書かれているため、開けません: ${href}`,
       label: '未収録',
       isShownAsBad: false,
     });
@@ -42,8 +46,8 @@ describe('開けないリンクの印と説明', () => {
     ['外部のページへのリンク', 'https://example.com/', '外部', '外部のページは開きません'],
     ['文書のあるディレクトリへのリンク', './hut/', '対象外', 'ディレクトリのため、開けません'],
   ])('%sは、アプリでも書き出した HTML でも同じに示す', (_, href, label, explanation) => {
-    for (const host of ['app', 'exportedHtml'] as const) {
-      expect(markOf(render(`[a](${href})`, host))).toEqual({ title: `${explanation}: ${href}`, label, isShownAsBad: false });
+    for (const place of [IN_APP, IN_EXPORTED_HTML]) {
+      expect(markOf(href, place)).toEqual({ title: `${explanation}: ${href}`, label, isShownAsBad: false });
     }
   });
 });
