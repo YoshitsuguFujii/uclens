@@ -49,9 +49,12 @@ export function directoryOf(path: string): string {
   return path.split('/').slice(0, -1).join('/');
 }
 
+/** rootPath は、書き出した HTML ではディレクトリの名前だけになる。その上の階層の名前は分からないので、上へ出たら範囲外とする。 */
 function relativeToRoot(absolute: string, rootPath: string): string | null {
+  if (absolute.startsWith('/') !== rootPath.startsWith('/')) return null;
   const parts: string[] = [];
   for (const part of absolute.split('/')) {
+    if (part === '..' && parts.length === 0) return null;
     if (part === '..') parts.pop();
     else if (part !== '' && part !== '.') parts.push(part);
   }

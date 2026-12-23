@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fixtureSnapshot } from '../../fixtures';
+import { resolveHref } from './links';
 import type { MarkdownFile } from './snapshot';
 import { buildWorkspace, entryDocument, surroundingsOf, unreadablePaths } from './workspace';
 
@@ -36,6 +37,39 @@ it('濁点を分けて表すファイル名（NFD）にも、合成した文字�
   const files = [{ path: 'ガイド.md'.normalize('NFD'), text: '# ガイド' }, { path: 'a.md', text: '[ガイド](./ガイド.md)' }];
 
   expect(build(files).relations).toEqual([{ kind: 'reference', from: 'a.md', to: 'ガイド.md' }]);
+});
+
+describe('ルートの絶対パスを隠し、ディレクトリの名前だけを渡したとき', () => {
+  const linkTargets = (hrefs: string[]) => {
+    const index = buildWorkspace({ rootPath: 'use-cases', coverage: 'directory', files: [plain('README.md'), plain('hut/UC-001.md')], unloaded: [] }).index;
+    return hrefs.map((href) => resolveHref(href, 'hut/UC-001.md', index));
+  };
+
+  it('ルートの中のリンクはたどれる', () => {
+    expect(linkTargets(['../README.md', './UC-001.md', '../../use-cases/README.md'])).toEqual([
+      { kind: 'document', path: 'README.md', fragment: null },
+      { kind: 'document', path: 'hut/UC-001.md', fragment: null },
+      { kind: 'document', path: 'README.md', fragment: null },
+    ]);
+  });
+
+  it.each(['../../README.md', '../../../use-cases/README.md', '/use-cases/README.md', '/README.md'])(
+    'ルートの外を指すリンク %s を、ルートの中の文書と取り違えない',
+    (href) => {
+      expect(linkTargets([href])).toEqual([{ kind: 'outside', href }]);
+    },
+  );
+
+  it('直下の UC のスコープは、そのディレクトリの名前になる', () => {
+    const { useCases } = buildWorkspace({
+      rootPath: 'use-cases',
+      coverage: 'directory',
+      files: [useCase('UC-001', '要約', '1. 頼む。')],
+      unloaded: [],
+    });
+
+    expect(useCases.map(({ scope }) => scope.name)).toEqual(['use-cases']);
+  });
 });
 
 describe('最初に見せる文書', () => {
