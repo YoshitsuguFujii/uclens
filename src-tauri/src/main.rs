@@ -75,16 +75,23 @@ fn export_from_command_line(arguments: &[OsString]) -> ExitCode {
     match Root::open(Path::new(source)).and_then(|root| export::write_html(&root, output)) {
         Ok(unreadable) => {
             for path in unreadable {
-                eprintln!("uclens: 読めなかったため、HTML に入っていません: {path}");
+                eprintln!("uclens: 読めなかったため、HTML に入っていません: {}", escape_controls(&path));
             }
-            println!("{}", output.display());
+            println!("{}", escape_controls(&output.to_string_lossy()));
             ExitCode::SUCCESS
         }
         Err(message) => {
-            eprintln!("uclens: {message}");
+            eprintln!("uclens: {}", escape_controls(&message));
             ExitCode::FAILURE
         }
     }
+}
+
+/// ファイルの名前に入った制御文字で、端末の表示を書き換えられないようにする。
+fn escape_controls(text: &str) -> String {
+    text.chars()
+        .map(|character| if character.is_control() { character.escape_default().to_string() } else { character.to_string() })
+        .collect()
 }
 
 fn main() -> ExitCode {
@@ -128,4 +135,15 @@ fn run_app(path: Option<PathBuf>) {
             open_root(app, &path);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 端末に出す文章では_制御文字だけを_見える書き方に変える() {
+        assert_eq!(escape_controls("UC\u{1b}[2K\r偽の表示\n\u{7f}\u{9b}.md"), r"UC\u{1b}[2K\r偽の表示\n\u{7f}\u{9b}.md");
+        assert_eq!(escape_controls(r#"下書き/It's "が" \u{1b}.md"#), r#"下書き/It's "が" \u{1b}.md"#);
+    }
 }
