@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { actorsOf } from '../core/actors';
 import { layOutScenario, type ScenarioLayout, type ScenarioView } from '../core/scenario';
 import { fieldsOf, type Field, type Section, type UseCase } from '../core/model';
@@ -14,14 +14,14 @@ export type UseCaseViewProps = {
   view: ScenarioView;
   onViewChange: (view: ScenarioView) => void;
   disclosure: BranchDisclosure;
+  diagramDisclosure: { isOpen: boolean; toggle: () => void };
 };
 
-export function UseCaseView({ useCase, view, onViewChange, disclosure }: UseCaseViewProps) {
+export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDisclosure }: UseCaseViewProps) {
   const layout = useMemo(() => layOutScenario(useCase, view), [useCase, view]);
   const headline = headlineFields(useCase);
   const actors = actorsOf(useCase);
   const hasActors = actors.primary.length + actors.secondary.length > 0;
-  const [showsActors, setShowsActors] = useState(false);
   return (
     <article className="min-w-0">
       <header className="gutter-row mb-3">
@@ -32,15 +32,15 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure }: UseCase
             {hasActors && (
               <button
                 type="button"
-                aria-expanded={showsActors}
-                className="text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
-                onClick={() => setShowsActors(!showsActors)}
+                aria-expanded={diagramDisclosure.isOpen}
+                className="text-accent underline decoration-accent/35 underline-offset-3 hover:decoration-accent"
+                onClick={diagramDisclosure.toggle}
               >
-                アクターと境界{showsActors ? 'を閉じる' : 'を図で見る'}
+                アクターと境界{diagramDisclosure.isOpen ? 'を閉じる' : 'を図で見る'}
               </button>
             )}
           </Headline>
-          {showsActors && hasActors && <ActorDiagram useCase={useCase} actors={actors} />}
+          {diagramDisclosure.isOpen && hasActors && <ActorDiagram useCase={useCase} actors={actors} />}
         </div>
       </header>
       {bodySections(useCase.sections, headline).map((section, index) => (
@@ -91,7 +91,9 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
   );
 }
 
-function SectionView({ section, layout, useCase, view, onViewChange, disclosure }: UseCaseViewProps & { section: Section; layout: ScenarioLayout }) {
+type SectionViewProps = Omit<UseCaseViewProps, 'diagramDisclosure'> & { section: Section; layout: ScenarioLayout };
+
+function SectionView({ section, layout, useCase, view, onViewChange, disclosure }: SectionViewProps) {
   const hasExtensions = useCase.extensionIds.size > 0;
 
   switch (section.kind) {

@@ -14,16 +14,16 @@ export function actorsOf(useCase: ParsedUseCase): Actors {
 }
 
 /**
- * 読点で分ける。かっこの中の読点は、補足の文の一部なので区切りにしない。
+ * かっこやリンクの文字の中の読点は、1 つの名前か補足の一部なので区切りにしない。
  * 強調やコードの途中で切ると記号が文字として出るので、その記号があれば分けない。
  */
 function splitNames(text: string): string[] {
-  if (/[*_`]/.test(text)) return [text];
+  if (/[*_`~]/.test(text)) return [text];
   const names = [''];
   let depth = 0;
   for (const character of text) {
-    if ('（(「『['.includes(character)) depth += 1;
-    else if ('）)」』]'.includes(character)) depth -= 1;
+    if (/\p{Ps}/u.test(character)) depth += 1;
+    else if (/\p{Pe}/u.test(character)) depth -= 1;
     if (character === '、' && depth === 0) names.push('');
     else names[names.length - 1] += character;
   }

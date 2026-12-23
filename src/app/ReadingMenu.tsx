@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { canResize, MEASURES, resized, type Measure, type ReadingSettings, type Resize } from './readingSettings';
 import { SegmentedControl } from './SegmentedControl';
 
@@ -6,21 +6,18 @@ const MEASURE_LABELS: Record<Measure, string> = { narrow: '狭い', standard: '�
 
 type SettingsProps = { settings: ReadingSettings; onChange: (settings: ReadingSettings) => void };
 
-export function ReadingMenu({ settings, onChange, onClose }: SettingsProps & { onClose: () => void }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const close = () => {
-    setIsOpen(false);
-    onClose();
-  };
+type ReadingMenuProps = SettingsProps & { isOpen: boolean; onOpen: () => void; onClose: () => void };
+
+export function ReadingMenu({ settings, onChange, isOpen, onOpen, onClose }: ReadingMenuProps) {
   // 開いた直後のフォーカスはメニューの外にあるので、メニューではなく window で受ける
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
+      if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  });
+  }, [isOpen, onClose]);
 
   return (
     <div className="relative flex-none">
@@ -30,13 +27,13 @@ export function ReadingMenu({ settings, onChange, onClose }: SettingsProps & { o
         aria-label="文字の大きさと本文の幅"
         aria-expanded={isOpen}
         className="grid h-6 w-8 place-items-center rounded-md border border-line text-muted hover:bg-hover aria-expanded:bg-selected aria-expanded:text-ink"
-        onClick={() => (isOpen ? close() : setIsOpen(true))}
+        onClick={isOpen ? onClose : onOpen}
       >
         Aa
       </button>
       {isOpen && (
         <>
-          <button type="button" aria-label="閉じる" tabIndex={-1} className="fixed inset-0 z-10" onClick={close} />
+          <button type="button" aria-label="閉じる" tabIndex={-1} className="fixed inset-0 z-10" onClick={onClose} />
           <div className="absolute top-8 right-0 z-20 grid w-max grid-cols-[auto_auto] items-center gap-x-4 gap-y-2.5 rounded-lg border border-line bg-surface px-3.5 py-3 shadow-lg">
             <span className="text-muted">文字</span>
             <span className="flex items-center gap-1.5">

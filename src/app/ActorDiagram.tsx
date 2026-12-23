@@ -4,7 +4,7 @@ import { InlineMarkdown, Markdown } from './Markdown';
 
 type ActorDiagramProps = { useCase: UseCase; actors: Actors };
 
-/** 点線の枠がシステムの境界。左に主アクター、右に二次アクターを置く。 */
+/** 点線の枠がシステムの境界。 */
 export function ActorDiagram({ useCase, actors: { primary, secondary } }: ActorDiagramProps) {
   return (
     <figure

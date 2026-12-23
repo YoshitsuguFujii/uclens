@@ -6,12 +6,12 @@ import { buildWorkspace } from '../core/workspace';
 import { ReaderContext } from './ReaderContext';
 import { UseCaseView } from './UseCaseView';
 
-function render(text: string, view: ScenarioView, isOpen = true): string {
+function render(text: string, view: ScenarioView, isOpen = true, isDiagramOpen = false): string {
   const workspace = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [{ path: 'UC-010.md', text }], unloaded: [] });
   const [useCase] = workspace.useCases;
   if (!useCase) throw new Error('UC として読めていない');
   const disclosure = { isOpen: () => isOpen, toggle: () => {} };
-  const page = createElement(UseCaseView, { useCase, view, onViewChange: () => {}, disclosure });
+  const page = createElement(UseCaseView, { useCase, view, onViewChange: () => {}, disclosure, diagramDisclosure: { isOpen: isDiagramOpen, toggle: () => {} } });
   return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, page));
 }
 
@@ -105,12 +105,33 @@ it.each(['flow', 'source'] as const)('コメントにしたステップ・拡張
   for (const text of ['要約', '頼む。', '示す。', '1a. 雨:', '3a. 雪:']) expect(html).toContain(text);
 });
 
-it.each([
-  ['主アクターがあれば', '- 主アクター: 小屋番', true],
-  ['二次アクターだけでも', '- 二次アクター: 運送会社', true],
-  ['アクターの欄が無ければ', '- トリガー: 食料が減る', false],
-])('%s、アクターの図を開くボタンを出すかを決める', (_, field, isShown) => {
-  expect(render(`# UC-010: 荷上げ\n\n- レベル: 要約\n${field}`, 'flow').includes('アクターと境界を図で見る')).toBe(isShown);
+describe('アクターと境界の図', () => {
+  const page = (fields: string, isDiagramOpen: boolean) => render(`# UC-010: 荷上げ\n\n- レベル: 要約\n${fields}`, 'flow', true, isDiagramOpen);
+
+  it.each([
+    ['主アクターがあれば、開くボタンを出す', '- 主アクター: 小屋番', true],
+    ['二次アクターだけでも、開くボタンを出す', '- 二次アクター: 運送会社', true],
+    ['アクターの欄が無ければ、開くボタンを出さない', '- トリガー: 食料が減る', false],
+  ])('%s', (_, fields, isShown) => {
+    expect(page(fields, false).includes('アクターと境界を図で見る')).toBe(isShown);
+  });
+
+  it('開くまでは、図を出さない', () => {
+    expect(page('- 主アクター: 小屋番', false)).not.toContain('<figure');
+  });
+
+  it('開くと、境界の名前、主アクター、UC、二次アクターの順に並べ、アクターごとに線を引く', () => {
+    const figure = page('- 主アクター: 小屋番\n- 二次アクター: 運送会社、倉庫', true).match(/<figure.*<\/figure>/s)?.[0] ?? '';
+    const positions = ['>work<', '小屋番', '荷上げ', '運送会社', '倉庫'].map((text) => figure.indexOf(text));
+
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual(positions.toSorted((a, b) => a - b));
+    expect(figure.match(/<line /g)).toHaveLength(3);
+  });
+
+  it('アクターの欄が無くなれば、開いていても図を出さない', () => {
+    expect(page('- トリガー: 食料が減る', true)).not.toContain('<figure');
+  });
 });
 
 describe('題名の下に出した属性だけの節', () => {

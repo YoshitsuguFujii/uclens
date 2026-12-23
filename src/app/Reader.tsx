@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { topOf, type Destination } from '../core/model';
 import type { ScenarioView } from '../core/scenario';
 import { findDocument, type Workspace } from '../core/workspace';
@@ -25,14 +25,15 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
   const [history, setHistory] = useState(() => startHistory(topOf(firstPath)));
   const [view, setView] = useState<ScenarioView>('flow');
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
-  const [isQuickOpen, setIsQuickOpen] = useState(false);
+  const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(new Set());
+  const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
   const [readingSettings, setReadingSettings] = useReadingSettings();
   const main = useRef<HTMLElement>(null);
 
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
 
-  // 開いた枝の分だけ高さが変わるので、開いた状態が DOM に反映されてから、画面に出る前に位置を合わせる
+  // 開いた枝と図の分だけ高さが変わるので、開いた状態が DOM に反映されてから、画面に出る前に位置を合わせる
   useLayoutEffect(() => {
     if (!main.current) return;
     const arrival = arrivalOf(history);
@@ -52,11 +53,10 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
     return { workspace, navigate };
   }, [workspace, view]);
 
-  const focusMain = () => main.current?.focus({ preventScroll: true });
-  const closeQuickOpen = () => {
-    setIsQuickOpen(false);
-    focusMain();
-  };
+  const closePanel = useCallback(() => {
+    setOpenPanel(null);
+    main.current?.focus({ preventScroll: true });
+  }, []);
 
   const travel = (move: typeof goBack) => {
     const leavingScrollTop = main.current?.scrollTop ?? 0;
@@ -64,16 +64,21 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
   };
   useShortcuts((shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
-    if (isQuickOpen) return;
+    if (openPanel === 'quickOpen') return;
     if (shortcut === 'back') travel(goBack);
     else if (shortcut === 'forward') travel(goForward);
-    else if (shortcut === 'quickOpen') setIsQuickOpen(true);
+    else if (shortcut === 'quickOpen') setOpenPanel('quickOpen');
     else setReadingSettings(resized(readingSettings, RESIZES[shortcut]));
   });
 
   const branchDisclosure = {
     isOpen: (id: string) => openBranches.has(branchKey(path, id)),
     toggle: (id: string) => setOpenBranches((current) => toggled(current, branchKey(path, id))),
+  };
+
+  const diagramDisclosure = {
+    isOpen: openDiagrams.has(path),
+    toggle: () => setOpenDiagrams((current) => toggled(current, path)),
   };
 
   return (
@@ -85,13 +90,28 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
             document={document}
             onBack={history.back.length > 0 ? () => travel(goBack) : null}
             onForward={history.forward.length > 0 ? () => travel(goForward) : null}
-            onQuickOpen={() => setIsQuickOpen(true)}
-            readingMenu={<ReadingMenu settings={readingSettings} onChange={setReadingSettings} onClose={focusMain} />}
+            onQuickOpen={() => setOpenPanel('quickOpen')}
+            readingMenu={
+              <ReadingMenu
+                settings={readingSettings}
+                onChange={setReadingSettings}
+                isOpen={openPanel === 'readingMenu'}
+                onOpen={() => setOpenPanel('readingMenu')}
+                onClose={closePanel}
+              />
+            }
           />
           {children}
           <main ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-auto px-7 pt-6 pb-24 outline-none">
             {document?.kind === 'useCase' && (
-              <UseCasePage key={path} useCase={document} view={view} onViewChange={setView} disclosure={branchDisclosure} />
+              <UseCasePage
+                key={path}
+                useCase={document}
+                view={view}
+                onViewChange={setView}
+                disclosure={branchDisclosure}
+                diagramDisclosure={diagramDisclosure}
+              />
             )}
             {document?.kind === 'document' && <DocumentView key={path} document={document} />}
             {!document && (
@@ -102,7 +122,7 @@ export function Reader({ workspace, firstPath, children }: ReaderProps) {
           </main>
         </div>
       </div>
-      {isQuickOpen && <QuickOpen onClose={closeQuickOpen} />}
+      {openPanel === 'quickOpen' && <QuickOpen onClose={closePanel} />}
     </ReaderContext>
   );
 }
