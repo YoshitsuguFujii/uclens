@@ -137,9 +137,10 @@ fn read_directory(directory: &Path, ancestors: &mut Vec<PathBuf>, prefix: &str, 
 }
 
 fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, contents: &mut Contents) -> Result<(), UnloadedReason> {
-    let canonical = entry
-        .canonicalize()
-        .map_err(|_| if is_markdown(entry) { UnloadedReason::Unreadable } else { UnloadedReason::NotMarkdown })?;
+    let canonical = entry.canonicalize().map_err(|error| {
+        let is_missing = error.kind() == io::ErrorKind::NotFound;
+        if is_missing && !is_markdown(entry) { UnloadedReason::NotMarkdown } else { UnloadedReason::Unreadable }
+    })?;
     // シンボリックリンクの先の変化は、実体のパスで届く。実体の場所でも除外を決めないと、読んだのに監視しない文書ができる
     let real = canonical.strip_prefix(&ancestors[0]).map_err(|_| UnloadedReason::OutsideRoot)?;
     if canonical.is_dir() {
@@ -323,6 +324,19 @@ mod tests {
                 ("図.png", &UnloadedReason::NotMarkdown)
             ]
         );
+    }
+
+    #[test]
+    fn 権限が無くて種類を確かめられないものは_読めないものとして挙げる() {
+        let root = directory_with(&[("UC-001.md", "本文"), ("鍵/hut/UC-002.md", "本文")]);
+        let locked = root.path().join("鍵");
+        symlink(locked.join("hut"), root.path().join("hut")).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o444)).unwrap();
+        let snapshot = load(root.path());
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+
+        assert_eq!(files(&snapshot), [("UC-001.md", "本文")]);
+        assert_eq!(unloaded(&snapshot), [("hut", &UnloadedReason::Unreadable), ("鍵/hut", &UnloadedReason::Unreadable)]);
     }
 
     #[test]
