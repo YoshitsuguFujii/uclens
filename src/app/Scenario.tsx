@@ -4,10 +4,7 @@ import type { Branch, ScenarioLayout } from '../core/scenario';
 import { togglesBranch } from './branches';
 import { InlineMarkdown, Markdown } from './Markdown';
 
-export type BranchDisclosure = {
-  isOpen: (branchId: string) => boolean;
-  toggle: (branchId: string) => void;
-};
+export type BranchDisclosure = { isOpen: (branchId: string) => boolean; toggle: (branchId: string) => void };
 
 type ScenarioFlowProps = {
   steps: Step[];

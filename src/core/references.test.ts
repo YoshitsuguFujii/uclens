@@ -205,7 +205,7 @@ describe('リンク', () => {
     ]);
   });
 
-  it('書き出した HTML では、見つからないファイルだけを、確かめられないものにする', () => {
+  it('書き出した HTML の相対パスのリンクでは、見つからないファイルだけを、確かめられないものにする', () => {
     expect(targets('[a](./図.png) [b](./UC-012.md) [c](../notes/) [d](../../外.md)', orderSupplies.path, { rootPath: null })).toEqual([
       { kind: 'unverifiable', href: './図.png' },
       { kind: 'unverifiable', href: './UC-012.md' },
@@ -223,7 +223,7 @@ describe('リンク', () => {
   describe('ルートの場所を渡されていないとき', () => {
     const linksFromHut = (hrefs: string[]) => targets(hrefs.map((href) => `[a](${href})`).join(' '), orderSupplies.path, { rootPath: null });
 
-    it('ルートの中のリンクはたどれる', () => {
+    it('ルートの中を指す相対パスのリンクはたどれる', () => {
       expect(linksFromHut(['../notes/調査.md', './UC-011.md'])).toEqual([page(note.path), page(openHut.path)]);
     });
 

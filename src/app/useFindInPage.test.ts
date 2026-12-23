@@ -475,7 +475,7 @@ describe('一致に付ける色', () => {
     expect(texts('find-current')).toEqual(['キャンセル']);
   });
 
-  it('語を変えても、登録した Highlight を取り替えずに、中身を入れ替える', async () => {
+  it('語を変えても、登録した Highlight を取り替えない', async () => {
     await openApp([note('システムとキャンセル')]);
     await openFind();
     await type('シ');
