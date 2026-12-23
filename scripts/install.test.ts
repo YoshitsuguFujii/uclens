@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const INSTALL = join(import.meta.dirname, 'install.sh');
-const COMMAND = join(import.meta.dirname, '../cli/uclens');
+const REPOSITORY_COMMAND = join(import.meta.dirname, '../cli/uclens');
 const ZIP = 'uclens-macos-arm64.zip';
 
 let work: string;
@@ -37,7 +37,7 @@ function writeExecutable(path: string, body: string) {
 function publish(version: string) {
   const app = join(work, 'package/UC Lens.app');
   mkdirSync(join(app, 'Contents/Resources/cli'), { recursive: true });
-  cpSync(COMMAND, join(app, 'Contents/Resources/cli/uclens'));
+  cpSync(REPOSITORY_COMMAND, join(app, 'Contents/Resources/cli/uclens'));
   writeFileSync(join(app, 'version'), version);
   const dist = join(work, 'dist');
   mkdirSync(dist, { recursive: true });
@@ -104,13 +104,13 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
     expect(readdirSync(join(home, 'Applications'))).toEqual(['UC Lens.app']);
   });
 
-  it('新しい版を置く直前に強制終了されても、次の実行が途中で止まったときに、前の版が残る', () => {
+  it('新しい版を置く直前に強制終了され、次の実行も新しい版の複製で失敗したら、前の版に戻っている', () => {
     install();
     publish('2.0.0');
     writeExecutable(join(work, 'bin/mv'), 'case "$1" in *.new) kill -9 $PPID; exit 1 ;; esac\nexec /bin/mv "$@"');
     install();
     expect(existsSync(installedApp())).toBe(false);
-    writeFileSync(join(work, 'dist', `${ZIP}.sha256`), `${'0'.repeat(64)}  ${ZIP}\n`);
+    writeExecutable(join(work, 'bin/ditto'), 'case "$2" in *.app.new) exit 1 ;; esac\nexec /usr/bin/ditto "$@"');
 
     expect(install().status).not.toBe(0);
     expect(installedVersion()).toBe('1.0.0');
@@ -146,22 +146,22 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
 });
 
 describe.runIf(process.platform === 'darwin')('uclens コマンドが開くアプリ', () => {
-  const opened = (path: string, variables: Record<string, string> = {}) =>
+  const openArguments = (path: string, variables: Record<string, string> = {}) =>
     execFileSync(path, [work], { env: { PATH: `${work}/bin:/usr/bin:/bin`, ...variables }, encoding: 'utf8' }).trim().split('\n');
 
-  it('入れたコマンドは、一緒に入れたアプリで開く', () => {
+  it('UCLENS_APP が無ければ、入れたコマンドは一緒に入れたアプリで開く', () => {
     install();
 
-    expect(opened(command())).toEqual(['-a', installedApp(), work]);
+    expect(openArguments(command())).toEqual(['-a', installedApp(), work]);
   });
 
   it('UCLENS_APP があれば、入れたコマンドでもそのアプリで開く', () => {
     install();
 
-    expect(opened(command(), { UCLENS_APP: '/other/UC Lens.app' })).toEqual(['-a', '/other/UC Lens.app', work]);
+    expect(openArguments(command(), { UCLENS_APP: '/other/UC Lens.app' })).toEqual(['-a', '/other/UC Lens.app', work]);
   });
 
-  it('アプリに同梱していないコマンドは、Bundle ID で開く', () => {
-    expect(opened(COMMAND)).toEqual(['-b', 'com.yoshitsugufujii.uclens', work]);
+  it('UCLENS_APP が無ければ、アプリに同梱していないコマンドは Bundle ID で開く', () => {
+    expect(openArguments(REPOSITORY_COMMAND)).toEqual(['-b', 'com.yoshitsugufujii.uclens', work]);
   });
 });
