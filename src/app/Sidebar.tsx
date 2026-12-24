@@ -7,6 +7,7 @@ import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
 import { DocumentTile, FolderTile } from './IconTile';
+import { KindFilter } from './KindFilter';
 import { LEVELS } from './level';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
@@ -46,7 +47,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   }, [currentPath, grouping, isFiltered]);
 
   return (
-    <aside className="flex w-[280px] flex-none flex-col border-r border-line bg-side print:hidden">
+    <aside className="flex w-[300px] flex-none flex-col border-r border-line bg-side print:hidden">
       {/* macOS の閉じる・しまうボタンは、この帯の左に重なる */}
       <div data-tauri-drag-region className="h-[38px] flex-none" />
       <div className="flex-none px-2.5 pb-2">
@@ -65,6 +66,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
           className="mt-2 w-full rounded-md border border-line bg-surface px-2 py-1"
           onChange={(event) => setFilter({ ...filter, text: event.target.value })}
         />
+        <KindFilter />
         {isFiltered && (
           <div className="mt-2 flex flex-wrap items-center gap-1 px-0.5 text-xs text-muted tabular-nums">
             <p role="status" className="mr-auto">
@@ -88,7 +90,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みを始めたら作り直す */}
       <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-0 flex-1 overflow-auto px-2 pb-3">
         <GroupDisclosureContext value={disclosure}>
-          {isFiltered && useCases.length === 0 && <p className="px-2 py-1 text-muted">当てはまるユースケースがありません</p>}
+          {isFiltered && useCases.length + documents.length === 0 && <p className="px-2 py-1 text-muted">当てはまるものがありません</p>}
           {grouping === 'category' && <CategorizedScopes scopes={groupByCategory(useCases, documents)} currentPath={currentPath} />}
           {grouping === 'scope' &&
             groupByScope(useCases).map(({ scope, levels }) => (

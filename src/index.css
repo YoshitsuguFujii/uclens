@@ -24,6 +24,11 @@
   --subfunction: light-dark(#7a47b8, #c3a0f0);
   --folder: light-dark(#a06c00, #e3b84f);
   --document: light-dark(#53657c, #a3b3c6);
+  --summary-surface: light-dark(#dce7ff, #22305a);
+  --user-goal-surface: light-dark(#cdf0e8, #14443f);
+  --subfunction-surface: light-dark(#eadcfb, #3d2a5c);
+  --folder-surface: light-dark(#f8e7b9, #453513);
+  --document-surface: light-dark(#e3e9f1, #2b343f);
   --gutter: 2.8em;
 }
 
@@ -45,6 +50,11 @@
   --color-summary: var(--summary);
   --color-user-goal: var(--user-goal);
   --color-subfunction: var(--subfunction);
+  --color-summary-surface: var(--summary-surface);
+  --color-user-goal-surface: var(--user-goal-surface);
+  --color-subfunction-surface: var(--subfunction-surface);
+  --color-folder-surface: var(--folder-surface);
+  --color-document-surface: var(--document-surface);
   --color-folder: var(--folder);
   --color-document: var(--document);
 }

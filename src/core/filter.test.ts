@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterDocuments, isFiltering, isTagSelected, NO_FILTER, toggleTag, type DocumentFilter } from './filter';
+import { filterDocuments, isFiltering, isTagSelected, NO_FILTER, toggleKind, toggleTag, type DocumentFilter, type DocumentKind } from './filter';
 import { readTag } from './tags';
 import { buildWorkspace } from './workspace';
 
@@ -75,11 +75,41 @@ describe('絞り込み', () => {
     });
   });
 
+  describe('種類', () => {
+    const file = (path: string, body: string) => ({ path, text: `# ${body}` });
+    const { useCases: leveled, plainDocuments: documents } = buildWorkspace({
+      rootPath: '/work',
+      coverage: 'directory',
+      files: [
+        file('a.md', 'UC-1: 小屋を営む\n\n- レベル: 要約'),
+        file('b.md', 'UC-2: 宿泊を予約する\n\n- レベル: ユーザー目的'),
+        file('c.md', 'UC-3: 支払いを受け付ける\n\n- レベル: サブ機能'),
+        file('d.md', 'UC-4: 小屋を閉める\n\n- 主アクター: 小屋番'),
+        file('notes.md', '聞き取りの記録'),
+      ],
+      unloaded: [],
+    });
+    const pathsIn = (filter: DocumentFilter) => filterDocuments([...leveled, ...documents], filter).map(({ path }) => path);
+    const ofKinds = (...kinds: DocumentKind[]) => kinds.reduce(toggleKind, NO_FILTER);
+
+    it.each([
+      ['選ばなければ、レベルの分からない UC も含めて、すべて残る', ofKinds(), ['a.md', 'b.md', 'c.md', 'd.md', 'notes.md']],
+      ['レベルを選ぶと、そのレベルの UC だけになる', ofKinds('userGoal'), ['b.md']],
+      ['補助資料を選ぶと、補助資料だけになる', ofKinds('document'), ['notes.md']],
+      ['2 つ選ぶと、どちらかに当たるものが残る', ofKinds('summary', 'subfunction'), ['a.md', 'c.md']],
+      ['もう一度選ぶと外れる', ofKinds('summary', 'subfunction', 'summary'), ['c.md']],
+      ['種類を選んで文字を打つと、両方に当てはまるものだけになる', { ...ofKinds('summary', 'document'), text: '小屋' }, ['a.md']],
+    ])('%s', (_, filter, paths) => {
+      expect(pathsIn(filter)).toEqual(paths);
+    });
+  });
+
   it.each([
     ['何も指定していない', NO_FILTER, false],
     ['空白だけを打った', { ...NO_FILTER, text: ' 　' }, false],
     ['文字を打った', { ...NO_FILTER, text: '宿泊' }, true],
     ['タグを選んだ', select('電話'), true],
+    ['種類を選んだ', toggleKind(NO_FILTER, 'summary'), true],
   ])('%sときに、絞り込み中かどうかを見分ける', (_, filter, expected) => {
     expect(isFiltering(filter)).toBe(expected);
   });

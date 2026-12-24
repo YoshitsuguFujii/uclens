@@ -38,6 +38,7 @@ const useCase = (path: string, title: string, tags: string[] = []): MarkdownFile
 const GROUPINGS = 'aside [aria-label="ユースケースの分け方"]';
 const TREE = 'aside nav';
 const TAGS = 'aside [aria-label="タグ"]';
+const KINDS = 'aside [aria-label="種類で絞り込む"]';
 const SELECTED_TAGS = 'aside [aria-label="選んでいるタグ"]';
 
 const textsOf = (selector: string) => [...container.querySelectorAll(selector)].map(({ textContent }) => textContent);
@@ -210,12 +211,28 @@ describe('絞り込み', () => {
     expect(textsOf('aside [role="status"]')).toEqual(['ユースケース 3 件中 1 件']);
   });
 
-  it('当てはまる UC が無ければ、無いことを示す', async () => {
+  it('種類のボタンを押すと、その種類だけを一覧に表示し、「絞り込みを解除」で戻る', async () => {
+    await openApp([...files, { path: '料金.md', text: '# 料金' }]);
+
+    await click(KINDS, '補助資料');
+    expect(rows()).toEqual(['料金']);
+    await click('aside', '絞り込みを解除');
+
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('一覧に並ぶものが 1 種類だけなら、種類のボタンを表示しない', async () => {
+    await openApp(files);
+
+    expect(container.querySelector(KINDS)).toBeNull();
+  });
+
+  it('当てはまるものが無ければ、無いことを示す', async () => {
     await openApp(files);
 
     await type('一覧を絞り込む', '釜飯');
 
-    expect(textsOf(TREE)).toEqual(['当てはまるユースケースがありません']);
+    expect(textsOf(TREE)).toEqual(['当てはまるものがありません']);
   });
 
   describe('まとまりを閉じているとき', () => {
