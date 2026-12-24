@@ -3,6 +3,7 @@ import { DisclosureIcon } from './icons';
 
 type GroupHeaderProps = {
   label: ReactNode;
+  title?: string;
   note?: string;
   indent: number;
   isOpen: boolean;
@@ -14,10 +15,11 @@ type GroupHeaderProps = {
 
 const WEIGHTS = { major: 'font-semibold text-ink', named: 'text-ink', minor: 'text-xs text-muted' };
 
-export function GroupHeader({ label, note, indent, isOpen, onToggle, weight = 'minor', icon }: GroupHeaderProps) {
+export function GroupHeader({ label, title, note, indent, isOpen, onToggle, weight = 'minor', icon }: GroupHeaderProps) {
   return (
     <button
       type="button"
+      title={title}
       aria-expanded={isOpen}
       className={`flex h-[26px] w-full items-center gap-1.5 rounded-md pr-2 hover:bg-hover [&>svg]:text-muted ${WEIGHTS[weight]}`}
       style={{ paddingLeft: indentation(indent) }}
@@ -31,16 +33,17 @@ export function GroupHeader({ label, note, indent, isOpen, onToggle, weight = 'm
   );
 }
 
-type GroupProps = { label: ReactNode; note?: string; indent: number; icon?: ReactNode; children: ReactNode };
+type GroupProps = { label: ReactNode; title?: string; note?: string; indent: number; icon?: ReactNode; children: ReactNode };
 
 /** いちばん外のまとまりは、太字と区切りの線で分ける。中のまとまりは、アイコンがあれば名前で探すもの、無ければ区分け。 */
-export function Group({ label, note, indent, icon, children }: GroupProps) {
+export function Group({ label, title, note, indent, icon, children }: GroupProps) {
   const [isOpen, setIsOpen] = useState(true);
   const isOutermost = indent === 0;
   return (
     <div className={isOutermost ? 'mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0' : undefined}>
       <GroupHeader
         label={label}
+        title={title}
         note={note}
         indent={indent}
         icon={icon}

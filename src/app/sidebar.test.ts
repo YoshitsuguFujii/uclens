@@ -43,7 +43,7 @@ const textsOf = (selector: string) => [...container.querySelectorAll(selector)].
 const groupings = () => textsOf(`${GROUPINGS} button`);
 const selectedGrouping = () => textsOf(`${GROUPINGS} [aria-pressed="true"]`);
 const groupLabels = () => textsOf(`${TREE} [aria-expanded] > span:first-of-type`);
-const rows = () => textsOf(`${TREE} button[title]`);
+const rows = () => textsOf(`${TREE} button:not([aria-expanded])`);
 const selectedTags = () => textsOf(`${TAGS} [aria-pressed="true"]`);
 
 async function click(area: string, label: string) {
@@ -96,6 +96,29 @@ describe('分け方', () => {
 
     expect(selectedGrouping()).toEqual(['スコープ別']);
     expect(rows()).toEqual(['UC-1小屋を営む']);
+  });
+});
+
+describe('スコープとカテゴリの見出し', () => {
+  const titles = () =>
+    [...container.querySelectorAll(`${TREE} [aria-expanded]`)].map((header) => [header.querySelector('span')?.textContent, header.getAttribute('title')]);
+
+  it('README に書いた名前で表示していても、実際のディレクトリのパスを title で示す', async () => {
+    await openApp([
+      { path: 'README.md', text: '# 山小屋\n\n- `hut`: 小屋の運営\n- `booking`: 予約' },
+      useCase('hut/UC-1.md', '小屋を営む'),
+      useCase('hut/booking/UC-2.md', '宿泊を予約する'),
+    ]);
+
+    expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['予約', 'hut/booking'], ['要約', null], ['補助資料', null]]);
+    await click(GROUPINGS, 'スコープ別');
+    expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['補助資料', null]]);
+  });
+
+  it('読み込んだ場所そのものがスコープなら、title を付けない', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む')]);
+
+    expect(titles()).toEqual([['work', null], ['要約', null]]);
   });
 });
 

@@ -69,7 +69,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
         {grouping === 'category' && <CategoryGroups nodes={groupByCategory(useCases, documents)} indent={0} currentPath={currentPath} />}
         {grouping === 'scope' &&
           groupByScope(useCases).map(({ scope, levels }) => (
-            <Group key={scope.directory} label={scope.name} indent={0}>
+            <Group key={scope.directory} label={scope.name} title={directoryTitle(scope.directory)} indent={0}>
               <LevelGroups levels={levels} indent={1} currentPath={currentPath} />
             </Group>
           ))}
@@ -96,12 +96,17 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
 function CategoryGroups({ nodes, indent, currentPath }: { nodes: CategoryNode[]; indent: number; currentPath: string }) {
   return nodes.map(({ directory, name, levels, documents, children }) => (
-    <Group key={directory} label={name} indent={indent} icon={indent > 0 ? <FolderIcon /> : undefined}>
+    <Group key={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={indent > 0 ? <FolderIcon /> : undefined}>
       <LevelGroups levels={levels} indent={indent + 1} currentPath={currentPath} />
       <CategoryGroups nodes={children} indent={indent + 1} currentPath={currentPath} />
       <SupportingDocuments documents={documents} indent={indent + 1} currentPath={currentPath} />
     </Group>
   ));
+}
+
+/** 読み込んだ場所そのものは、示せる相対パスが無い。 */
+function directoryTitle(directory: string): string | undefined {
+  return directory === '' ? undefined : directory;
 }
 
 function SupportingDocuments({ documents, indent, currentPath }: { documents: SupportingDocument[]; indent: number; currentPath: string }) {
