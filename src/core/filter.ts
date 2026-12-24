@@ -4,7 +4,7 @@ import { isSameTag, isTagWithin } from './tags';
 
 export type DocumentKind = Level | 'document';
 
-/** 選んだタグの下のタグを持つ文書も当てはまる。kind が null なら、種類では絞らない。 */
+/** 選んだタグの下のタグを持つ文書も当てはまる。 */
 export type DocumentFilter = { text: string; selectedTags: readonly TagPath[]; kind: DocumentKind | null };
 
 export const NO_FILTER: DocumentFilter = { text: '', selectedTags: [], kind: null };

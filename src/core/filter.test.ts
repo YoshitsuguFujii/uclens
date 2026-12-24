@@ -77,7 +77,7 @@ describe('絞り込み', () => {
 
   describe('種類', () => {
     const file = (path: string, body: string) => ({ path, text: `# ${body}` });
-    const { useCases: leveled, plainDocuments: documents } = buildWorkspace({
+    const { useCases: ofEveryLevel, plainDocuments: documents } = buildWorkspace({
       rootPath: '/work',
       coverage: 'directory',
       files: [
@@ -89,7 +89,7 @@ describe('絞り込み', () => {
       ],
       unloaded: [],
     });
-    const pathsIn = (filter: DocumentFilter) => filterDocuments([...leveled, ...documents], filter).map(({ path }) => path);
+    const pathsIn = (filter: DocumentFilter) => filterDocuments([...ofEveryLevel, ...documents], filter).map(({ path }) => path);
     const ofKinds = (...kinds: DocumentKind[]) => kinds.reduce(toggleKind, NO_FILTER);
 
     it.each([
@@ -102,6 +102,12 @@ describe('絞り込み', () => {
     ])('%s', (_, filter, paths) => {
       expect(pathsIn(filter)).toEqual(paths);
     });
+  });
+
+  it('種類とタグを選ぶと、両方に当てはまるものだけになる', () => {
+    const both = toggleKind(select('電話'), 'summary');
+
+    expect(filterDocuments([...useCases, ...plainDocuments], both).map(({ path }) => path)).toEqual(['UC-1.md', 'UC-3.md']);
   });
 
   it.each([

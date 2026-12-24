@@ -12,7 +12,7 @@ export function Markdown({ source, document }: MarkdownProps) {
   return <div className="markdown">{useRendered(renderMarkdown, source, document)}</div>;
 }
 
-/** 題名は、最初の見出し 1。無ければ、belowTitle を先頭に置く。 */
+/** 見出し 1 が無ければ、belowTitle を先頭に置く。 */
 export function MarkdownWithTitle({ source, document, belowTitle }: MarkdownProps & { belowTitle: ReactNode }) {
   const { index } = useReader().workspace;
   const [title, body] = useMemo(() => {
