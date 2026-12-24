@@ -154,15 +154,17 @@ function withAncestors(parts: string[]): string[][] {
   return [[], ...parts.map((_, index) => parts.slice(0, index + 1))];
 }
 
-function placementsByCategory(useCases: UseCase[]): ReadonlyMap<string, Placement> {
+/** 補助資料の置き場所をさかのぼって探すときに、別のスコープの中へ出ないように、スコープのディレクトリも null で入れる。 */
+function placementsByCategory(useCases: UseCase[]): ReadonlyMap<string, Placement | null> {
   return new Map(
-    useCases.flatMap(({ scope, category }) =>
-      category.map(({ directory }, index) => [directory, { scope, category: category.slice(0, index + 1) }] as const),
-    ),
+    useCases.flatMap(({ scope, category }) => [
+      [scope.directory, null] as const,
+      ...category.map(({ directory }, index) => [directory, { scope, category: category.slice(0, index + 1) }] as const),
+    ]),
   );
 }
 
-function nearestPlacement(path: string, placements: ReadonlyMap<string, Placement>): Placement | null {
+function nearestPlacement(path: string, placements: ReadonlyMap<string, Placement | null>): Placement | null {
   const nearest = withAncestors(directoryParts(path)).findLast((parts) => placements.has(parts.join('/')));
   return (nearest && placements.get(nearest.join('/'))) ?? null;
 }

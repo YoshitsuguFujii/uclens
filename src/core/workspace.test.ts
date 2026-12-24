@@ -176,6 +176,10 @@ describe('カテゴリ', () => {
     ]);
   });
 
+  it('いちばん外側のディレクトリの名前がレベルの名前でも、UC を直下のレベルのディレクトリに持てば、スコープとする', () => {
+    expect(placements(['summary/user-goal/UC-1.md'])).toEqual([['UC-1', 'summary', []]]);
+  });
+
   it('名前はディレクトリ名のままにし、README にスコープと同じ書き方の名前があっても使わない', () => {
     const readme = { path: 'README.md', text: '- `hut`: 山小屋\n- `booking`: 予約と宿泊' };
     const { useCases } = build([readme, at('hut/UC-1.md'), at('hut/booking/空き状況/UC-2.md')]);
@@ -194,6 +198,17 @@ describe('カテゴリ', () => {
     const { plainDocuments } = build([at('hut/UC-1.md'), at('hut/予約/空き状況/UC-2.md'), plain(path)]);
 
     expect(plainDocuments[0]?.placement?.category.map(({ directory }) => directory)).toEqual(category);
+  });
+
+  it('カテゴリの中に別のスコープがあるとき、そのスコープの直下の補助資料は、外側のカテゴリに入れない', () => {
+    const readme = { path: 'README.md', text: '- `reserve`: 予約サイト' };
+    const { plainDocuments } = build([readme, at('UC-1.md'), at('sites/UC-2.md'), at('sites/reserve/UC-3.md'), plain('sites/reserve/料金.md'), plain('sites/表.md')]);
+
+    expect(plainDocuments.map(({ path, placement }) => [path, placement?.category.map(({ directory }) => directory)])).toEqual([
+      ['README.md', undefined],
+      ['sites/reserve/料金.md', undefined],
+      ['sites/表.md', ['sites']],
+    ]);
   });
 });
 
