@@ -99,7 +99,7 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
   return (
     <ReaderContext value={context}>
       <div className="flex h-full print:block">
-        <Sidebar currentPath={path} />
+        <Sidebar currentPath={path} host={host} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}

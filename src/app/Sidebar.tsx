@@ -7,17 +7,19 @@ import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
 import { DocumentTile, FolderTile } from './IconTile';
+import type { Host } from './host';
 import { KindFilter } from './KindFilter';
 import { LEVELS } from './level';
+import { Logo } from './Logo';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 
-type SidebarProps = { currentPath: string };
+type SidebarProps = { currentPath: string; host: Host };
 
-export function Sidebar({ currentPath }: SidebarProps) {
+export function Sidebar({ currentPath, host }: SidebarProps) {
   const { workspace, filter, setFilter } = useReader();
   const tree = useRef<HTMLElement>(null);
   const isCategorized = hasCategories(workspace.useCases);
@@ -33,8 +35,10 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
   return (
     <aside className="flex w-[330px] flex-none flex-col border-r border-line bg-side print:hidden">
-      {/* macOS の閉じる・しまうボタンは、この帯の左に重なる */}
-      <div data-tauri-drag-region className="h-[38px] flex-none" />
+      {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。ボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる */}
+      <div data-tauri-drag-region className={`flex h-[38px] flex-none items-center ${host === 'app' ? 'pb-1.5 pl-[82px]' : 'pl-2.5'}`}>
+        <Logo />
+      </div>
       <div className="flex-none border-b border-line px-2.5 pb-2.5">
         <input
           type="search"
