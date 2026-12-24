@@ -10,9 +10,14 @@ export type FrontMatter =
 
 export function readFrontMatter(source: string): FrontMatter {
   const [text, yaml] = BLOCK.exec(source) ?? [];
-  if (text === undefined || yaml === undefined || !STARTS_WITH_KEY.test(yaml)) return { kind: 'absent' };
-  const tags = readTags(yaml);
-  return tags === null ? { kind: 'unreadable', text } : { kind: 'read', text, tags };
+  if (text === undefined || yaml === undefined) return { kind: 'absent' };
+  const items = readItems(yaml);
+  const tags = items && readTags(items);
+  const [fromTags] = FROM_TAGS.exec(yaml) ?? [];
+  const containsBody = BODY_LINE.test(fromTags ?? yaml);
+  if (tags && (items.has('tags') || !containsBody)) return { kind: 'read', text, tags };
+  const isMeantAsItems = items !== null || fromTags !== undefined || STARTS_WITH_KEY.test(yaml);
+  return isMeantAsItems && !containsBody ? { kind: 'unreadable', text } : { kind: 'absent' };
 }
 
 /** 本文の行番号が変わらないように、Front Matter の行数を保つ。 */
@@ -28,24 +33,31 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
   }
 }
 
-const BLOCK = /^---[ \t]*\n(.*?)\n---[ \t]*(?=\n|$)/s;
-/** 区切り線で始まり、次の区切り線までに見出しや箇条書きがある文書と見分ける。 */
-const STARTS_WITH_KEY = /^(?:#.*\n)*[^\s#\->|*`].*?:(?:\s|$)/;
+const BLOCK = /^---[ \t]*\n(?![ \t]*\n|---)(.*?)\n---[ \t]*(?=\n|$)/s;
+/** YAML として読めなくても、タグを書こうとした行は分かる。tags より前にある # の行は、見出しではなくコメントとみなす。 */
+const FROM_TAGS = /^tags[ \t]*[:：].*/ms;
+/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、見出しをコメントに、「1. 注意: 下書き」を項目に読む。 */
+const BODY_LINE = /^(?:#{1,6}|\+|\d+[.)])[ \t]/m;
+const STARTS_WITH_KEY = /^[^\s#\->|*`[{].*?:(?:\s|$)/;
 
-function readTags(yaml: string): TagPath[] | null {
-  const content = parseYaml(yaml);
-  if (typeof content !== 'object' || content === null) return null;
+function readTags(items: ReadonlyMap<string, unknown>): TagPath[] | null {
   // 値を書かずに「tags:」とだけある行は、空の文字列になる
-  const tags = 'tags' in content ? content.tags : '';
+  const tags = items.get('tags') ?? '';
   if (tags === '') return [];
   if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string')) return null;
   return withoutSameTags(tags.map(readTag).filter((tag) => tag.length > 0));
 }
 
+/** リンクの定義の「[guide]: ./guide.md」は、リストをキーにした項目として読めるので、文字列のキーだけを認める。 */
+function readItems(yaml: string): ReadonlyMap<string, unknown> | null {
+  const content = parseYaml(yaml);
+  return content instanceof Map && [...content.keys()].every((key) => typeof key === 'string') ? content : null;
+}
+
 function parseYaml(yaml: string): unknown {
   try {
     // failsafe は、どの値も書かれた文字のまま読む。ほかの読み方では、2026 や 1.10 というタグが数になり、書き方が変わる
-    return parse(yaml, { schema: 'failsafe', logLevel: 'error' });
+    return parse(yaml, { schema: 'failsafe', mapAsMap: true, logLevel: 'error' });
   } catch {
     return null;
   }
