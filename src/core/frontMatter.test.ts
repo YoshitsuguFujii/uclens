@@ -66,6 +66,12 @@ describe('タグの書き方', () => {
   });
 });
 
+it.each(['UC010', 'uc-010'])('tags の後に %s の題名があり、空行が無い文書は、書かれたままにする', (id) => {
+  const text = `---\ntags: [荷上げ]\n# ${id}: 荷上げを頼む\n---\n- レベル: 要約`;
+
+  expect(parseUseCase(text)).toMatchObject({ id, tags: [], source: text });
+});
+
 it.each([
   ['Front Matter が無い', USE_CASE],
   ['--- で閉じていない', '---\ntags: [荷上げ]\n\n# UC-010: 荷上げを頼む\n\n- レベル: 要約'],
@@ -142,6 +148,8 @@ describe('読み取れない Front Matter', () => {
     ['tags が文字列の', 'tags: 荷上げ'],
     ['tags が文字列で、後ろにコメントがある', 'tags: 荷上げ\n# 状態\nstatus: 下書き'],
     ['波括弧で書いた tags が文字列の', '{tags: 荷上げ}'],
+    ['波括弧と引用符で書き、: の後ろに空白が無く、tags が文字列の', '{"tags":"荷上げ"}'],
+    ['字下げして書き、YAML として読めない', '  tags: [荷上げ\n  note: 下書き'],
     ['波括弧で書き、YAML として読めない', '{tags: [荷上げ}'],
     ['波括弧を行に分けて書き、YAML として読めない', '{\n  title: 荷上げ,\n  tags: [荷上げ\n}'],
     ['tags の中に、文字列でない項目がある', 'tags:\n  - 荷上げ\n  - 夏: 7 月'],
