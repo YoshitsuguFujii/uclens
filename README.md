@@ -9,6 +9,7 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 - Shows each extension as a branch under the step it belongs to, and opens it in place
 - Follows references in the text such as "Return to step 2" or "2b2", and links between documents
 - Shows the parent and child use cases, and the documents that refer to the current one
+- Groups use cases by business area, based on directories, and filters them by tag or text
 - Updates the view when a file changes
 
 It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese, but its own buttons and labels are in Japanese only.
@@ -60,7 +61,7 @@ If the app is already running, the same window switches to the new location.
 
 | Key | Action |
 |---|---|
-| ⌘P | Find a use case by number or name |
+| ⌘P | Find a use case by number, name, or tag |
 | ⌘F | Find text in the current document (Ctrl+F when an exported HTML file is opened on Windows or Linux) |
 | ⌘[ / ⌘] | Back / forward |
 | ⌘+ / ⌘− / ⌘0 | Larger / smaller / default text |
@@ -85,7 +86,7 @@ If some Markdown files or directories cannot be read because of their encoding o
 
 Targets of symbolic links that point outside the exported location are not read and are not in the HTML. `uclens export` prints the relative paths of such links to standard error when they are Markdown files or directories. The app lists them in a dialog after the export. When there are many, the dialog shows only the number of the rest; `uclens export` prints all of them. Links to a directory that cannot be found and links that point into a skipped directory are left out of the HTML without a message.
 
-The file contains the full text of every Markdown file that was read, including files whose names start with `.`, so export only a location you are willing to share. The only location information the app adds is the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac, no name of the opened directory, and no names of files that were not read. There is one exception: if you open a symbolic link to a Markdown file in the app and export it, the HTML contains the name of the file the link points to. Use `uclens export` to keep the name of the link instead. Use cases directly under the opened directory get the scope name 「ユースケース」 (use cases). Later changes to the Markdown are not reflected.
+The file contains the full text of every Markdown file that was read, including front matter that is not shown on the page and files whose names start with `.`, so export only a location you are willing to share. The only location information the app adds is the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac, no name of the opened directory, and no names of files that were not read. There is one exception: if you open a symbolic link to a Markdown file in the app and export it, the HTML contains the name of the file the link points to. Use `uclens export` to keep the name of the link instead. Use cases directly under the opened directory get the scope name 「ユースケース」 (use cases). Later changes to the Markdown are not reflected.
 
 In the exported HTML, relative links that point to a file inside the exported location that is not in the HTML, and links written as absolute paths starting with `/`, are marked 「未収録」 (not included) and do not open. Absolute-path links do not open even when their target is in the HTML, and they are left out of the parent/child diagram and the list of referring documents. When a single file is exported, relative links to other files are marked 「範囲外」 (out of range). Relative links that leave the exported location and come back, such as `../use-cases/a.md` when `docs/use-cases` is exported, are also marked 「範囲外」 and do not open.
 
@@ -115,9 +116,13 @@ Markdown files that are not use cases open in the same window.
 
 ### Find a use case
 
-Press ⌘P and type a number or part of a name.
+Press ⌘P and type a number or part of a name or tag.
 
 ![Finding a use case by name](docs/images/en/quick-open.png)
+
+### Filter the list
+
+Type a number, a name, or a tag in the field above the list on the left to filter it. Click a tag below the list, or below the title of a use case, to keep only the items that have it. If you select more than one tag, only the items that have all of them remain.
 
 ### Dark mode
 
@@ -136,9 +141,46 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 | Steps | A numbered list under `## Main Success Scenario` |
 | Extensions | Lines under `## Extensions` that start with `2a.`, `2a1.`, `2a1a.`, or `*a.` |
 | Parent and child | `- Parent use case: [UC-001](…) step 2`. If it is missing, the relation is inferred from links in the parent's steps |
-| Scope name | `` - `directory-name`: Name `` in the README. If it is missing, the directory name is used |
+| Scope and category names | `` - `directory-name`: Name `` in the README. If it is missing, the directory name is used |
+| Category | A directory inside the scope directory |
+| Tags | `tags` in the front matter at the top of the file |
 
 Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary.ts`.
+
+### Categories
+
+As the number of use cases grows, divide the scope directory into directories for business areas or features. Categories can be nested, and their names can be in any language.
+
+```text
+library/                    Scope
+  summary/                  Level
+  lending/                  Category
+    user-goal/              Level
+    overdue/                Category inside a category
+      user-goal/
+```
+
+When the list is grouped by category (「カテゴリ別」), a supporting document in a category directory appears inside that category.
+
+The scope is the outermost directory that has use cases directly in it or in its level directories. If a directory has none in either place, each directory below it becomes a separate scope.
+
+### Tags
+
+Use tags for words that cut across categories. Write them in YAML at the top of a use case or a supporting document.
+
+```markdown
+---
+tags:
+  - front desk
+  - overdue
+---
+
+# UC-002: Borrow books
+```
+
+You can also write `tags: [front desk, overdue]`. Tags that differ only in letter case or in full-width and half-width characters are treated as the same tag.
+
+Keys other than `tags` are not used. Front matter that can be read is not shown in the text. If it is not valid YAML, or if `tags` is not a list of strings, it is shown as written at the top of the text and the file has no tags.
 
 ## Development
 
