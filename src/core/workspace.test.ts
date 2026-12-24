@@ -65,13 +65,13 @@ describe('スコープ', () => {
     expect(demo.useCases.find(({ id }) => id === 'UC-009')?.scope).toEqual({ directory: 'hut-operations', name: '山小屋の運営' });
   });
 
-  it('README に名前が無ければ、レベルのディレクトリを除いたディレクトリ名を使う', () => {
+  it('上のディレクトリに UC も README の名前も無ければ、レベルのディレクトリを除いたディレクトリ名を使う', () => {
     const [found] = build([{ path: 'hut/summary/UC-010.md', text: '# UC-010: 名前\n\n- レベル: 要約' }]).useCases;
 
     expect(found?.scope).toEqual({ directory: 'hut', name: 'hut' });
   });
 
-  it('上のディレクトリに UC が無ければ、レベル名でないディレクトリを、そのままスコープにする', () => {
+  it('上のディレクトリに UC も README の名前も無ければ、レベル名でないディレクトリを、そのままスコープにする', () => {
     expect(build([{ ...useCase('UC-010', '要約', '1. 頼む。'), path: 'service/hut/UC-010.md' }]).useCases[0]?.scope).toEqual({
       directory: 'service/hut',
       name: 'hut',

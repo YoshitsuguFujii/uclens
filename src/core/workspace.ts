@@ -119,7 +119,7 @@ function readmesByDirectory(documents: ParsedDocument[]): Readmes {
 }
 
 /**
- * スコープにするのは、README に名前のあるディレクトリのうち、いちばん外側のもの。
+ * スコープにするのは、README に名前のあるディレクトリ（レベルのディレクトリを除く）のうち、いちばん外側のもの。
  * 無ければ、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。
  */
 function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, readmes: Readmes): UseCase[] {
