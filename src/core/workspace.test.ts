@@ -161,11 +161,21 @@ describe('カテゴリ', () => {
     });
   });
 
-  it('上のディレクトリが UC を持たなければ、並んだディレクトリをそれぞれスコープとし、カテゴリは無い', () => {
+  it('上のディレクトリが UC も README の名前も持たなければ、並んだディレクトリをそれぞれスコープとし、カテゴリは無い', () => {
     expect(placements(['systems/hut/UC-1.md', 'systems/shop/summary/UC-2.md', 'systems/hut-annex/UC-3.md'])).toEqual([
       ['UC-1', 'systems/hut', []],
       ['UC-2', 'systems/shop', []],
       ['UC-3', 'systems/hut-annex', []],
+    ]);
+  });
+
+  it('上のディレクトリが UC を持たなくても、README に名前があれば、それをスコープとし、並んだディレクトリをカテゴリとする', () => {
+    const readme = { path: 'README.md', text: '- `library`: 図書館\n- `lending`: 貸出' };
+    const { useCases } = build([readme, at('library/lending/user-goal/UC-1.md'), at('library/reservation/user-goal/UC-2.md')]);
+
+    expect(useCases.map(({ id, scope, category }) => [id, scope.name, category.map(({ name }) => name)])).toEqual([
+      ['UC-1', '図書館', ['lending']],
+      ['UC-2', '図書館', ['reservation']],
     ]);
   });
 
@@ -180,7 +190,7 @@ describe('カテゴリ', () => {
     expect(placements(['summary/user-goal/UC-1.md'])).toEqual([['UC-1', 'summary', []]]);
   });
 
-  it('名前はディレクトリ名のままにし、README にスコープと同じ書き方の名前があっても使わない', () => {
+  it('スコープの名前が README にあれば、カテゴリの名前は、README にあってもディレクトリ名のままにする', () => {
     const readme = { path: 'README.md', text: '- `hut`: 山小屋\n- `booking`: 予約と宿泊' };
     const { useCases } = build([readme, at('hut/UC-1.md'), at('hut/booking/空き状況/UC-2.md')]);
 

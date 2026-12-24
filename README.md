@@ -174,7 +174,7 @@ library/                    Scope
 
 If there are categories, the list is grouped by them. A supporting document in a category directory appears inside that category. There are no level headings in this list. Use cases are ordered from the highest goal level down, and an icon shows the level.
 
-The scope is the outermost directory that has use cases directly in it or in its level directories. If a README does not name that directory but names one below it, the named directory is the scope. If a directory has none in either place, each directory below it becomes a separate scope.
+The scope is the outermost directory, other than a level directory, that a README names. If none is named, it is the outermost directory that has use cases directly in it or in its level directories. So if no README names `library/` and it has no use cases in either place, each directory below it becomes a separate scope.
 
 ### Tags
 

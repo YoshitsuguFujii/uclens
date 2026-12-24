@@ -119,16 +119,17 @@ function readmesByDirectory(documents: ParsedDocument[]): Readmes {
 }
 
 /**
- * スコープにするのは、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。
- * README に、それより下のディレクトリの名前だけがあれば、名前のあるほうにする。
+ * スコープにするのは、README に名前のあるディレクトリのうち、いちばん外側のもの。
+ * 無ければ、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。
  */
 function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, readmes: Readmes): UseCase[] {
   const holders = new Set(useCases.map(({ path }) => directoryWithoutLevel(path).join('/')));
   return useCases.map((useCase) => {
     const directories = withAncestors(directoryWithoutLevel(useCase.path));
-    const candidates = directories.slice(directories.findIndex((parts) => holders.has(parts.join('/')))).filter((parts, index) => index === 0 || !isLevelDirectory(parts));
-    const named = candidates.findIndex((parts) => scopeNameInReadme(parts, readmes) !== null);
-    const [scope = [], ...category] = candidates.slice(Math.max(named, 0));
+    const outermostHolder = directories.find((parts) => holders.has(parts.join('/')));
+    const candidates = directories.filter((parts) => parts === outermostHolder || !isLevelDirectory(parts));
+    const named = candidates.find((parts) => scopeNameInReadme(parts, readmes) !== null);
+    const [scope = [], ...category] = candidates.slice(candidates.findIndex((parts) => parts === (named ?? outermostHolder)));
     return {
       ...useCase,
       scope: { directory: scope.join('/'), name: scopeName(scope, rootPath, readmes) },
