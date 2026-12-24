@@ -224,6 +224,7 @@ describe('絞り込み', () => {
     await click('aside', '絞り込みを解除');
 
     expect(rows()).toHaveLength(4);
+    expect(textsOf('aside [role="status"]')).toEqual([]);
   });
 
   it('別の種類のボタンを押すと切り替わり、もう一度押すと外れる。文書を開いただけでは、どれも押された状態にならない', async () => {
@@ -263,7 +264,7 @@ describe('絞り込み', () => {
   it.each([
     ['タグ', () => click(TAGS, '電話')],
     ['打った文字', () => type('一覧を絞り込む', '予約')],
-  ])('絞り込みの%sを変えると、一覧を先頭から表示する', async (_, change) => {
+  ])('絞り込んだまま%sを変えると、一覧を先頭から表示する', async (_, change) => {
     await openApp(files);
     await click(TAGS, 'お金');
     const tree = container.querySelector(TREE);
