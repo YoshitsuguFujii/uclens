@@ -23,4 +23,4 @@ tags: [食事, 電話]
 
 ## 関連情報
 
-- 関連する UC: ステップ 1 で決めた期間と定員は、やまどまりでは [UC-006 空き状況を公開する](../../yamadomari/booking/空き状況/user-goal/UC-006-yamadomari-user-goal-publish-availability.md) で登山者に知らせる
+- 関連する UC: ステップ 1 で決めた期間と定員は、やまどまりでは [UC-006 空き状況を公開する](../../yamadomari/予約/空き状況/user-goal/UC-006-yamadomari-user-goal-publish-availability.md) で登山者に知らせる

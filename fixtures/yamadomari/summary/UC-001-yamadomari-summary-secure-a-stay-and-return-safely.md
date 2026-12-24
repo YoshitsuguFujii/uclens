@@ -13,8 +13,8 @@ tags: [安全, 天候]
 ## 主成功シナリオ
 
 1. 登山者は、会員の登録をする。システムは、山で連絡の取れる電話番号を確かめる。
-2. 登山者は、[宿泊を予約する](../booking/user-goal/UC-003-yamadomari-user-goal-book-a-stay.md)。小屋番は、その人数に合わせて食材を頼む。
-3. 登山者は、天気が崩れそうなら[予約を変更・取り消す](../booking/user-goal/UC-004-yamadomari-user-goal-change-or-cancel-a-booking.md)。
+2. 登山者は、[宿泊を予約する](../予約/user-goal/UC-003-yamadomari-user-goal-book-a-stay.md)。小屋番は、その人数に合わせて食材を頼む。
+3. 登山者は、天気が崩れそうなら[予約を変更・取り消す](../予約/user-goal/UC-004-yamadomari-user-goal-change-or-cancel-a-booking.md)。
 4. 登山者は、当日に小屋へ着く。小屋番は[到着を受け付ける](../受付/user-goal/UC-005-yamadomari-user-goal-check-in-a-guest.md)。
 5. システムは、夕食の時刻に着いていない登山者を、小屋番に示す。
 6. 登山者は、縦走のあいだ、泊まる小屋ごとにステップ 4〜5 を繰り返す。
