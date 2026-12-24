@@ -21,10 +21,10 @@ const METAPHOR_SHAPES: Record<Level, ReactNode> = {
   subfunction: <path fill="currentColor" d="M.8 6c2-3.2 5-3.2 7 0-2 3.2-5 3.2-7 0Zm6.6 0 3.8-2.6v5.2Z" />,
 };
 
-export function LevelMark({ level, size = 12 }: { level: Level | null; size?: number }) {
+export function LevelMark({ level }: { level: Level | null }) {
   if (!level) return <span className="w-3 flex-none" />;
   return (
-    <svg className={`flex-none ${LEVELS[level].color}`} width={size} height={size} viewBox="0 0 12 12" aria-hidden>
+    <svg className={`flex-none ${LEVELS[level].color}`} width="12" height="12" viewBox="0 0 12 12" aria-hidden>
       {METAPHOR_SHAPES[level]}
     </svg>
   );

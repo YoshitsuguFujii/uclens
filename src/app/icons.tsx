@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-function Icon({ width, scale = 1, children }: { width: number; scale?: number; children: ReactNode }) {
+function Icon({ width, children }: { width: number; children: ReactNode }) {
   return (
     <svg
       className="flex-none"
-      width={width * scale}
-      height={12 * scale}
+      width={width}
+      height="12"
       viewBox={`0 0 ${width} 12`}
       fill="none"
       stroke="currentColor"
@@ -29,8 +29,8 @@ export const ForwardIcon = () => (
   </Icon>
 );
 
-export const DocumentIcon = ({ scale }: { scale?: number }) => (
-  <Icon width={12} scale={scale}>
+export const DocumentIcon = () => (
+  <Icon width={12}>
     <path strokeWidth="1.1" d="M2.5 1h5l2 2v8h-7ZM4.5 5h3M4.5 7.5h3" />
   </Icon>
 );
