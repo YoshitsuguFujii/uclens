@@ -110,9 +110,18 @@ function hasUseCaseStructure(sections: Section[]): boolean {
 function readLevel(sections: Section[], path: string): Level | null {
   const written = fieldsOf(sections)
     .filter(({ role }) => role === 'level')
-    .map(({ text, detail }) => levelFromText(plainText(parseInlineMarkdown(text)) + plainText(parseMarkdown(detail))));
+    .map(({ text, detail }) => levelFromText(text.trim() === '' ? itemsInOneLine(detail) : plainText(parseInlineMarkdown(text))));
   const inPath = directoryOf(path).split('/').reverse().map(levelFromDirectory);
-  return [...written, ...inPath].find((level) => level !== null) ?? null;
+  const level = [...written, ...inPath].find((found) => found !== null) ?? null;
+  return level === 'undecided' ? null : level;
+}
+
+function itemsInOneLine(markdown: string): string {
+  return markdown
+    .split('\n')
+    .map((line) => plainText(parseMarkdown(line)))
+    .filter((item) => item !== '')
+    .join('、');
 }
 
 function parseSection(part: OutlinePart, index: number, parts: OutlinePart[]): Section[] {

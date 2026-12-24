@@ -101,19 +101,34 @@ describe('題名と属性', () => {
     expect(levels).toEqual(texts.map((text) => [text, level]));
   });
 
-  it.each(['雲・凧', '雲、凧', '雲 凧', '雲と凧', '凧または海面', '雲（凧）', '☁️・🪁', '🌊🐟', 'Cloud or kite', '要約（雲・凧）'])(
-    '欄に 2 つのたとえが並ぶ「%s」は、レベルを決めない',
+  it.each(['雲・凧', '雲、凧', '雲 凧', '雲と凧', '凧または海面', '雲（凧）', '☁️・🪁', '🌊🐟', 'Cloud or kite', 'Cloud and kite', '要約（雲・凧）', '要約（雲と凧）', '要約（雲や凧）', '要約（雲か凧）', '要約（雲または凧）', '要約（雲もしくは凧）', '要約（雲および凧）', '要約（雲及び凧）', '\n  - 雲\n  - 凧'])(
+    '欄に 2 つのたとえが並ぶ「%s」は、レベルのディレクトリにあっても、レベルを決めない',
     (text) => {
-      expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/UC-010.md').level).toBeNull();
+      expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/summary/UC-010.md').level).toBeNull();
     },
   );
 
   it.each([
     ['ユーザー目的（クラウドの貝殻を選ぶ）', 'userGoal'],
     ['User goal (cloud storage)', 'userGoal'],
+    ['Summary (cloud services)', 'summary'],
+    ['要約（積乱雲）', 'summary'],
     ['海面下の作業', null],
     ['未定（雲）', null],
   ])('欄が「%s」なら、たとえの名前と同じ文字があっても、レベルは %s のまま', (text, level) => {
+    expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/UC-010.md').level).toBe(level);
+  });
+
+  it.each([
+    ['海面\n  - 一人が一度に終える', 'userGoal'],
+    ['雲\n\n  会社全体の目的。', 'highSummary'],
+    ['ユーザー目的（海面）\n  - 上位の要約（凧）から呼ばれる', 'userGoal'],
+    ['ユーザー目的（海面）。要約（凧）から呼ばれる', 'userGoal'],
+    ['ユーザー目的（海面）\n要約（凧）から呼ばれる', 'userGoal'],
+    ['雲 会社全体の目的', 'highSummary'],
+    ['要約\n  - 対象は cloud 版', 'summary'],
+    ['\n  - 海面\n  - 一人が一度に終える', 'userGoal'],
+  ])('レベルの欄が「%s」なら、補足によらず、レベルは %s', (text, level) => {
     expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/UC-010.md').level).toBe(level);
   });
 

@@ -149,7 +149,7 @@ Headings may be numbered, as in `## 3. Main Success Scenario`. A section that ca
 
 ### Goal levels
 
-UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table. Without that field, the level comes from a directory name such as `user-goal/`. The metaphors are not read from directory names, because they can also be the name of a business area.
+UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table. If the field is missing or names no level, the level comes from a directory name such as `user-goal/`. A field with two metaphors, such as `Cloud or kite`, is left undecided and shown as an unknown level. The metaphors are not read from directory names, because they can also be the name of a business area.
 
 | Level | Japanese | Metaphor |
 |---|---|---|
