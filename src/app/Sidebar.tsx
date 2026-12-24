@@ -123,9 +123,9 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
     <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
       <DocumentRows documents={levels.flatMap(({ useCases }) => useCases)} indent={1} currentPath={currentPath} />
       {children.map((category) => (
-        <div key={category.directory} className="py-1 pl-[20px] [--arm:7px] [--joint:19px]">
-          <div className="rounded-lg bg-category py-0.5">
-            <CategoryGroup category={category} indent={0} currentPath={currentPath} />
+        <div key={category.directory} className="py-[3px] pl-[20px] [--arm:7px] [--joint:16px]">
+          <div className="overflow-hidden rounded-lg bg-category">
+            <CategoryGroup category={category} indent={0} look="folder" currentPath={currentPath} />
           </div>
         </div>
       ))}
@@ -133,17 +133,19 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
   ));
 }
 
+type CategoryGroupProps = { category: DirectoryNode; indent: number; look: 'folder' | 'subfolder'; currentPath: string };
+
 /**
  * レベルや補助資料の見出しは挟まない。並びとアイコンで見分けられ、1 件ごとに見出しが付くと、業務領域のまとまりが読み取れなくなる。
  * indent は、カテゴリを囲む面の左端から数える。
  */
-function CategoryGroup({ category, indent, currentPath }: { category: DirectoryNode; indent: number; currentPath: string }) {
+function CategoryGroup({ category, indent, look, currentPath }: CategoryGroupProps) {
   const { directory, name, levels, documents, children } = category;
   return (
-    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<FolderTile />}>
+    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} look={look} icon={<FolderTile />}>
       <DocumentRows documents={[...levels.flatMap(({ useCases }) => useCases), ...documents]} indent={indent + 1} currentPath={currentPath} />
       {children.map((child) => (
-        <CategoryGroup key={child.directory} category={child} indent={indent + 1} currentPath={currentPath} />
+        <CategoryGroup key={child.directory} category={child} indent={indent + 1} look="subfolder" currentPath={currentPath} />
       ))}
     </Group>
   );
@@ -204,7 +206,9 @@ function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
           <DocumentTile document={document} />
         </span>
         <span className="min-w-0">
-          {document.kind === 'useCase' && <span className="mr-1.5 text-muted tabular-nums">{document.id}</span>}
+          {document.kind === 'useCase' && (
+            <span className={`mr-1.5 tabular-nums ${document.level ? LEVELS[document.level].color : 'text-muted'}`}>{document.id}</span>
+          )}
           <TitleWithoutOrphan title={title} />
         </span>
       </button>

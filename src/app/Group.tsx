@@ -9,11 +9,11 @@ type GroupHeaderProps = {
   indent: number;
   isOpen: boolean;
   onToggle: () => void;
-  look?: 'section' | 'folder' | 'sub';
+  look?: keyof typeof LOOKS;
   icon?: ReactNode;
 };
 
-const LOOKS = { section: 'font-semibold text-ink', folder: 'text-ink', sub: 'text-xs text-muted' };
+const LOOKS = { section: 'font-semibold text-ink', folder: 'font-semibold text-ink', subfolder: 'text-ink', sub: 'text-xs text-muted' };
 
 export function GroupHeader({ label, title, note, indent, isOpen, onToggle, look = 'sub', icon }: GroupHeaderProps) {
   return (
@@ -33,12 +33,11 @@ export function GroupHeader({ label, title, note, indent, isOpen, onToggle, look
   );
 }
 
-type GroupProps = { id: string; label: ReactNode; title?: string; note?: string; indent: number; icon?: ReactNode; children: ReactNode };
+type GroupProps = Pick<GroupHeaderProps, 'label' | 'title' | 'note' | 'indent' | 'icon' | 'look'> & { id: string; children: ReactNode };
 
-export function Group({ id, label, title, note, indent, icon, children }: GroupProps) {
+export function Group({ id, label, title, note, indent, icon, look = indent === 0 ? 'section' : 'sub', children }: GroupProps) {
   const disclosure = useGroupDisclosure();
   const isOpen = disclosure.isOpen(id);
-  const look = icon ? 'folder' : indent === 0 ? 'section' : 'sub';
   return (
     <div className={look === 'section' ? 'mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0' : undefined}>
       <GroupHeader
