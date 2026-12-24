@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { withoutTags } from '../core/filter';
-import { buildTagTree, flattenTagTree, searchTagTree, tagKey, tagName, type TagNode } from '../core/tags';
+import { buildTagTree, flattenTagTree, isSameTag, searchTagTree, tagKey, tagName, type TagNode } from '../core/tags';
 import { GroupHeader } from './Group';
 import { useReader } from './ReaderContext';
 import { TagChip } from './TagChip';
@@ -12,13 +12,15 @@ export function TagList() {
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState('');
   const tree = useMemo(() => buildTagTree(workspace), [workspace]);
-  const tagCount = flattenTagTree(tree).length;
+  const allTags = flattenTagTree(tree);
+  const tagCount = allTags.length;
   const selectedCount = filter.selectedTags.length;
-  // 選んだあとにファイルからタグが消えても、解除できるようにする
   if (tagCount === 0 && selectedCount === 0) return null;
 
   const isSearchable = tagCount > MAX_TAGS_WITHOUT_SEARCH;
   const shown = isSearchable ? searchTagTree(tree, query) : tree;
+  // 検索で外れたタグと、ファイルから消えたタグも、選んでいる間は外せるように出す
+  const selectedButNotShown = filter.selectedTags.filter((selected) => !flattenTagTree(shown).some(({ tag }) => isSameTag(tag, selected)));
   return (
     <section aria-label="タグ" className="flex-none border-t border-line px-2 py-1.5">
       <div className="flex items-center">
@@ -47,6 +49,15 @@ export function TagList() {
               onChange={(event) => setQuery(event.target.value)}
             />
           )}
+          {selectedButNotShown.length > 0 && (
+            <ul className="mt-1.5 flex flex-wrap gap-1 p-0.5">
+              {selectedButNotShown.map((selected) => (
+                <li key={tagKey(selected)} className="flex max-w-full">
+                  <TagChip tag={selected} count={allTags.find(({ tag }) => isSameTag(tag, selected))?.count ?? 0} />
+                </li>
+              ))}
+            </ul>
+          )}
           <ul className="mt-1.5 flex max-h-36 flex-wrap gap-1 overflow-auto p-0.5">
             {shown
               .filter(({ children }) => children.length === 0)
@@ -60,7 +71,7 @@ export function TagList() {
               .map((parent) => (
                 <TagGroup key={tagKey(parent.tag)} parent={parent} />
               ))}
-            {shown.length === 0 && <li className="text-muted">当てはまるタグがありません</li>}
+            {isSearchable && shown.length === 0 && <li className="text-muted">当てはまるタグがありません</li>}
           </ul>
         </div>
       )}

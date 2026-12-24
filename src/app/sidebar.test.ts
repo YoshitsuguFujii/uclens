@@ -252,13 +252,17 @@ describe('絞り込み', () => {
     });
   });
 
-  it('選んだタグがファイルから無くなっても、解除できる', async () => {
+  it.each([
+    ['ほかのタグが残っている', ['電話']],
+    ['タグが 1 つも残っていない', []],
+  ])('選んだタグがファイルから無くなり、%sときも、そのタグを 0 件として表示し、押すと外れる', async (_, remaining) => {
     const { rewrite } = await openApp(files);
     await click(TAGS, 'お金');
-    await rewrite([useCase('UC-1.md', '小屋を営む')]);
+    await rewrite([useCase('UC-1.md', '小屋を営む', remaining)]);
+    expect(selectedTags()).toEqual(['お金0']);
     expect(rows()).toEqual([]);
 
-    await click(TAGS, '解除');
+    await click(TAGS, 'お金');
 
     expect(rows()).toEqual(['UC-1小屋を営む']);
   });
@@ -347,6 +351,18 @@ describe('タグの一覧', () => {
     await type('タグを名前で探す', '１3');
 
     expect(textsOf(`${TAGS} li`)).toEqual(['タグ131']);
+  });
+
+  it('選んだタグは、タグを探す欄に打った文字を含まなくても、経路と件数を付けて 1 つずつ表示し、押すと外れる', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む', [...manyTags(13), '機能/予約']), useCase('UC-2.md', '宿泊を予約する', ['機能/予約'])]);
+    await click(TAGS, '予約');
+    await click(TAGS, 'タグ13');
+
+    await type('タグを名前で探す', 'タグ13');
+    expect(selectedTags()).toEqual(['機能/予約2', 'タグ131']);
+    await click(TAGS, '機能/予約');
+
+    expect(selectedTags()).toEqual(['タグ131']);
   });
 
   it('タグを探す欄に打った文字を含むタグが無ければ、無いことを示す', async () => {
