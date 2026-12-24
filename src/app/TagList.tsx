@@ -12,7 +12,7 @@ export function TagList() {
   const { workspace } = useReader();
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState('');
-  const [disclosedGroups, setDisclosedGroups] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [groupOpenStates, setGroupOpenStates] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [showsAllUngrouped, setShowsAllUngrouped] = useState(false);
   const tree = useMemo(() => buildTagTree(workspace), [workspace]);
   const tagCount = flattenTagTree(tree).length;
@@ -21,14 +21,14 @@ export function TagList() {
   const isMany = tagCount > MAX_TAGS_AT_A_GLANCE;
   const isSearching = isMany && query.trim() !== '';
   const found = isSearching ? searchTagTree(tree, query) : tree;
-  const isGroupOpen = ({ tag }: TagNode) => isSearching || (disclosedGroups.get(tagKey(tag)) ?? !isMany);
+  const isGroupOpen = ({ tag }: TagNode) => isSearching || (groupOpenStates.get(tagKey(tag)) ?? !isMany);
   const groups = found.filter(({ children }) => children.length > 0);
   const ungrouped = found.filter(({ children }) => children.length === 0);
   const canShorten = isMany && !isSearching && ungrouped.length > UNGROUPED_TAGS_SHOWN_FIRST;
   const shown = [...groups, ...(canShorten && !showsAllUngrouped ? ungrouped.slice(0, UNGROUPED_TAGS_SHOWN_FIRST) : ungrouped)];
 
   return (
-    <section aria-label="タグ" className="flex-none border-t border-line px-2 py-1.5">
+    <section aria-label="タグ" className="flex min-h-0 flex-col border-t border-line px-2 py-1.5">
       <GroupHeader label="タグ" look="section" note={String(tagCount)} indent={0} isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)} />
       {isOpen && (
         <>
@@ -38,19 +38,19 @@ export function TagList() {
               value={query}
               aria-label="タグを名前で探す"
               placeholder="タグを名前で探す"
-              className="my-1 w-full rounded-md border border-line bg-surface px-2 py-0.5"
+              className="my-1 w-full flex-none rounded-md border border-line bg-surface px-2 py-0.5"
               onChange={(event) => setQuery(event.target.value)}
             />
           )}
-          <div className="max-h-[40vh] overflow-auto">
-            {found.length === 0 && isSearching ? (
+          <div className="max-h-[40vh] min-h-0 overflow-auto">
+            {found.length === 0 ? (
               <p className="px-2 py-1 text-muted">当てはまるタグがありません</p>
             ) : (
               <TagRows
                 nodes={shown}
                 indent={1}
                 isGroupOpen={isGroupOpen}
-                onToggleGroup={isSearching ? null : (node) => setDisclosedGroups(new Map(disclosedGroups).set(tagKey(node.tag), !isGroupOpen(node)))}
+                onToggleGroup={isSearching ? null : (node) => setGroupOpenStates(new Map(groupOpenStates).set(tagKey(node.tag), !isGroupOpen(node)))}
               />
             )}
             {canShorten && (
@@ -74,7 +74,6 @@ type TagRowsProps = {
   nodes: TagNode[];
   indent: number;
   isGroupOpen: (node: TagNode) => boolean;
-  /** null なら、開閉できない。 */
   onToggleGroup: ((node: TagNode) => void) | null;
 };
 

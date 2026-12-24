@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
 import { topOf, type SupportingDocument, type UseCase } from '../core/model';
-import { groupByCategory, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from '../core/tree';
+import { buildDirectoryTree, hasCategories, pruneDirectoryTree, type DirectoryNode, type LevelGroup } from '../core/tree';
 import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
@@ -23,9 +23,11 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
   const { workspace, filter, setFilter } = useReader();
   const tree = useRef<HTMLElement>(null);
   const isCategorized = hasCategories(workspace.useCases);
+  const fullTree = useMemo(() => buildDirectoryTree(workspace.useCases, workspace.plainDocuments), [workspace]);
   const isFiltered = isFiltering(filter);
   const useCases = filterDocuments(workspace.useCases, filter);
   const documents = filterDocuments(workspace.plainDocuments, filter);
+  const scopes = pruneDirectoryTree(fullTree, new Set([...useCases, ...documents]));
   const unreadable = unreadablePaths(workspace);
   const disclosure = useDisclosureUnderFilter(filter);
 
@@ -52,13 +54,15 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
         {isFiltered && (
           <div className="mt-2 flex flex-wrap items-center gap-1 px-0.5 text-xs text-muted tabular-nums">
             <p role="status" className="mr-auto">
-              ユースケース {workspace.useCases.length} 件中 {useCases.length} 件
+              {useCases.length === 0 && documents.length > 0
+                ? `補助資料 ${workspace.plainDocuments.length} 件中 ${documents.length} 件`
+                : `ユースケース ${workspace.useCases.length} 件中 ${useCases.length} 件`}
             </p>
             <button type="button" className="rounded-md px-1.5 text-accent hover:bg-hover" onClick={() => setFilter(NO_FILTER)}>
               絞り込みを解除
             </button>
             {filter.selectedTags.length > 0 && (
-              <ul aria-label="選んでいるタグ" className="flex w-full flex-wrap gap-1">
+              <ul aria-label="選んでいるタグ" className="flex max-h-20 w-full flex-wrap gap-1 overflow-auto">
                 {filter.selectedTags.map((tag) => (
                   <li key={tagKey(tag)} className="flex max-w-full">
                     <TagChip tag={tag} />
@@ -70,15 +74,15 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
         )}
       </div>
       {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みを始めたら作り直す */}
-      <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-0 flex-1 overflow-auto px-2 pt-1.5 pb-3">
+      <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-28 flex-1 overflow-auto px-2 pt-1.5 pb-3">
         <GroupDisclosureContext value={disclosure}>
           {isFiltered && useCases.length + documents.length === 0 && <p className="px-2 py-1 text-muted">当てはまるものがありません</p>}
           {isCategorized ? (
-            <CategorizedScopes scopes={groupByCategory(useCases, documents)} currentPath={currentPath} />
+            <CategorizedScopes scopes={scopes} currentPath={currentPath} />
           ) : (
-            groupByScope(useCases).map(({ scope, levels }) => (
-              <Group key={scope.directory} id={scope.directory} label={scope.name} title={directoryTitle(scope.directory)} indent={0}>
-                <LevelGroups directory={scope.directory} levels={levels} currentPath={currentPath} />
+            scopes.map(({ directory, name, levels }) => (
+              <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
+                <LevelGroups directory={directory} levels={levels} currentPath={currentPath} />
               </Group>
             ))
           )}
@@ -136,7 +140,7 @@ function CategoryGroup({ category, indent, look, currentPath }: CategoryGroupPro
   );
 }
 
-/** ディレクトリの中の区分けの id。同じ名前のカテゴリのパスと重ならないように、パスに現れない改行でつなぐ。 */
+/** 同じ名前のカテゴリのパスと重ならないように、パスに現れない改行でつなぐ。 */
 function groupId(directory: string, label: string): string {
   return `${directory}\n${label}`;
 }

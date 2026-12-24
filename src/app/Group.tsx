@@ -21,7 +21,7 @@ export function GroupHeader({ label, title, note, indent, isOpen, onToggle, look
       type="button"
       title={title}
       aria-expanded={isOpen}
-      className={`flex h-[26px] w-full items-center gap-1.5 rounded-md pr-2 hover:bg-hover [&>svg]:text-muted ${LOOKS[look]}`}
+      className={`flex h-[26px] w-full flex-none items-center gap-1.5 rounded-md pr-2 hover:bg-hover [&>svg]:text-muted ${LOOKS[look]}`}
       style={{ paddingLeft: indentation(indent) }}
       onClick={onToggle}
     >

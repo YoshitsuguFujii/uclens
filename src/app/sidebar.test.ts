@@ -83,6 +83,16 @@ describe('まとめ方', () => {
   });
 });
 
+it('パンくずに、カテゴリがあればスコープとカテゴリを、無ければスコープとレベルを出す', async () => {
+  await openApp([useCase('hut/UC-1.md', '小屋を営む'), useCase('hut/予約/UC-2.md', '宿泊を予約する')]);
+  const breadcrumbs = () => container.querySelector('[aria-label="現在の場所"]')?.textContent;
+  expect(breadcrumbs()).toBe('hut›要約›UC-1 小屋を営む');
+
+  await click(TREE, 'UC-2');
+
+  expect(breadcrumbs()).toBe('hut›予約›UC-2 宿泊を予約する');
+});
+
 describe('スコープとカテゴリの見出し', () => {
   const titles = () => groupHeaders().map((header) => [labelOf(header), header.getAttribute('title')]);
 
@@ -137,10 +147,12 @@ describe('絞り込み', () => {
     await openApp(files);
     await click(TAGS, 'お金');
     await click(TAGS, '電話');
+    await type('一覧を絞り込む', '予約');
 
     await click('aside', '絞り込みを解除');
 
     expect(selectedTags()).toEqual([]);
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="一覧を絞り込む"]')?.value).toBe('');
     expect(rows()).toHaveLength(3);
   });
 
@@ -179,11 +191,11 @@ describe('絞り込み', () => {
 
   it('打った文字とタグの両方に当てはまる UC だけを一覧に表示し、残った件数を示す', async () => {
     await openApp(files);
-    await click(TAGS, 'お金');
+    await click(TAGS, '電話');
 
-    await type('一覧を絞り込む', '取り消');
+    await type('一覧を絞り込む', '予約');
 
-    expect(rows()).toEqual(['UC-3予約を取り消す']);
+    expect(rows()).toEqual(['UC-2宿泊を予約する']);
     expect(textsOf('aside [role="status"]')).toEqual(['ユースケース 3 件中 1 件']);
   });
 
@@ -192,12 +204,14 @@ describe('絞り込み', () => {
 
     await click(KINDS, '補助資料');
     expect(rows()).toEqual(['料金']);
+    expect(textsOf(`${TREE} p`)).toEqual([]);
+    expect(textsOf('aside [role="status"]')).toEqual(['補助資料 1 件中 1 件']);
     await click('aside', '絞り込みを解除');
 
     expect(rows()).toHaveLength(4);
   });
 
-  it('別の種類のボタンを押すと切り替わり、もう一度押すとすべてに戻る。開いている文書では選択は変わらない', async () => {
+  it('別の種類のボタンを押すと切り替わり、もう一度押すと外れる。文書を開いただけでは、どれも押された状態にならない', async () => {
     await openApp([...files, { path: '料金.md', text: '# 料金' }]);
     const pressed = () => textsOf(`${KINDS} [aria-pressed="true"]`);
 
@@ -213,7 +227,7 @@ describe('絞り込み', () => {
     expect(rows()).toHaveLength(4);
   });
 
-  it('種類のボタンは、レベルの高い順にいつもすべて表示し、フォルダに無い種類は押せない', async () => {
+  it('種類のボタンは、レベルの高い順にいつもすべて表示し、選んでいなくてフォルダにも無い種類は押せない', async () => {
     await openApp([...files, { path: '料金.md', text: '# 料金' }]);
 
     expect(textsOf(`${KINDS} button`)).toEqual(['非常に粗い要約（雲）', '要約（凧）', 'ユーザー目的（海面）', 'サブ機能（魚）', '下位のサブ機能（貝）', '補助資料']);
@@ -265,13 +279,14 @@ describe('絞り込み', () => {
     });
 
     it('絞り込み中に閉じたまとまりは、ほかの文書を開いても閉じたままにする', async () => {
-      await openApp(files);
+      await openApp([...files, useCase('UC-4.md', '小屋を閉める', ['電話'])]);
       await click(TAGS, '電話');
       await click(TREE, '予約');
 
-      await click(TREE, 'UC-1');
+      await click(TREE, 'UC-4');
 
-      expect(rows()).toEqual(['UC-1小屋を営む']);
+      expect(textsOf('main h1')).toEqual(['小屋を閉める']);
+      expect(rows()).toEqual(['UC-1小屋を営む', 'UC-4小屋を閉める']);
     });
 
     it('絞り込みを解除すると、絞り込む前に閉じていたまとまりだけを閉じた状態に戻す', async () => {
@@ -307,7 +322,17 @@ describe('タグの一覧', () => {
   const toggleGroup = (name: string) => act(async () => container.querySelector<HTMLElement>(`${TAGS} [aria-label="「${name}」の下のタグ"]`)?.click());
   const manyTags = (count: number) => Array.from({ length: count }, (_, index) => `タグ${index + 1}`);
 
-  it('タグも、選んだタグも無ければ、表示しない', async () => {
+  it('見出しを押すと一覧を閉じ、もう一度押すと開く', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む', ['電話'])]);
+
+    await click(TAGS, 'タグ');
+    expect(tagRows()).toEqual([]);
+    await click(TAGS, 'タグ');
+
+    expect(tagRows()).toEqual(['電話1']);
+  });
+
+  it('タグが 1 つも無ければ、表示しない', async () => {
     await openApp([useCase('UC-1.md', '小屋を営む')]);
 
     expect(container.querySelector(TAGS)).toBeNull();
@@ -392,7 +417,32 @@ describe('タグの一覧', () => {
   describe('タグが多いとき', () => {
     const files = [useCase('UC-1.md', '小屋を営む', [...manyTags(12), '機能/予約']), useCase('UC-2.md', '宿泊を予約する', ['タグ12', '機能/予約'])];
 
-    it('下のタグは閉じておき、親の無いタグは件数の多い 8 個だけを表示する', async () => {
+    it.each([
+      [8, [], 8],
+      [9, ['ほか 1 件を表示'], 8],
+    ])('階層の無いタグが %i 個のとき、残りを表示するボタンは %j', async (count, buttons, shown) => {
+      const layered = Array.from({ length: 5 }, (_, index) => `機能/${index + 1}`);
+      await openApp([useCase('UC-1.md', '小屋を営む', [...manyTags(count), ...layered])]);
+
+      expect(textsOf(`${TAGS} button`).filter((text) => text?.startsWith('ほか'))).toEqual(buttons);
+      expect(tagRows()).toHaveLength(shown + 1);
+    });
+
+    it('全部で 12 個までなら、階層の無いタグが 8 個を超えても、すべて表示する', async () => {
+      await openApp([useCase('UC-1.md', '小屋を営む', manyTags(12))]);
+
+      expect(tagRows()).toHaveLength(12);
+    });
+
+    it('タグを探す欄に当てはまるタグは、8 個を超えても、すべて表示する', async () => {
+      await openApp(files);
+
+      await type('タグを名前で探す', 'タグ');
+
+      expect(tagRows()).toHaveLength(12);
+    });
+
+    it('下のタグは閉じておき、階層の無いタグは件数の多い 8 個だけを表示する', async () => {
       await openApp(files);
 
       expect(tagRows()).toEqual(['機能2', 'タグ122', 'タグ11', 'タグ21', 'タグ31', 'タグ41', 'タグ51', 'タグ61', 'タグ71']);
@@ -406,6 +456,8 @@ describe('タグの一覧', () => {
 
       expect(tagRows()).toHaveLength(14);
       expect(tagRows().slice(0, 2)).toEqual(['機能2', '予約2']);
+      await click(TAGS, '件数の多いものだけにする');
+      expect(tagRows()).toHaveLength(10);
     });
 
     it('タグを探す欄に文字を打つと、閉じたまとまりの中のタグも表示する', async () => {

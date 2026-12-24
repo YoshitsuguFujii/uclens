@@ -8,20 +8,24 @@ export function groupByLevel(useCases: UseCase[]): LevelGroup[] {
     .filter((group) => group.useCases.length > 0);
 }
 
-export type ScopeGroup = { scope: NamedDirectory; levels: LevelGroup[] };
-
-export function groupByScope(useCases: UseCase[]): ScopeGroup[] {
-  return [...Map.groupBy(useCases, ({ scope }) => scope.directory).values()].flatMap((members) =>
-    members[0] ? [{ scope: members[0].scope, levels: groupByLevel(members) }] : [],
-  );
-}
-
 /** levels と documents は直下のもので、下のカテゴリの分は children に入る。 */
 export type DirectoryNode = NamedDirectory & { levels: LevelGroup[]; documents: SupportingDocument[]; children: DirectoryNode[] };
 
-/** documents のうち、カテゴリに置かれていないものは入れない。 */
-export function groupByCategory(useCases: UseCase[], documents: SupportingDocument[]): DirectoryNode[] {
+/** いちばん上はスコープ。documents のうち、カテゴリに置かれていないものは入れない。 */
+export function buildDirectoryTree(useCases: UseCase[], documents: SupportingDocument[]): DirectoryNode[] {
   return nodesAt(0, useCases, documents);
+}
+
+/** 絞り込んでから木を作ると、残った UC の番号でまとまりの順が変わるので、作った木から外す。 */
+export function pruneDirectoryTree(nodes: DirectoryNode[], kept: ReadonlySet<UseCase | SupportingDocument>): DirectoryNode[] {
+  return nodes
+    .map((node) => ({
+      ...node,
+      levels: groupByLevel(node.levels.flatMap(({ useCases }) => useCases).filter((useCase) => kept.has(useCase))),
+      documents: node.documents.filter((document) => kept.has(document)),
+      children: pruneDirectoryTree(node.children, kept),
+    }))
+    .filter(({ levels, documents, children }) => levels.length + documents.length + children.length > 0);
 }
 
 export function hasCategories(useCases: UseCase[]): boolean {

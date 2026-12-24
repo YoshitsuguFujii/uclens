@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarkdownFile } from './snapshot';
-import { groupByCategory, groupByLevel, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from './tree';
+import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode, type LevelGroup } from './tree';
 import { buildWorkspace } from './workspace';
 
 const build = (files: MarkdownFile[]) => buildWorkspace({ rootPath: '/work/use-cases', coverage: 'directory', files, unloaded: [] });
@@ -32,7 +32,7 @@ it('レベルの高い順に UC をまとめ、レベルの分からない UC �
 it('スコープごとに、その中の UC をレベルでまとめる', () => {
   const { useCases } = build([useCase('hut/UC-1.md', '要約'), useCase('shop/UC-2.md', '要約'), useCase('hut/UC-3.md', 'サブ機能')]);
 
-  expect(groupByScope(useCases).map(({ scope, levels }) => [scope.name, idsByLevel(levels)])).toEqual([
+  expect(buildDirectoryTree(useCases, []).map(({ name, levels }) => [name, idsByLevel(levels)])).toEqual([
     ['hut', [['summary', ['UC-1']], ['subfunction', ['UC-3']]]],
     ['shop', [['summary', ['UC-2']]]],
   ]);
@@ -57,7 +57,7 @@ describe('カテゴリでのまとめ方', () => {
   ]);
 
   it('スコープ、カテゴリ、レベルの順にまとめ、カテゴリに置かれた補助資料だけを、そのカテゴリに入れる', () => {
-    expect(groupByCategory(useCases, plainDocuments).map(outline)).toEqual([
+    expect(buildDirectoryTree(useCases, plainDocuments).map(outline)).toEqual([
       {
         name: 'hut',
         levels: [['summary', ['UC-2']]],
@@ -76,9 +76,17 @@ describe('カテゴリでのまとめ方', () => {
   });
 
   it('UC が 1 件も残っていないカテゴリも、補助資料が残っていれば出す', () => {
-    expect(groupByCategory([], plainDocuments).map(outline)).toEqual([
+    expect(pruneDirectoryTree(buildDirectoryTree(useCases, plainDocuments), new Set(plainDocuments)).map(outline)).toEqual([
       { name: 'hut', levels: [], documents: [], children: [{ name: '予約', levels: [], documents: ['hut/予約/料金.md'], children: [] }] },
     ]);
+  });
+
+  it('文書を絞っても、まとまりの順は変えず、何も残らないまとまりだけを外す', () => {
+    const { useCases: numbered } = build([useCase('hut/UC-9.md'), useCase('hut/売店/UC-1.md'), useCase('hut/予約/UC-2.md'), useCase('hut/売店/UC-3.md'), useCase('shop/UC-4.md')]);
+    const kept = new Set(numbered.filter(({ id }) => id === 'UC-2' || id === 'UC-3'));
+
+    const names = ({ name, children }: DirectoryNode): unknown => [name, children.map(names)];
+    expect(pruneDirectoryTree(buildDirectoryTree(numbered, []), kept).map(names)).toEqual([['hut', [['売店', []], ['予約', []]]]]);
   });
 
   it('UC が 1 件でもカテゴリにあれば、カテゴリがあるとみなす', () => {
