@@ -1,6 +1,6 @@
 ---
 tags:
-  - front desk
+  - front desk/lending
   - overdue
   - identity
 ---

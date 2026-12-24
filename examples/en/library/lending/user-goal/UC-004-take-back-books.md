@@ -1,5 +1,5 @@
 ---
-tags: [front desk, notification]
+tags: [front desk/returns, notification]
 ---
 
 # UC-004: Take back books

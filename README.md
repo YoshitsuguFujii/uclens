@@ -166,19 +166,21 @@ The scope is the outermost directory that has use cases directly in it or in its
 
 ### Tags
 
-Use tags for words that cut across categories. Write them in YAML at the top of a use case or a supporting document.
+Use tags for words that cut across categories, or to group use cases that are not divided into directories. Write them in YAML at the top of a use case or a supporting document.
 
 ```markdown
 ---
 tags:
-  - front desk
+  - front desk/lending
   - overdue
 ---
 
 # UC-002: Borrow books
 ```
 
-You can also write `tags: [front desk, overdue]`. Tags that differ only in letter case or in full-width and half-width characters are treated as the same tag.
+You can also write `tags: [front desk/lending, overdue]`. Tags that differ only in letter case or in full-width and half-width characters are treated as the same tag.
+
+A `/` in a tag name makes a parent and a child. `front desk/lending` is a tag under `front desk`, and you can nest further, as in `a/b/c`. In the tag list, the parent becomes a heading; click it to keep the items that have that tag or any tag under it. A full-width `／` also works as the separator. Spaces around each part and extra `/` characters are ignored.
 
 Keys other than `tags` are not used. Front matter that can be read is not shown in the text. If it is not valid YAML, or if `tags` is not a list of strings, it is shown as written at the top of the text and the file has no tags.
 
