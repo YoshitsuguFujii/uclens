@@ -163,6 +163,30 @@ describe('絞り込み', () => {
     expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する']);
   });
 
+  it.each([
+    ['題名があれば、その下', '前書き。\n\n# 料金\n\n大人は 9000 円。', ['前書き。料金', '大人は 9000 円。']],
+    ['題名が無ければ、先頭', '大人は 9000 円。', ['', '大人は 9000 円。']],
+  ])('補助資料のタグは、%sに表示し、押すとそのタグで一覧を絞り込む', async (_, body, aroundTags) => {
+    await openApp([...files, { path: '料金.md', text: `---\ntags: [お金]\n---\n${body}` }]);
+    await click(TREE, body.includes('#') ? '料金' : '料金.md');
+
+    const tags = container.querySelector('main [aria-label="タグ"]');
+    expect([tags?.previousElementSibling, tags?.nextElementSibling].map((part) => part?.textContent.replaceAll('\n', ''))).toEqual(aroundTags);
+    await click('main', 'お金');
+
+    expect(selectedTags()).toEqual(['お金2']);
+    expect(rows()).toEqual(['UC-2宿泊を予約する', 'UC-3予約を取り消す', body.includes('#') ? '料金' : '料金.md']);
+  });
+
+  it('補助資料だけにあるタグは、0 件として一覧に表示し、押すとその補助資料だけを残す', async () => {
+    await openApp([...files, { path: '料金.md', text: '---\ntags: [お金, 改定]\n---\n# 料金' }]);
+    expect(textsOf(`${TAGS} li`)).toEqual(['お金2', '電話2', '改定0']);
+
+    await click(TAGS, '改定');
+
+    expect(rows()).toEqual(['料金']);
+  });
+
   it('打った文字とタグの両方に当てはまる UC だけを一覧に表示し、残った件数を示す', async () => {
     await openApp(files);
     await click(TAGS, 'お金');

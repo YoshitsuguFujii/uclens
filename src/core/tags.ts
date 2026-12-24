@@ -1,5 +1,5 @@
 import { foldWidthAndCase } from './foldWidthAndCase';
-import type { TagPath, UseCase } from './model';
+import type { PlainDocument, TagPath, UseCase } from './model';
 import { byNaturalOrder } from './naturalOrder';
 
 /** 区切りと空白だけなら、部分の無い並びになる。 */
@@ -34,8 +34,8 @@ export function withoutSameTags(tags: TagPath[]): TagPath[] {
 /** count は、そのタグか、その下のタグを持つ UC の数。 */
 export type TagNode = { tag: TagPath; count: number; children: TagNode[] };
 
-/** 書き方が分かれているタグは、最初の UC の書き方で出す。 */
-export function buildTagTree(useCases: UseCase[]): TagNode[] {
+/** 書き方が分かれているタグは、最初の UC の書き方で出す。補助資料だけにあるタグは、count が 0 になる。 */
+export function buildTagTree({ useCases, plainDocuments }: { useCases: UseCase[]; plainDocuments: PlainDocument[] }): TagNode[] {
   const roots: TagNode[] = [];
   const nodes = new Map<string, TagNode>();
   const nodeOf = (tag: TagPath): TagNode => {
@@ -51,6 +51,7 @@ export function buildTagTree(useCases: UseCase[]): TagNode[] {
     const tagged = new Set(tags.flatMap(withParents).map(nodeOf));
     for (const node of tagged) node.count += 1;
   }
+  for (const { tags } of plainDocuments) tags.forEach((tag) => nodeOf(tag));
   return sortTagTree(roots);
 }
 

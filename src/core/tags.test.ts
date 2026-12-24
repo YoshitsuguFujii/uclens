@@ -4,14 +4,13 @@ import { buildWorkspace } from './workspace';
 
 function treeOf(...tagsPerUseCase: string[]): TagNode[] {
   const files = tagsPerUseCase.map((tags, index) => ({ path: `UC-${index}.md`, text: `---\ntags: [${tags}]\n---\n# UC-${index}: 名前\n\n- レベル: 要約` }));
-  const memo = { path: 'notes.md', text: '---\ntags: [会員, 聞き取り]\n---\n# 聞き取りの記録' };
-  return buildTagTree(buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [...files, memo], unloaded: [] }).useCases);
+  return buildTagTree(buildWorkspace({ rootPath: '/work', coverage: 'directory', files, unloaded: [] }));
 }
 
 const namesOf = (nodes: TagNode[]) => flattenTagTree(nodes).map(({ tag }) => tagName(tag));
 
 describe('タグの木', () => {
-  it('UC の多い順、同じ数なら名前の順に並べ、書き方だけが違うタグを合わせて数え、補助資料は数えない', () => {
+  it('UC の多い順、同じ数なら名前の順に並べ、書き方だけが違うタグを合わせて数える', () => {
     expect(treeOf('会員, 電話', '会員, ＡＰＩ', '電話, 会員, api', 'b10, b9')).toEqual([
       { tag: ['会員'], count: 3, children: [] },
       { tag: ['ＡＰＩ'], count: 2, children: [] },
@@ -52,6 +51,19 @@ describe('タグの木', () => {
       ['機能/空き状況', 1],
     ]);
   });
+});
+
+it('補助資料のタグも木に入れ、件数には数えず、書き方は UC に合わせる', () => {
+  const files = [
+    { path: 'a.md', text: '---\ntags: [api, 機能/聞き取り, 取材]\n---\n# 聞き取りの記録' },
+    { path: 'UC-1.md', text: '---\ntags: [ＡＰＩ, 機能]\n---\n# UC-1: 名前\n\n- レベル: 要約' },
+  ];
+
+  expect(buildTagTree(buildWorkspace({ rootPath: '/work', coverage: 'directory', files, unloaded: [] }))).toEqual([
+    { tag: ['ＡＰＩ'], count: 1, children: [] },
+    { tag: ['機能'], count: 1, children: [{ tag: ['機能', '聞き取り'], count: 0, children: [] }] },
+    { tag: ['取材'], count: 0, children: [] },
+  ]);
 });
 
 describe('タグの木を名前で絞る', () => {

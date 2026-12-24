@@ -11,7 +11,7 @@ export function TagList() {
   const { workspace, filter, setFilter } = useReader();
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState('');
-  const tree = useMemo(() => buildTagTree(workspace.useCases), [workspace]);
+  const tree = useMemo(() => buildTagTree(workspace), [workspace]);
   const tagCount = flattenTagTree(tree).length;
   const selectedCount = filter.selectedTags.length;
   // 選んだあとにファイルからタグが消えても、解除できるようにする
