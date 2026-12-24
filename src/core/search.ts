@@ -7,7 +7,6 @@ export function searchDocuments<Document extends UseCase | PlainDocument>(docume
   return documents.filter((document) => includesAll([nameOf(document), ...document.tags.map(tagName)].join(' '), words));
 }
 
-/** 番号と題名だけで当たる文書を、タグを使って当たる文書より先に並べる。それぞれの中の順は変えない。 */
 export function searchNamesFirst<Document extends UseCase | PlainDocument>(documents: Document[], query: string): Document[] {
   const words = wordsOf(query);
   const found = searchDocuments(documents, query);
