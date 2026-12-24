@@ -90,7 +90,7 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
             ))
           )}
           <SupportingDocuments
-            documents={isCategorized ? documents.filter(({ placement }) => placement === null) : documents}
+            documents={documents.filter(({ placement }) => placement === null)}
             currentPath={currentPath}
           />
           {unreadable.length > 0 && (
