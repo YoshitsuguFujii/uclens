@@ -68,9 +68,16 @@ export type ParsedUseCase = DocumentBase & {
 
 export type ParsedDocument = PlainDocument | ParsedUseCase;
 
-export type Scope = { directory: string; name: string };
+/** directory は、読み込んだ場所からの相対パス。 */
+export type NamedDirectory = { directory: string; name: string };
 
-export type UseCase = ParsedUseCase & { scope: Scope };
+/** category は、スコープより下のディレクトリを、外側から並べたもの。レベルのディレクトリは含まない。 */
+export type Placement = { scope: NamedDirectory; category: NamedDirectory[] };
+
+export type UseCase = ParsedUseCase & Placement;
+
+/** placement は、置かれているカテゴリ。UC のあるカテゴリの中に置かれていなければ null。 */
+export type SupportingDocument = PlainDocument & { placement: Placement | null };
 
 export type Destination =
   | { kind: 'document'; path: string; fragment: string | null }

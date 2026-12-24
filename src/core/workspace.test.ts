@@ -110,6 +110,71 @@ describe('スコープ', () => {
   });
 });
 
+describe('カテゴリ', () => {
+  const at = (path: string): MarkdownFile => ({ ...useCase(/UC-\d+/.exec(path)?.[0] ?? '', '要約', '1. 頼む。'), path });
+  const placements = (paths: string[]) =>
+    build(paths.map(at)).useCases.map(({ id, scope, category }) => [id, scope.directory, category.map(({ directory }) => directory)]);
+
+  it('スコープのディレクトリとレベルのディレクトリの間にあるディレクトリを、外側から順にカテゴリとする', () => {
+    expect(placements(['hut/summary/UC-1.md', 'hut/予約/user-goal/UC-2.md', 'hut/予約/空き状況/subfunction/UC-3.md'])).toEqual([
+      ['UC-1', 'hut', []],
+      ['UC-2', 'hut', ['hut/予約']],
+      ['UC-3', 'hut', ['hut/予約', 'hut/予約/空き状況']],
+    ]);
+  });
+
+  it.each([
+    ['スコープの直下に UC がある', 'hut/UC-1.md'],
+    ['スコープのレベルのディレクトリに UC がある', 'hut/summary/UC-1.md'],
+  ])('%sとき、UC が孫のディレクトリにだけあっても、間のディレクトリをカテゴリとし、スコープを分けない', (_, path) => {
+    expect(placements([path, 'hut/予約/空き状況/UC-2.md'])).toEqual([
+      ['UC-1', 'hut', []],
+      ['UC-2', 'hut', ['hut/予約', 'hut/予約/空き状況']],
+    ]);
+  });
+
+  it('読み込んだ場所の直下に UC があるときは、その場所をスコープとし、下のディレクトリをカテゴリとする', () => {
+    expect(placements(['UC-1.md', '予約/UC-2.md'])).toEqual([
+      ['UC-1', '', []],
+      ['UC-2', '', ['予約']],
+    ]);
+  });
+
+  it('上のディレクトリが UC を持たなければ、並んだディレクトリをそれぞれスコープとし、カテゴリは無い', () => {
+    expect(placements(['systems/hut/UC-1.md', 'systems/shop/summary/UC-2.md', 'systems/hut-annex/UC-3.md'])).toEqual([
+      ['UC-1', 'systems/hut', []],
+      ['UC-2', 'systems/shop', []],
+      ['UC-3', 'systems/hut-annex', []],
+    ]);
+  });
+
+  it('レベルのディレクトリの下にカテゴリのディレクトリがあるときも、レベルをカテゴリに含めない', () => {
+    expect(placements(['hut/user-goal/UC-1.md', 'hut/user-goal/予約/UC-2.md'])).toEqual([
+      ['UC-1', 'hut', []],
+      ['UC-2', 'hut', ['hut/user-goal/予約']],
+    ]);
+  });
+
+  it('README に書かれた名前を使い、無ければディレクトリ名を使う', () => {
+    const readme = { path: 'README.md', text: '- `booking`: 予約と宿泊（電話を含む）' };
+    const { useCases } = build([readme, at('hut/UC-1.md'), at('hut/booking/空き状況/UC-2.md')]);
+
+    expect(useCases[1]?.category.map(({ name }) => name)).toEqual(['予約と宿泊', '空き状況']);
+  });
+
+  it.each([
+    ['カテゴリの直下', 'hut/予約/README.md', ['hut/予約']],
+    ['UC の無いディレクトリを挟んだ、カテゴリの下', 'hut/予約/空き状況/資料/表.md', ['hut/予約', 'hut/予約/空き状況']],
+    ['スコープの直下', 'hut/README.md', undefined],
+    ['UC の無いディレクトリ', 'hut/資料/表.md', undefined],
+    ['名前がカテゴリの名前で始まる、別のディレクトリ', 'hut/予約メモ/表.md', undefined],
+  ])('%sにある補助資料が置かれているカテゴリを求める', (_, path, category) => {
+    const { plainDocuments } = build([at('hut/UC-1.md'), at('hut/予約/空き状況/UC-2.md'), plain(path)]);
+
+    expect(plainDocuments[0]?.placement?.category.map(({ directory }) => directory)).toEqual(category);
+  });
+});
+
 describe('上位・下位', () => {
   it('明記された上位と、上位のステップ内のリンクからの推定を区別する', () => {
     expect(surroundingsOf(demo, demoPath('UC-005')).uppers).toEqual([

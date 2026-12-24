@@ -1,4 +1,4 @@
-import { LEVEL_ORDER, type Level, type Scope, type UseCase } from './model';
+import { LEVEL_ORDER, type Level, type NamedDirectory, type UseCase } from './model';
 
 export type LevelGroup = { level: Level | null; useCases: UseCase[] };
 
@@ -9,7 +9,7 @@ export function groupByLevel(useCases: UseCase[]): LevelGroup[] {
     .filter((group) => group.useCases.length > 0);
 }
 
-export type ScopeGroup = { scope: Scope; levels: LevelGroup[] };
+export type ScopeGroup = { scope: NamedDirectory; levels: LevelGroup[] };
 
 export function groupByScope(useCases: UseCase[]): ScopeGroup[] {
   return [...Map.groupBy(useCases, ({ scope }) => scope.directory).values()].flatMap((members) =>
