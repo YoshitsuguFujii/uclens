@@ -27,6 +27,21 @@ describe('タグの書き方', () => {
     expect(readFrontMatter(withFrontMatter('tags: [ＡＰＩ, 荷上げ, api, API]'))).toMatchObject({ tags: [['ＡＰＩ'], ['荷上げ']] });
   });
 
+  it.each([
+    ['/ で区切ると、上の階層から並べた部分になる', '機能/予約/変更', [['機能', '予約', '変更']]],
+    ['全角の / でも区切る', '機能／予約', [['機能', '予約']]],
+    ['部分の前後の空白は除き、中の空白は残す', ' 機能 / front desk ', [['機能', 'front desk']]],
+    ['先頭と末尾の / は無いものとする', '/機能/予約/', [['機能', '予約']]],
+    ['続いた / や、間が空白だけの / は 1 つとみなす', '機能// /予約', [['機能', '予約']]],
+    ['/ と空白だけなら、タグとして扱わない', ' / ／ ', []],
+  ])('%s', (_, tag, tags) => {
+    expect(readFrontMatter(withFrontMatter(`tags: ["${tag}"]`))).toMatchObject({ kind: 'read', tags });
+  });
+
+  it('階層のあるタグも、文字や / の書き方の違いだけなら 1 つにまとめ、親のタグとは分ける', () => {
+    expect(readFrontMatter(withFrontMatter('tags: [機能/ＡＰＩ, 機能 ／ api/, 機能]'))).toMatchObject({ tags: [['機能', 'ＡＰＩ'], ['機能']] });
+  });
+
   it('UC でない文書からも読む', () => {
     expect(parseDocument({ path: 'notes.md', text: withFrontMatter('tags: [荷上げ]', '# 聞き取り') })).toMatchObject({
       kind: 'document',

@@ -44,6 +44,36 @@ describe('絞り込み', () => {
     expect(isTagSelected(select('API', 'ａｐｉ'), readTag('API'))).toBe(false);
   });
 
+  describe('階層のあるタグ', () => {
+    const { useCases: layered } = buildWorkspace({
+      rootPath: '/work',
+      coverage: 'directory',
+      files: [
+        useCase('UC-1', '宿泊を予約する', '機能/予約, 電話'),
+        useCase('UC-2', '予約を変更する', '機能／予約/変更'),
+        useCase('UC-3', '小屋の機能を確かめる', '機能'),
+        useCase('UC-4', '寝具を選ぶ', '機能性, 予約'),
+        useCase('UC-5', '空きを知らせる', '機能/空き状況, 電話'),
+      ],
+      unloaded: [],
+    });
+
+    it.each([
+      ['親のタグを選ぶと、そのタグか、その下のタグを持つ UC になる', select('機能'), ['UC-1', 'UC-2', 'UC-3', 'UC-5']],
+      ['途中の階層のタグを選ぶと、別の親の下にある UC や、同じ名前だけのタグの UC は外れる', select('機能/予約'), ['UC-1', 'UC-2']],
+      ['いちばん下のタグを選ぶと、上のタグだけを持つ UC は外れる', select('機能/予約/変更'), ['UC-2']],
+      ['親のタグとほかのタグを選ぶと、両方に当てはまる UC になる', select('機能', '電話'), ['UC-1', 'UC-5']],
+      ['1 つの親の下にある 2 つのタグを選ぶと、両方を持つ UC が無ければ空になる', select('機能/予約', '機能/空き状況'), []],
+    ])('%s', (_, filter, ids) => {
+      expect(filterDocuments(layered, filter).map(({ id }) => id)).toEqual(ids);
+    });
+
+    it('親のタグを選んでも、その下のタグは選んだことにならず、別に選べる', () => {
+      expect(isTagSelected(select('機能'), readTag('機能/予約'))).toBe(false);
+      expect(isTagSelected(select('機能', '機能/予約'), readTag('機能'))).toBe(true);
+    });
+  });
+
   it('タグをまとめて外しても、文字での絞り込みは残す', () => {
     expect(idsIn(withoutTags({ ...select('会員', 'API'), text: '予約' }))).toEqual(['UC-1']);
   });

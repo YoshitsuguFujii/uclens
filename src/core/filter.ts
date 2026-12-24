@@ -1,8 +1,8 @@
 import type { PlainDocument, TagPath, UseCase } from './model';
 import { searchDocuments } from './search';
-import { isSameTag } from './tags';
+import { isSameTag, isTagWithin } from './tags';
 
-/** tags は、選んだタグ。 */
+/** tags は、選んだタグ。その下のタグを持つ文書も当てはまる。 */
 export type DocumentFilter = { text: string; tags: readonly TagPath[] };
 
 export const NO_FILTER: DocumentFilter = { text: '', tags: [] };
@@ -12,7 +12,7 @@ export function isFiltering({ text, tags }: DocumentFilter): boolean {
 }
 
 export function filterDocuments<Document extends UseCase | PlainDocument>(documents: Document[], { text, tags }: DocumentFilter): Document[] {
-  return searchDocuments(documents, text).filter((document) => tags.every((selected) => document.tags.some((tag) => isSameTag(tag, selected))));
+  return searchDocuments(documents, text).filter((document) => tags.every((selected) => document.tags.some((tag) => isTagWithin(tag, selected))));
 }
 
 export function isTagSelected({ tags }: DocumentFilter, tag: TagPath): boolean {

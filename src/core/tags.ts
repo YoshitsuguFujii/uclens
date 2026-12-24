@@ -2,9 +2,12 @@ import { foldWidthAndCase } from './foldWidthAndCase';
 import type { TagPath, UseCase } from './model';
 import { byNaturalOrder } from './naturalOrder';
 
-/** 名前が空なら、部分の無い並びになる。 */
+/** 空の部分は詰める。区切りと空白だけなら、部分の無い並びになる。 */
 export function readTag(written: string): TagPath {
-  return [written.trim()].filter((part) => part !== '');
+  return written
+    .split(/[/／]/)
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
 }
 
 export function tagName(tag: TagPath): string {
@@ -18,6 +21,11 @@ export function tagKey(tag: TagPath): string {
 
 export function isSameTag(a: TagPath, b: TagPath): boolean {
   return tagKey(a) === tagKey(b);
+}
+
+/** 同じタグか、その下のタグか。名前の部分ごとに比べるので、「機能性」は「機能」の下にならない。 */
+export function isTagWithin(tag: TagPath, ancestor: TagPath): boolean {
+  return isSameTag(tag.slice(0, ancestor.length), ancestor);
 }
 
 /** 書かれた順のまま、同じタグは最初の書き方だけを残す。 */
