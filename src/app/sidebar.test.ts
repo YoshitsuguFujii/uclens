@@ -273,6 +273,24 @@ describe('絞り込み', () => {
     expect(container.querySelector(TREE)?.scrollTop).toBe(0);
   });
 
+  it('絞り込みを始めると一覧を先頭から表示し、解除すると開いている文書の行を表示する', async () => {
+    await openApp(files);
+    await click(TREE, 'UC-3');
+    const tree = container.querySelector(TREE);
+    const scrolledTo: (string | null)[] = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      scrolledTo.push(this.textContent);
+    });
+    if (tree) tree.scrollTop = 100;
+
+    await click(TAGS, 'お金');
+    expect(tree?.scrollTop).toBe(0);
+    expect(scrolledTo).toEqual([]);
+    await click('aside', '絞り込みを解除');
+
+    expect(scrolledTo).toEqual(['UC-3予約を取り消す']);
+  });
+
   it('当てはまるものが無ければ、無いことを示す', async () => {
     await openApp(files);
 

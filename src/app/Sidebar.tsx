@@ -31,14 +31,13 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
   const unreadable = unreadablePaths(workspace);
   const disclosure = useDisclosureUnderFilter(filter);
 
+  useEffect(() => showCurrentRow(tree.current), [currentPath, isCategorized]);
+
   // 条件を変える前のスクロールの位置が残ると、残ったものの先頭が隠れる
   useLayoutEffect(() => {
-    if (tree.current) tree.current.scrollTop = 0;
+    if (!isFiltering(filter)) showCurrentRow(tree.current);
+    else if (tree.current) tree.current.scrollTop = 0;
   }, [filter]);
-
-  useEffect(() => {
-    tree.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-  }, [currentPath, isCategorized, isFiltered]);
 
   return (
     <aside className="flex w-[330px] flex-none flex-col border-r border-line bg-side print:hidden">
@@ -108,6 +107,10 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
       <TagList />
     </aside>
   );
+}
+
+function showCurrentRow(tree: HTMLElement | null) {
+  tree?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
 }
 
 function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
