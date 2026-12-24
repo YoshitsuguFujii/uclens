@@ -19,4 +19,4 @@
 
 ## 関連情報
 
-- 関連する UC: [UC-009 小屋を一シーズン営む](../../hut-operations/summary/UC-009-hut-operations-summary-run-a-season.md)
+- 関連する UC: [UC-009 小屋を一シーズン営む](../../../../hut-operations/summary/UC-009-hut-operations-summary-run-a-season.md)

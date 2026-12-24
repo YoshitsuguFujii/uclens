@@ -1,3 +1,10 @@
+---
+tags:
+  - お金
+  - 天候
+  - 食事
+---
+
 # UC-003: 宿泊を予約する
 
 - スコープ: やまどまり（予約のアプリと、小屋の受付の画面）
@@ -18,7 +25,7 @@
 ## 主成功シナリオ
 
 1. 登山者は、泊まりたい小屋・日・人数を示す。
-2. システムは、[空きを確かめ](../subfunction/UC-007-yamadomari-subfunction-check-availability.md)、一人あたりの料金と夕食の時刻を示す。
+2. システムは、[空きを確かめ](../空き状況/subfunction/UC-007-yamadomari-subfunction-check-availability.md)、一人あたりの料金と夕食の時刻を示す。
 3. 登山者は、代表者の名前と登山の計画、食事の要否を伝える。
 4. システムは、日没までに着ける計画かを確かめ、予約金の額を示す。
 5. 登山者は予約金を支払う。システムは、[支払いを受け付ける](../subfunction/UC-008-yamadomari-subfunction-take-a-payment.md)。
@@ -67,10 +74,10 @@
 ## 関連情報
 
 - 二次アクター: 決済サービス、気象情報の提供元
-- 上位の UC: [UC-001](../summary/UC-001-yamadomari-summary-secure-a-stay-and-return-safely.md) ステップ 2
+- 上位の UC: [UC-001](../../summary/UC-001-yamadomari-summary-secure-a-stay-and-return-safely.md) ステップ 2
 - 関連する UC: 泊まる日を変えるのは [UC-004 予約を変更・取り消す](./UC-004-yamadomari-user-goal-change-or-cancel-a-booking.md)
-- まだ作っていないところ: [UC-003 の実装で足りないこと](../../supporting/UC-003-unfinished.md)
-- 予約金を取る理由: [無断で来ない客と食材の無駄](../../../_docs/thinking/booking-deposit.md)
+- まだ作っていないところ: [UC-003 の実装で足りないこと](../UC-003-unfinished.md)
+- 予約金を取る理由: [無断で来ない客と食材の無駄](../../../../_docs/thinking/booking-deposit.md)
 - これから決めること:
   - 小屋に犬を連れてきてよいか
   - キャンセル待ちに入れる人数（2a2）に、上限を置くか

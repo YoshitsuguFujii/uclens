@@ -1,3 +1,7 @@
+---
+tags: [overdue]
+---
+
 # Lending rules
 
 The rules the lending system uses to decide whether an item may be lent and when it is due. They live here so that the use cases stay the same when a number changes.

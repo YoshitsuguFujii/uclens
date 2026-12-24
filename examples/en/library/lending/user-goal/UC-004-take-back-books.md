@@ -1,3 +1,7 @@
+---
+tags: [front desk, notification]
+---
+
 # UC-004: Take back books
 
 - Scope: Komorebi Library lending system
@@ -39,5 +43,5 @@
 ## Related information
 
 - Secondary actors: Member, Notification service
-- Parent use case: [UC-001](../summary/UC-001-read-a-book.md) step 4
+- Parent use case: [UC-001](../../summary/UC-001-read-a-book.md) step 4
 - Related use cases: A held book is handed over in [UC-002 Borrow books](./UC-002-borrow-books.md)

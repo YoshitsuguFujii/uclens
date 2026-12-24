@@ -8,13 +8,13 @@
 
 ## 主成功シナリオ
 
-1. 利用者は、読みたい本を探す。貸し出し中なら、[本を予約する](../user-goal/UC-003-reserve-a-book.md)。
-2. 利用者は、[本を借りる](../user-goal/UC-002-borrow-books.md)。
+1. 利用者は、読みたい本を探す。貸し出し中なら、[本を予約する](../reservation/user-goal/UC-003-reserve-a-book.md)。
+2. 利用者は、[本を借りる](../lending/user-goal/UC-002-borrow-books.md)。
 3. 利用者は、本を読む。返す日までに読み終わらなければ、貸出の延長を頼む。
-4. 利用者は、本を返しに来る。司書は、[返却を受け付ける](../user-goal/UC-004-take-back-books.md)。
+4. 利用者は、本を返しに来る。司書は、[返却を受け付ける](../lending/user-goal/UC-004-take-back-books.md)。
 5. 利用者は、読みたい本があるあいだ、ステップ 1〜4 を繰り返す。
 
 ## 関連情報
 
 - 二次アクター: 司書
-- きまり: [貸出のきまり](../../supporting/lending-rules.md)
+- きまり: [貸出のきまり](../lending/lending-rules.md)
