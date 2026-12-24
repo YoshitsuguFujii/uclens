@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterDocuments, isFiltering, isTagSelected, NO_FILTER, toggleTag, withoutTags, type DocumentFilter } from './filter';
-import { countTags, searchTags } from './tags';
+import { countTags, readTag, searchTags } from './tags';
 import { buildWorkspace } from './workspace';
 
 const useCase = (id: string, title: string, tags: string) => ({
@@ -21,7 +21,7 @@ const { useCases, plainDocuments } = buildWorkspace({
   unloaded: [],
 });
 
-const select = (...tags: string[]) => tags.reduce(toggleTag, NO_FILTER);
+const select = (...tags: string[]) => tags.map(readTag).reduce(toggleTag, NO_FILTER);
 const idsIn = (filter: DocumentFilter) => filterDocuments(useCases, filter).map(({ id }) => id);
 
 describe('絞り込み', () => {
@@ -40,8 +40,8 @@ describe('絞り込み', () => {
   });
 
   it('選んだタグをもう一度選ぶと外れ、文字の違いだけのタグも同じタグとして扱う', () => {
-    expect(isTagSelected(select('API'), 'ａｐｉ')).toBe(true);
-    expect(isTagSelected(select('API', 'ａｐｉ'), 'API')).toBe(false);
+    expect(isTagSelected(select('API'), readTag('ａｐｉ'))).toBe(true);
+    expect(isTagSelected(select('API', 'ａｐｉ'), readTag('API'))).toBe(false);
   });
 
   it('タグをまとめて外しても、文字での絞り込みは残す', () => {
@@ -63,15 +63,15 @@ describe('タグの一覧', () => {
     const more = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [useCase('UC-5', '', 'b10, b9')], unloaded: [] });
 
     expect(countTags([...useCases, ...more.useCases])).toEqual([
-      { tag: '会員', count: 3 },
-      { tag: 'ＡＰＩ', count: 2 },
-      { tag: '電話', count: 2 },
-      { tag: 'b9', count: 1 },
-      { tag: 'b10', count: 1 },
+      { tag: ['会員'], count: 3 },
+      { tag: ['ＡＰＩ'], count: 2 },
+      { tag: ['電話'], count: 2 },
+      { tag: ['b9'], count: 1 },
+      { tag: ['b10'], count: 1 },
     ]);
   });
 
   it('名前の一部で、一覧を絞る', () => {
-    expect(searchTags(countTags(useCases), ' api ').map(({ tag }) => tag)).toEqual(['ＡＰＩ']);
+    expect(searchTags(countTags(useCases), ' api ').map(({ tag }) => tag)).toEqual([['ＡＰＩ']]);
   });
 });

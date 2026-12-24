@@ -42,11 +42,14 @@ export function fieldsOf(sections: Section[]): Field[] {
 
 export type UnparsedSection = { reason: string; line: number };
 
+/** タグの名前の各部分を、上の階層から、書かれたままの文字で並べたもの。 */
+export type TagPath = readonly string[];
+
 type DocumentBase = {
   path: string;
   title: string;
   /** Front Matter に書かれた順。同じタグは 1 つにまとめてある。 */
-  tags: string[];
+  tags: TagPath[];
   /** Front Matter の行は、読み取れたなら空行に、読み取れなければコードに置き換えてある。行数は、ファイルと同じ。 */
   source: string;
   /** 節ごとに描くときに、節の外にあるリンクの定義を補う。 */

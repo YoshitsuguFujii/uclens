@@ -1,10 +1,11 @@
 import { parse } from 'yaml';
-import { withoutSameTags } from './tags';
+import type { TagPath } from './model';
+import { readTag, withoutSameTags } from './tags';
 
 /** text は、開きと閉じの --- を含む、書かれたままの行。 */
 export type FrontMatter =
   | { kind: 'absent' }
-  | { kind: 'read'; text: string; tags: string[] }
+  | { kind: 'read'; text: string; tags: TagPath[] }
   | { kind: 'unreadable'; text: string };
 
 export function readFrontMatter(source: string): FrontMatter {
@@ -31,14 +32,14 @@ const BLOCK = /^---[ \t]*\n(.*?)\n---[ \t]*(?=\n|$)/s;
 /** 区切り線で始まり、次の区切り線までに見出しや箇条書きがある文書と見分ける。 */
 const STARTS_WITH_KEY = /^(?:#.*\n)*[^\s#\->|*`].*?:(?:\s|$)/;
 
-function readTags(yaml: string): string[] | null {
+function readTags(yaml: string): TagPath[] | null {
   const content = parseYaml(yaml);
   if (typeof content !== 'object' || content === null) return null;
   // 値を書かずに「tags:」とだけある行は、空の文字列になる
   const tags = 'tags' in content ? content.tags : '';
   if (tags === '') return [];
   if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string')) return null;
-  return withoutSameTags(tags.map((tag) => tag.trim()).filter((tag) => tag !== ''));
+  return withoutSameTags(tags.map(readTag).filter((tag) => tag.length > 0));
 }
 
 function parseYaml(yaml: string): unknown {

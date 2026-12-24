@@ -1,33 +1,29 @@
-import type { PlainDocument, UseCase } from './model';
+import type { PlainDocument, TagPath, UseCase } from './model';
 import { searchDocuments } from './search';
-import { tagKey } from './tags';
+import { isSameTag } from './tags';
 
-/** tagKeys は、選んだタグを tagKey でそろえたもの。 */
-export type DocumentFilter = { text: string; tagKeys: ReadonlySet<string> };
+/** tags は、選んだタグ。 */
+export type DocumentFilter = { text: string; tags: readonly TagPath[] };
 
-export const NO_FILTER: DocumentFilter = { text: '', tagKeys: new Set() };
+export const NO_FILTER: DocumentFilter = { text: '', tags: [] };
 
-export function isFiltering({ text, tagKeys }: DocumentFilter): boolean {
-  return text.trim() !== '' || tagKeys.size > 0;
+export function isFiltering({ text, tags }: DocumentFilter): boolean {
+  return text.trim() !== '' || tags.length > 0;
 }
 
-export function filterDocuments<Document extends UseCase | PlainDocument>(documents: Document[], { text, tagKeys }: DocumentFilter): Document[] {
-  return searchDocuments(documents, text).filter((document) => {
-    const written = new Set(document.tags.map(tagKey));
-    return [...tagKeys].every((key) => written.has(key));
-  });
+export function filterDocuments<Document extends UseCase | PlainDocument>(documents: Document[], { text, tags }: DocumentFilter): Document[] {
+  return searchDocuments(documents, text).filter((document) => tags.every((selected) => document.tags.some((tag) => isSameTag(tag, selected))));
 }
 
-export function isTagSelected({ tagKeys }: DocumentFilter, tag: string): boolean {
-  return tagKeys.has(tagKey(tag));
+export function isTagSelected({ tags }: DocumentFilter, tag: TagPath): boolean {
+  return tags.some((selected) => isSameTag(selected, tag));
 }
 
-export function toggleTag(filter: DocumentFilter, tag: string): DocumentFilter {
-  const tagKeys = new Set(filter.tagKeys);
-  if (!tagKeys.delete(tagKey(tag))) tagKeys.add(tagKey(tag));
-  return { ...filter, tagKeys };
+export function toggleTag(filter: DocumentFilter, tag: TagPath): DocumentFilter {
+  const others = filter.tags.filter((selected) => !isSameTag(selected, tag));
+  return { ...filter, tags: isTagSelected(filter, tag) ? others : [...others, tag] };
 }
 
 export function withoutTags(filter: DocumentFilter): DocumentFilter {
-  return { ...filter, tagKeys: NO_FILTER.tagKeys };
+  return { ...filter, tags: NO_FILTER.tags };
 }

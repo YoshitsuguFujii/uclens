@@ -1,4 +1,4 @@
-import { foldWidthAndCase } from './search';
+import { foldWidthAndCase } from './foldWidthAndCase';
 
 /** offset は、かたまりの中の UTF-16 の位置。 */
 export type TextPosition = { chunkIndex: number; offset: number };

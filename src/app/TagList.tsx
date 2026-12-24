@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { withoutTags } from '../core/filter';
-import { countTags, searchTags } from '../core/tags';
+import { countTags, searchTags, tagKey } from '../core/tags';
 import { GroupHeader } from './Group';
 import { useReader } from './ReaderContext';
 import { TagChip } from './TagChip';
@@ -13,7 +13,7 @@ export function TagList() {
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState('');
   const tags = useMemo(() => countTags(workspace.useCases), [workspace]);
-  const selectedCount = filter.tagKeys.size;
+  const selectedCount = filter.tags.length;
   // 選んだあとにファイルからタグが消えても、解除できるようにする
   if (tags.length === 0 && selectedCount === 0) return null;
 
@@ -49,7 +49,7 @@ export function TagList() {
           )}
           <ul className="mt-1.5 flex max-h-36 flex-wrap gap-1 overflow-auto p-0.5">
             {shown.map(({ tag, count }) => (
-              <li key={tag} className="flex max-w-full">
+              <li key={tagKey(tag)} className="flex max-w-full">
                 <TagChip tag={tag} count={count} />
               </li>
             ))}

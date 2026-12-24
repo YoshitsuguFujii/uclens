@@ -9,13 +9,13 @@ const withFrontMatter = (yaml: string, body = USE_CASE) => `---\n${yaml}\n---\n$
 
 describe('タグの書き方', () => {
   it.each([
-    ['行ごとに並べる', 'tags:\n  - 荷上げ\n  - Food', ['荷上げ', 'Food']],
-    ['字下げせずに並べる', 'tags:\n- 荷上げ\n- Food', ['荷上げ', 'Food']],
-    ['[ ] の中に並べる', 'tags: [荷上げ, Food]', ['荷上げ', 'Food']],
-    ['引用符で囲む', `tags: ["荷上げ: 夏", 'Food']`, ['荷上げ: 夏', 'Food']],
-    ['1 つだけ', 'tags: [荷上げ]', ['荷上げ']],
-    ['数字や、数字に見える値', 'tags: [2026, 1.10]', ['2026', '1.10']],
-    ['ほかの項目やコメントの後ろ', '# 分類\ntitle: 荷上げ\ntags: [荷上げ]', ['荷上げ']],
+    ['行ごとに並べる', 'tags:\n  - 荷上げ\n  - Food', [['荷上げ'], ['Food']]],
+    ['字下げせずに並べる', 'tags:\n- 荷上げ\n- Food', [['荷上げ'], ['Food']]],
+    ['[ ] の中に並べる', 'tags: [荷上げ, Food]', [['荷上げ'], ['Food']]],
+    ['引用符で囲む', `tags: ["荷上げ: 夏", 'Food']`, [['荷上げ: 夏'], ['Food']]],
+    ['1 つだけ', 'tags: [荷上げ]', [['荷上げ']]],
+    ['数字や、数字に見える値', 'tags: [2026, 1.10]', [['2026'], ['1.10']]],
+    ['ほかの項目やコメントの後ろ', '# 分類\ntitle: 荷上げ\ntags: [荷上げ]', [['荷上げ']]],
     ['値が無い', 'tags:', []],
     ['空のリスト', 'tags: []', []],
     ['tags の項目が無い', 'title: 荷上げ', []],
@@ -24,19 +24,19 @@ describe('タグの書き方', () => {
   });
 
   it('全角と半角、大文字と小文字だけが違うタグを、最初の書き方で 1 つにまとめる', () => {
-    expect(readFrontMatter(withFrontMatter('tags: [ＡＰＩ, 荷上げ, api, API]'))).toMatchObject({ tags: ['ＡＰＩ', '荷上げ'] });
+    expect(readFrontMatter(withFrontMatter('tags: [ＡＰＩ, 荷上げ, api, API]'))).toMatchObject({ tags: [['ＡＰＩ'], ['荷上げ']] });
   });
 
   it('UC でない文書からも読む', () => {
     expect(parseDocument({ path: 'notes.md', text: withFrontMatter('tags: [荷上げ]', '# 聞き取り') })).toMatchObject({
       kind: 'document',
       title: '聞き取り',
-      tags: ['荷上げ'],
+      tags: [['荷上げ']],
     });
   });
 
   it('BOM と CRLF のあるファイルからも読む', () => {
-    expect(parseUseCase(`\uFEFF${withFrontMatter('tags: [荷上げ]')}`.replaceAll('\n', '\r\n')).tags).toEqual(['荷上げ']);
+    expect(parseUseCase(`\uFEFF${withFrontMatter('tags: [荷上げ]')}`.replaceAll('\n', '\r\n')).tags).toEqual([['荷上げ']]);
   });
 });
 
@@ -57,7 +57,7 @@ describe('読み取れた Front Matter', () => {
     const { tags, source, sections, id, title, level, stepNumbers } = parseUseCase(withFrontMatter('title: 別の題名\ntags: [荷上げ]'));
     const plain = parseUseCase(USE_CASE);
 
-    expect(tags).toEqual(['荷上げ']);
+    expect(tags).toEqual([['荷上げ']]);
     expect(source.trimStart()).toBe(USE_CASE);
     expect({ id, title, level, stepNumbers }).toEqual({ id: plain.id, title: plain.title, level: plain.level, stepNumbers: plain.stepNumbers });
     expect(sections.map(({ kind, heading }) => [kind, heading])).toEqual(plain.sections.map(({ kind, heading }) => [kind, heading]));
