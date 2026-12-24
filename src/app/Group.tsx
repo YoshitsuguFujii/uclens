@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useGroupDisclosure } from './groupDisclosure';
 import { DisclosureIcon } from './icons';
 
 type GroupHeaderProps = {
@@ -32,10 +33,11 @@ export function GroupHeader({ label, title, note, indent, isOpen, onToggle, look
   );
 }
 
-type GroupProps = { label: ReactNode; title?: string; note?: string; indent: number; icon?: ReactNode; children: ReactNode };
+type GroupProps = { id: string; label: ReactNode; title?: string; note?: string; indent: number; icon?: ReactNode; children: ReactNode };
 
-export function Group({ label, title, note, indent, icon, children }: GroupProps) {
-  const [isOpen, setIsOpen] = useState(true);
+export function Group({ id, label, title, note, indent, icon, children }: GroupProps) {
+  const disclosure = useGroupDisclosure();
+  const isOpen = disclosure.isOpen(id);
   const look = icon ? 'folder' : indent === 0 ? 'section' : 'sub';
   return (
     <div className={look === 'section' ? 'mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0' : undefined}>
@@ -47,7 +49,7 @@ export function Group({ label, title, note, indent, icon, children }: GroupProps
         icon={icon}
         look={look}
         isOpen={isOpen}
-        onToggle={() => setIsOpen(!isOpen)}
+        onToggle={() => disclosure.toggle(id)}
       />
       {isOpen && (
         <div className="relative">

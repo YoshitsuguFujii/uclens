@@ -181,14 +181,51 @@ describe('絞り込み', () => {
     expect(textsOf(TREE)).toEqual(['当てはまるユースケースがありません']);
   });
 
-  it('閉じていたカテゴリの中の UC も、当てはまれば表示する', async () => {
-    await openApp(files);
-    await click(TREE, '予約');
-    expect(rows()).toEqual(['UC-1小屋を営む']);
+  describe('まとまりを閉じているとき', () => {
+    it('絞り込みを始めると、閉じていたカテゴリの中の UC も、当てはまれば表示する', async () => {
+      await openApp(files);
+      await click(TREE, '予約');
+      expect(rows()).toEqual(['UC-1小屋を営む']);
 
-    await click(TAGS, 'お金');
+      await click(TAGS, 'お金');
 
-    expect(rows()).toEqual(['UC-2宿泊を予約する', 'UC-3予約を取り消す']);
+      expect(rows()).toEqual(['UC-2宿泊を予約する', 'UC-3予約を取り消す']);
+    });
+
+    it.each([
+      ['タグ', () => click(TAGS, '電話'), ['UC-2宿泊を予約する']],
+      ['打った文字', () => type('一覧を絞り込む', '取り消'), ['UC-3予約を取り消す']],
+    ])('絞り込み中に閉じたカテゴリの中の UC も、%sを変えて当てはまれば表示する', async (_, changeFilter, found) => {
+      await openApp(files);
+      await click(TAGS, 'お金');
+      await click(TREE, '予約');
+      expect(rows()).toEqual([]);
+
+      await changeFilter();
+
+      expect(rows()).toEqual(found);
+    });
+
+    it('絞り込み中に閉じたまとまりは、ほかの文書を開いても閉じたままにする', async () => {
+      await openApp(files);
+      await click(TAGS, '電話');
+      await click(TREE, '予約');
+
+      await click(TREE, 'UC-1');
+
+      expect(rows()).toEqual(['UC-1小屋を営む']);
+    });
+
+    it('絞り込みを解除すると、絞り込む前に閉じていたまとまりだけを閉じた状態に戻す', async () => {
+      await openApp([...files, useCase('受付/UC-4.md', '到着を受け付ける', ['お金'])]);
+      await click(TREE, '予約');
+      await click(TAGS, 'お金');
+      await click(TREE, '受付');
+
+      await click(TAGS, '解除');
+
+      expect(rows()).toEqual(['UC-1小屋を営む', 'UC-4到着を受け付ける']);
+    });
   });
 
   it('選んだタグがファイルから無くなっても、解除できる', async () => {

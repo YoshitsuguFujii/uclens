@@ -4,6 +4,7 @@ import { topOf, type SupportingDocument } from '../core/model';
 import { groupByCategory, groupByLevel, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from '../core/tree';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
+import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
 import { DocumentIcon, FolderIcon } from './icons';
 import { LevelMark, LEVELS } from './level';
 import { UNREADABLE_EXPLANATION } from './Markdown';
@@ -33,6 +34,9 @@ export function Sidebar({ currentPath }: SidebarProps) {
   const useCases = filterDocuments(workspace.useCases, filter);
   const documents = filterDocuments(workspace.plainDocuments, filter);
   const unreadable = unreadablePaths(workspace);
+  const { isOpen, toggle } = useDisclosureUnderFilter(filter);
+  const idInGrouping = (id: string) => `${grouping}\n${id}`;
+  const disclosure = { isOpen: (id: string) => isOpen(idInGrouping(id)), toggle: (id: string) => toggle(idInGrouping(id)) };
 
   useEffect(() => {
     tree.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
@@ -63,31 +67,34 @@ export function Sidebar({ currentPath }: SidebarProps) {
           </p>
         )}
       </div>
-      {/* 閉じたまとまりの中に、絞り込みで残ったものが隠れないように、絞り込みを始めたら開いた状態から作り直す */}
+      {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みを始めたら作り直す */}
       <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-0 flex-1 overflow-auto px-2 pb-3">
-        {isFiltered && useCases.length === 0 && <p className="px-2 py-1 text-muted">当てはまるユースケースがありません</p>}
-        {grouping === 'category' && <CategorizedScopes scopes={groupByCategory(useCases, documents)} currentPath={currentPath} />}
-        {grouping === 'scope' &&
-          groupByScope(useCases).map(({ scope, levels }) => (
-            <Group key={scope.directory} label={scope.name} title={directoryTitle(scope.directory)} indent={0}>
-              <LevelGroups levels={levels} indent={1} currentPath={currentPath} />
-            </Group>
-          ))}
-        {grouping === 'level' && <LevelGroups levels={groupByLevel(useCases)} indent={0} currentPath={currentPath} showsMetaphor />}
-        <SupportingDocuments
-          documents={grouping === 'category' ? documents.filter(({ placement }) => placement === null) : documents}
-          indent={0}
-          currentPath={currentPath}
-        />
-        {unreadable.length > 0 && (
-          <Group label="読み込めなかったもの" note={String(unreadable.length)} indent={0}>
-            {unreadable.map((path) => (
-              <p key={path} title={UNREADABLE_EXPLANATION} className="py-[3px] pr-2 text-muted [overflow-wrap:anywhere]" style={{ paddingLeft: indentation(1) }}>
-                {path}
-              </p>
+        <GroupDisclosureContext value={disclosure}>
+          {isFiltered && useCases.length === 0 && <p className="px-2 py-1 text-muted">当てはまるユースケースがありません</p>}
+          {grouping === 'category' && <CategorizedScopes scopes={groupByCategory(useCases, documents)} currentPath={currentPath} />}
+          {grouping === 'scope' &&
+            groupByScope(useCases).map(({ scope, levels }) => (
+              <Group key={scope.directory} id={scope.directory} label={scope.name} title={directoryTitle(scope.directory)} indent={0}>
+                <LevelGroups directory={scope.directory} levels={levels} indent={1} currentPath={currentPath} />
+              </Group>
             ))}
-          </Group>
-        )}
+          {grouping === 'level' && <LevelGroups directory="" levels={groupByLevel(useCases)} indent={0} currentPath={currentPath} showsMetaphor />}
+          <SupportingDocuments
+            directory=""
+            documents={grouping === 'category' ? documents.filter(({ placement }) => placement === null) : documents}
+            indent={0}
+            currentPath={currentPath}
+          />
+          {unreadable.length > 0 && (
+            <Group id={groupId('', '読み込めなかったもの')} label="読み込めなかったもの" note={String(unreadable.length)} indent={0}>
+              {unreadable.map((path) => (
+                <p key={path} title={UNREADABLE_EXPLANATION} className="py-[3px] pr-2 text-muted [overflow-wrap:anywhere]" style={{ paddingLeft: indentation(1) }}>
+                  {path}
+                </p>
+              ))}
+            </Group>
+          )}
+        </GroupDisclosureContext>
       </nav>
       <TagList />
     </aside>
@@ -96,8 +103,8 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
 function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
   return scopes.map(({ directory, name, levels, children }) => (
-    <Group key={directory} label={name} title={directoryTitle(directory)} indent={0}>
-      <LevelGroups levels={levels} indent={1} currentPath={currentPath} />
+    <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
+      <LevelGroups directory={directory} levels={levels} indent={1} currentPath={currentPath} />
       {children.map((category) => (
         <div key={category.directory} className="my-1.5 ml-4 rounded-lg bg-category py-0.5">
           <CategoryGroup category={category} indent={0} currentPath={currentPath} />
@@ -111,14 +118,19 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
 function CategoryGroup({ category, indent, currentPath }: { category: DirectoryNode; indent: number; currentPath: string }) {
   const { directory, name, levels, documents, children } = category;
   return (
-    <Group label={name} title={directoryTitle(directory)} indent={indent} icon={<FolderIcon />}>
-      <LevelGroups levels={levels} indent={indent + 1} currentPath={currentPath} />
+    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<FolderIcon />}>
+      <LevelGroups directory={directory} levels={levels} indent={indent + 1} currentPath={currentPath} />
       {children.map((child) => (
         <CategoryGroup key={child.directory} category={child} indent={indent + 1} currentPath={currentPath} />
       ))}
-      <SupportingDocuments documents={documents} indent={indent + 1} currentPath={currentPath} />
+      <SupportingDocuments directory={directory} documents={documents} indent={indent + 1} currentPath={currentPath} />
     </Group>
   );
+}
+
+/** ディレクトリの中の区分けの id。同じ名前のカテゴリのパスと重ならないように、パスに現れない改行でつなぐ。 */
+function groupId(directory: string, label: string): string {
+  return `${directory}\n${label}`;
 }
 
 /** 読み込んだ場所そのものは、示せる相対パスが無い。 */
@@ -126,10 +138,12 @@ function directoryTitle(directory: string): string | undefined {
   return directory === '' ? undefined : directory;
 }
 
-function SupportingDocuments({ documents, indent, currentPath }: { documents: SupportingDocument[]; indent: number; currentPath: string }) {
+type SupportingDocumentsProps = { directory: string; documents: SupportingDocument[]; indent: number; currentPath: string };
+
+function SupportingDocuments({ directory, documents, indent, currentPath }: SupportingDocumentsProps) {
   if (documents.length === 0) return null;
   return (
-    <Group label="補助資料" indent={indent}>
+    <Group id={groupId(directory, '補助資料')} label="補助資料" indent={indent}>
       {documents.map(({ path, title }) => (
         <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<DocumentIcon />}>
           {title}
@@ -139,13 +153,13 @@ function SupportingDocuments({ documents, indent, currentPath }: { documents: Su
   );
 }
 
-type LevelGroupsProps = { levels: LevelGroup[]; indent: number; currentPath: string; showsMetaphor?: boolean };
+type LevelGroupsProps = { directory: string; levels: LevelGroup[]; indent: number; currentPath: string; showsMetaphor?: boolean };
 
-function LevelGroups({ levels, indent, currentPath, showsMetaphor = false }: LevelGroupsProps) {
+function LevelGroups({ directory, levels, indent, currentPath, showsMetaphor = false }: LevelGroupsProps) {
   return levels.map(({ level, useCases }) => {
     const label = level === null ? 'レベル不明' : LEVELS[level].label;
     return (
-      <Group key={label} label={label} note={showsMetaphor && level ? LEVELS[level].metaphor : String(useCases.length)} indent={indent}>
+      <Group key={label} id={groupId(directory, label)} label={label} note={showsMetaphor && level ? LEVELS[level].metaphor : String(useCases.length)} indent={indent}>
         {useCases.map(({ path, id, title }) => (
           <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<LevelMark level={level} />}>
             <span className="mr-1.5 text-muted tabular-nums">{id}</span>
