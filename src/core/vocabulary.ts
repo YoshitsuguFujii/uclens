@@ -1,3 +1,4 @@
+import { foldWidthAndCase } from './foldWidthAndCase';
 import type { FieldRole, Level } from './model';
 
 const FIELD_LABELS: Record<FieldRole, string[]> = {
@@ -51,5 +52,5 @@ function lookUp<Key extends string>(table: Record<Key, string[]>, matches: (word
 }
 
 function normalize(text: string): string {
-  return text.normalize('NFKC').toLowerCase().replace(/[\s_-]/g, '');
+  return foldWidthAndCase(text).replace(/[\s_-]/g, '');
 }

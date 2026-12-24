@@ -1,3 +1,4 @@
+import { foldWidthAndCase } from './foldWidthAndCase';
 import type { UseCase } from './model';
 
 export function searchUseCases(useCases: UseCase[], query: string): UseCase[] {
@@ -6,8 +7,4 @@ export function searchUseCases(useCases: UseCase[], query: string): UseCase[] {
     const text = foldWidthAndCase(`${id} ${title}`);
     return words.every((word) => text.includes(word));
   });
-}
-
-export function foldWidthAndCase(text: string): string {
-  return text.normalize('NFKC').toLowerCase();
 }
