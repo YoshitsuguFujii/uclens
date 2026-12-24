@@ -5,6 +5,7 @@ import { groupByCategory, groupByLevel, groupByScope, hasCategories, type Direct
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
+import { IconTile } from './IconTile';
 import { DocumentIcon, FolderIcon } from './icons';
 import { LevelMark, LEVELS } from './level';
 import { UNREADABLE_EXPLANATION } from './Markdown';
@@ -118,7 +119,7 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
 function CategoryGroup({ category, indent, currentPath }: { category: DirectoryNode; indent: number; currentPath: string }) {
   const { directory, name, levels, documents, children } = category;
   return (
-    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<FolderIcon />}>
+    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<IconTile color="text-muted"><FolderIcon /></IconTile>}>
       <LevelGroups directory={directory} levels={levels} indent={indent + 1} currentPath={currentPath} />
       {children.map((child) => (
         <CategoryGroup key={child.directory} category={child} indent={indent + 1} currentPath={currentPath} />
@@ -145,7 +146,7 @@ function SupportingDocuments({ directory, documents, indent, currentPath }: Supp
   return (
     <Group id={groupId(directory, '補助資料')} label="補助資料" indent={indent}>
       {documents.map(({ path, title }) => (
-        <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<DocumentIcon />}>
+        <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<IconTile color="text-muted"><DocumentIcon /></IconTile>}>
           {title}
         </DocumentRow>
       ))}
@@ -161,7 +162,7 @@ function LevelGroups({ directory, levels, indent, currentPath, showsMetaphor = f
     return (
       <Group key={label} id={groupId(directory, label)} label={label} note={showsMetaphor && level ? LEVELS[level].metaphor : String(useCases.length)} indent={indent}>
         {useCases.map(({ path, id, title }) => (
-          <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<LevelMark level={level} />}>
+          <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<IconTile color={level ? LEVELS[level].color : null}><LevelMark level={level} /></IconTile>}>
             <span className="mr-1.5 text-muted tabular-nums">{id}</span>
             {title}
           </DocumentRow>
@@ -180,13 +181,13 @@ function DocumentRow({ path, indent, isCurrent, mark, children }: DocumentRowPro
       type="button"
       title={path}
       aria-current={isCurrent ? 'page' : undefined}
-      className="flex min-h-[26px] w-full items-baseline gap-1.5 rounded-md py-[3px] pr-2 leading-[1.55] hover:bg-hover aria-[current]:bg-selected"
+      className="flex min-h-[26px] w-full items-start gap-1.5 rounded-md py-[3px] pr-2 leading-5 hover:bg-hover aria-[current]:bg-selected"
       style={{ paddingLeft: indentation(indent) }}
       onClick={() => {
         if (!isCurrent) navigate(topOf(path));
       }}
     >
-      <span className="translate-y-px">{mark}</span>
+      <span className="mt-px flex-none">{mark}</span>
       <span className="min-w-0">{children}</span>
     </button>
   );

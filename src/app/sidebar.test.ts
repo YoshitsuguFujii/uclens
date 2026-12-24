@@ -42,7 +42,9 @@ const TAGS = 'aside [aria-label="タグ"]';
 const textsOf = (selector: string) => [...container.querySelectorAll(selector)].map(({ textContent }) => textContent);
 const groupings = () => textsOf(`${GROUPINGS} button`);
 const selectedGrouping = () => textsOf(`${GROUPINGS} [aria-pressed="true"]`);
-const groupLabels = () => textsOf(`${TREE} [aria-expanded] > span:first-of-type`);
+const groupHeaders = () => [...container.querySelectorAll(`${TREE} [aria-expanded]`)];
+const labelOf = (header: Element) => header.querySelector('span:not([aria-hidden])')?.textContent;
+const groupLabels = () => groupHeaders().map(labelOf);
 const rows = () => textsOf(`${TREE} button:not([aria-expanded])`);
 const selectedTags = () => textsOf(`${TAGS} [aria-pressed="true"]`);
 
@@ -102,8 +104,7 @@ describe('分け方', () => {
 });
 
 describe('スコープとカテゴリの見出し', () => {
-  const titles = () =>
-    [...container.querySelectorAll(`${TREE} [aria-expanded]`)].map((header) => [header.querySelector('span')?.textContent, header.getAttribute('title')]);
+  const titles = () => groupHeaders().map((header) => [labelOf(header), header.getAttribute('title')]);
 
   it('スコープは README に書いた名前、カテゴリはディレクトリ名で表示し、どちらも実際のディレクトリのパスを title で示す', async () => {
     await openApp([
