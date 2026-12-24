@@ -1,70 +1,50 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
 import { topOf, type SupportingDocument, type UseCase } from '../core/model';
-import { groupByCategory, groupByLevel, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from '../core/tree';
+import { groupByCategory, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from '../core/tree';
 import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
 import { DocumentTile, FolderTile } from './IconTile';
+import { KindFilter } from './KindFilter';
 import { LEVELS } from './level';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
-import { SegmentedControl } from './SegmentedControl';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
-
-type Grouping = 'category' | 'scope' | 'level';
-
-const GROUPINGS: { value: Grouping; label: string }[] = [
-  { value: 'category', label: 'カテゴリ別' },
-  { value: 'scope', label: 'スコープ別' },
-  { value: 'level', label: 'レベル別' },
-];
 
 type SidebarProps = { currentPath: string };
 
 export function Sidebar({ currentPath }: SidebarProps) {
   const { workspace, filter, setFilter } = useReader();
-  const [chosenGrouping, setChosenGrouping] = useState<Grouping | null>(null);
   const tree = useRef<HTMLElement>(null);
-  const offersCategory = hasCategories(workspace.useCases);
-  // カテゴリ別を選んだあとに、ファイルの変更でカテゴリが無くなることがある
-  const isChosenOffered = chosenGrouping !== null && (chosenGrouping !== 'category' || offersCategory);
-  const grouping = isChosenOffered ? chosenGrouping : offersCategory ? 'category' : 'scope';
+  const isCategorized = hasCategories(workspace.useCases);
   const isFiltered = isFiltering(filter);
   const useCases = filterDocuments(workspace.useCases, filter);
   const documents = filterDocuments(workspace.plainDocuments, filter);
   const unreadable = unreadablePaths(workspace);
-  const { isOpen, toggle } = useDisclosureUnderFilter(filter);
-  const idInGrouping = (id: string) => `${grouping}\n${id}`;
-  const disclosure = { isOpen: (id: string) => isOpen(idInGrouping(id)), toggle: (id: string) => toggle(idInGrouping(id)) };
+  const disclosure = useDisclosureUnderFilter(filter);
 
   useEffect(() => {
     tree.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-  }, [currentPath, grouping, isFiltered]);
+  }, [currentPath, isCategorized, isFiltered]);
 
   return (
-    <aside className="flex w-[300px] flex-none flex-col border-r border-line bg-side print:hidden">
+    <aside className="flex w-[330px] flex-none flex-col border-r border-line bg-side print:hidden">
       {/* macOS の閉じる・しまうボタンは、この帯の左に重なる */}
       <div data-tauri-drag-region className="h-[38px] flex-none" />
-      <div className="flex-none px-2.5 pb-2">
-        <SegmentedControl
-          label="ユースケースの分け方"
-          options={GROUPINGS.filter(({ value }) => value !== 'category' || offersCategory)}
-          selected={grouping}
-          onSelect={setChosenGrouping}
-          fillsWidth
-        />
+      <div className="flex-none border-b border-line px-2.5 pb-2.5">
         <input
           type="search"
           value={filter.text}
           aria-label="一覧を絞り込む"
           placeholder="番号・名前・タグで絞り込む"
-          className="mt-2 w-full rounded-md border border-line bg-surface px-2 py-1"
+          className="w-full rounded-md border border-line bg-surface px-2 py-1"
           onChange={(event) => setFilter({ ...filter, text: event.target.value })}
         />
+        <KindFilter />
         {isFiltered && (
           <div className="mt-2 flex flex-wrap items-center gap-1 px-0.5 text-xs text-muted tabular-nums">
             <p role="status" className="mr-auto">
@@ -86,19 +66,20 @@ export function Sidebar({ currentPath }: SidebarProps) {
         )}
       </div>
       {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みを始めたら作り直す */}
-      <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-0 flex-1 overflow-auto px-2 pb-3">
+      <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-0 flex-1 overflow-auto px-2 pt-1.5 pb-3">
         <GroupDisclosureContext value={disclosure}>
-          {isFiltered && useCases.length === 0 && <p className="px-2 py-1 text-muted">当てはまるユースケースがありません</p>}
-          {grouping === 'category' && <CategorizedScopes scopes={groupByCategory(useCases, documents)} currentPath={currentPath} />}
-          {grouping === 'scope' &&
+          {isFiltered && useCases.length + documents.length === 0 && <p className="px-2 py-1 text-muted">当てはまるものがありません</p>}
+          {isCategorized ? (
+            <CategorizedScopes scopes={groupByCategory(useCases, documents)} currentPath={currentPath} />
+          ) : (
             groupByScope(useCases).map(({ scope, levels }) => (
               <Group key={scope.directory} id={scope.directory} label={scope.name} title={directoryTitle(scope.directory)} indent={0}>
-                <LevelGroups directory={scope.directory} levels={levels} indent={1} currentPath={currentPath} />
+                <LevelGroups directory={scope.directory} levels={levels} currentPath={currentPath} />
               </Group>
-            ))}
-          {grouping === 'level' && <LevelGroups directory="" levels={groupByLevel(useCases)} indent={0} currentPath={currentPath} showsMetaphor />}
+            ))
+          )}
           <SupportingDocuments
-            documents={grouping === 'category' ? documents.filter(({ placement }) => placement === null) : documents}
+            documents={isCategorized ? documents.filter(({ placement }) => placement === null) : documents}
             indent={0}
             currentPath={currentPath}
           />
@@ -172,14 +153,14 @@ function SupportingDocuments({ documents, indent, currentPath }: DocumentRowsPro
   );
 }
 
-type LevelGroupsProps = { directory: string; levels: LevelGroup[]; indent: number; currentPath: string; showsMetaphor?: boolean };
+type LevelGroupsProps = { directory: string; levels: LevelGroup[]; currentPath: string };
 
-function LevelGroups({ directory, levels, indent, currentPath, showsMetaphor = false }: LevelGroupsProps) {
+function LevelGroups({ directory, levels, currentPath }: LevelGroupsProps) {
   return levels.map(({ level, useCases }) => {
     const label = level === null ? 'レベル不明' : LEVELS[level].label;
     return (
-      <Group key={label} id={groupId(directory, label)} label={label} note={showsMetaphor && level ? LEVELS[level].metaphor : String(useCases.length)} indent={indent}>
-        <DocumentRows documents={useCases} indent={indent + 1} currentPath={currentPath} />
+      <Group key={label} id={groupId(directory, label)} label={label} note={String(useCases.length)} indent={1}>
+        <DocumentRows documents={useCases} indent={2} currentPath={currentPath} />
       </Group>
     );
   });

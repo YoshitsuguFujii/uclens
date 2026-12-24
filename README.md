@@ -122,7 +122,7 @@ Press ⌘P and type a number or part of a name or tag. Matches by number and nam
 
 ### Filter the list
 
-Type a number, a name, or a tag in the field above the list on the left to filter it. Click a tag below the list, or below the title of a use case or a supporting document, to keep only the items that have it. If you select more than one tag, only the items that have all of them remain. The number next to a tag counts use cases, so it is 0 for a tag that only supporting documents have.
+Type a number, a name, or a tag in the field above the list on the left to filter it. A colored button below the field keeps only one goal level, or only the supporting documents. Click it again to show everything. Click a tag below the list, or below the title of a use case or a supporting document, to keep only the items that have it. If you select more than one tag, only the items that have all of them remain. The number next to a tag counts use cases, so it is 0 for a tag that only supporting documents have.
 
 ### Dark mode
 
@@ -172,7 +172,7 @@ library/                    Scope
       user-goal/
 ```
 
-When the list is grouped by category (「カテゴリ別」), a supporting document in a category directory appears inside that category. There are no level headings in this list. Use cases are ordered from the highest goal level down, and an icon shows the level.
+If there are categories, the list is grouped by them. A supporting document in a category directory appears inside that category. There are no level headings in this list. Use cases are ordered from the highest goal level down, and an icon shows the level.
 
 The scope is the outermost directory that has use cases directly in it or in its level directories. If a directory has none in either place, each directory below it becomes a separate scope.
 

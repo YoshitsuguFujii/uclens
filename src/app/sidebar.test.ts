@@ -35,14 +35,12 @@ const useCase = (path: string, title: string, tags: string[] = []): MarkdownFile
   text: `---\ntags: [${tags.join(', ')}]\n---\n# ${/UC-\d+/.exec(path)?.[0]}: ${title}\n\n- レベル: 要約`,
 });
 
-const GROUPINGS = 'aside [aria-label="ユースケースの分け方"]';
 const TREE = 'aside nav';
 const TAGS = 'aside [aria-label="タグ"]';
+const KINDS = 'aside [aria-label="種類で絞り込む"]';
 const SELECTED_TAGS = 'aside [aria-label="選んでいるタグ"]';
 
 const textsOf = (selector: string) => [...container.querySelectorAll(selector)].map(({ textContent }) => textContent);
-const groupings = () => textsOf(`${GROUPINGS} button`);
-const selectedGrouping = () => textsOf(`${GROUPINGS} [aria-pressed="true"]`);
 const groupHeaders = () => [...container.querySelectorAll(`${TREE} [aria-expanded]`)];
 const labelOf = (header: Element) => header.querySelector('span:not([aria-hidden])')?.textContent;
 const groupLabels = () => groupHeaders().map(labelOf);
@@ -64,43 +62,24 @@ async function type(label: string, text: string) {
   });
 }
 
-describe('分け方', () => {
+describe('まとめ方', () => {
   const files = [useCase('hut/UC-1.md', '小屋を営む'), useCase('hut/予約/UC-2.md', '宿泊を予約する'), { path: 'hut/予約/料金.md', text: '# 料金' }];
 
-  it('カテゴリのある UC があれば、最初にカテゴリ別で表示し、補助資料もカテゴリの中に表示する', async () => {
+  it('カテゴリのある UC があれば、カテゴリでまとめ、補助資料もカテゴリの中に表示する', async () => {
     await openApp(files);
 
-    expect(groupings()).toEqual(['カテゴリ別', 'スコープ別', 'レベル別']);
-    expect(selectedGrouping()).toEqual(['カテゴリ別']);
     expect(groupLabels()).toEqual(['hut', '予約']);
     await click(TREE, '予約');
     expect(rows()).toEqual(['UC-1小屋を営む']);
   });
 
-  it('スコープ別では、カテゴリに分けた UC も 1 つのスコープに表示し、補助資料は最後にまとめる', async () => {
-    await openApp(files);
+  it('カテゴリのある UC が無くなれば、スコープとレベルでまとめる', async () => {
+    const { rewrite } = await openApp(files);
 
-    await click(GROUPINGS, 'スコープ別');
+    await rewrite([useCase('hut/UC-1.md', '小屋を営む'), { path: 'hut/予約/料金.md', text: '# 料金' }]);
 
     expect(groupLabels()).toEqual(['hut', '要約', '補助資料']);
-    expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する', '料金']);
-  });
-
-  it('カテゴリのある UC が無ければ、カテゴリ別を選べず、最初にスコープ別で表示する', async () => {
-    await openApp([useCase('hut/UC-1.md', '小屋を営む'), useCase('shop/summary/UC-2.md', '荷を売る')]);
-
-    expect(groupings()).toEqual(['スコープ別', 'レベル別']);
-    expect(selectedGrouping()).toEqual(['スコープ別']);
-  });
-
-  it('カテゴリ別で表示しているときに、カテゴリのある UC が無くなれば、スコープ別に切り替わる', async () => {
-    const { rewrite } = await openApp(files);
-    await click(GROUPINGS, 'カテゴリ別');
-
-    await rewrite([useCase('hut/UC-1.md', '小屋を営む')]);
-
-    expect(selectedGrouping()).toEqual(['スコープ別']);
-    expect(rows()).toEqual(['UC-1小屋を営む']);
+    expect(rows()).toEqual(['UC-1小屋を営む', '料金']);
   });
 });
 
@@ -115,8 +94,6 @@ describe('スコープとカテゴリの見出し', () => {
     ]);
 
     expect(titles()).toEqual([['小屋の運営', 'hut'], ['booking', 'hut/booking'], ['補助資料', null]]);
-    await click(GROUPINGS, 'スコープ別');
-    expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['補助資料', null]]);
   });
 
   it('読み込んだ場所そのものがスコープなら、title を付けない', async () => {
@@ -210,12 +187,56 @@ describe('絞り込み', () => {
     expect(textsOf('aside [role="status"]')).toEqual(['ユースケース 3 件中 1 件']);
   });
 
-  it('当てはまる UC が無ければ、無いことを示す', async () => {
+  it('種類のボタンを押すと、その種類だけを一覧に表示し、「絞り込みを解除」で戻る', async () => {
+    await openApp([...files, { path: '料金.md', text: '# 料金' }]);
+
+    await click(KINDS, '補助資料');
+    expect(rows()).toEqual(['料金']);
+    await click('aside', '絞り込みを解除');
+
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('別の種類のボタンを押すと切り替わり、もう一度押すとすべてに戻る。開いている文書では選択は変わらない', async () => {
+    await openApp([...files, { path: '料金.md', text: '# 料金' }]);
+    const pressed = () => textsOf(`${KINDS} [aria-pressed="true"]`);
+
+    await click(TREE, '料金');
+    expect(pressed()).toEqual([]);
+    await click(KINDS, '補助資料');
+    await click(KINDS, '要約');
+    expect(pressed()).toEqual(['要約（凧）']);
+    expect(rows()).toHaveLength(3);
+    await click(KINDS, '要約');
+
+    expect(pressed()).toEqual([]);
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('種類のボタンは、レベルの高い順にいつもすべて表示し、フォルダに無い種類は押せない', async () => {
+    await openApp([...files, { path: '料金.md', text: '# 料金' }]);
+
+    expect(textsOf(`${KINDS} button`)).toEqual(['非常に粗い要約（雲）', '要約（凧）', 'ユーザー目的（海面）', 'サブ機能（魚）', '下位のサブ機能（貝）', '補助資料']);
+    expect(textsOf(`${KINDS} button:enabled`)).toEqual(['要約（凧）', '補助資料']);
+  });
+
+  it('選んだ種類がフォルダから無くなっても、もう一度押して外せる', async () => {
+    const { rewrite } = await openApp([...files, { path: '料金.md', text: '# 料金' }]);
+    await click(KINDS, '補助資料');
+    await rewrite(files);
+    expect(rows()).toEqual([]);
+
+    await click(KINDS, '補助資料');
+
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('当てはまるものが無ければ、無いことを示す', async () => {
     await openApp(files);
 
     await type('一覧を絞り込む', '釜飯');
 
-    expect(textsOf(TREE)).toEqual(['当てはまるユースケースがありません']);
+    expect(textsOf(TREE)).toEqual(['当てはまるものがありません']);
   });
 
   describe('まとまりを閉じているとき', () => {
