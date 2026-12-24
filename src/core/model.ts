@@ -79,7 +79,7 @@ export type Placement = { scope: NamedDirectory; category: NamedDirectory[] };
 
 export type UseCase = ParsedUseCase & Placement;
 
-/** placement は、置かれているカテゴリ。UC のあるカテゴリの中に置かれていなければ null。 */
+/** placement は、UC のあるカテゴリの中に置かれていなければ null。 */
 export type SupportingDocument = PlainDocument & { placement: Placement | null };
 
 export type Destination =

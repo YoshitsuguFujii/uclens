@@ -120,9 +120,9 @@ function readmesByDirectory(documents: ParsedDocument[]): Readmes {
 
 /** スコープにするのは、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。 */
 function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, readmes: Readmes): UseCase[] {
-  const holders = new Set(useCases.map(({ path }) => holderOf(path).join('/')));
+  const holders = new Set(useCases.map(({ path }) => directoryWithoutLevel(path).join('/')));
   return useCases.map((useCase) => {
-    const directories = withAncestors(holderOf(useCase.path));
+    const directories = withAncestors(directoryWithoutLevel(useCase.path));
     const [scope = [], ...category] = directories.slice(directories.findIndex((parts) => holders.has(parts.join('/'))));
     return {
       ...useCase,
@@ -132,8 +132,7 @@ function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, readm
   });
 }
 
-/** レベルのディレクトリを除いた、UC の置き場所。 */
-function holderOf(path: string): string[] {
+function directoryWithoutLevel(path: string): string[] {
   const parts = directoryParts(path);
   return isLevelDirectory(parts) ? parts.slice(0, -1) : parts;
 }
@@ -146,7 +145,6 @@ function directoryParts(path: string): string[] {
   return directoryOf(path).split('/').filter((part) => part !== '');
 }
 
-/** 読み込んだ場所そのもの（空の配列）から、外側の順に並べる。 */
 function withAncestors(parts: string[]): string[][] {
   return [[], ...parts.map((_, index) => parts.slice(0, index + 1))];
 }
@@ -165,10 +163,10 @@ function nearestPlacement(path: string, placements: ReadonlyMap<string, Placemen
 }
 
 function scopeName(parts: string[], rootPath: string | null, readmes: Readmes): string {
-  return nameInReadme(parts, readmes) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? 'ユースケース';
+  return scopeNameInReadme(parts, readmes) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? 'ユースケース';
 }
 
-function nameInReadme(parts: string[], readmes: Readmes): string | null {
+function scopeNameInReadme(parts: string[], readmes: Readmes): string | null {
   const directoryName = parts.at(-1);
   if (directoryName === undefined) return null;
   for (let depth = parts.length; depth >= 0; depth--) {

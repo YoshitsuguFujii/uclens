@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildTagTree, flattenTagTree, searchTagTree, tagName, type TagNode } from './tags';
 import { buildWorkspace } from './workspace';
 
-/** tagLists は、UC ごとのタグ。 */
-function treeOf(...tagLists: string[]): TagNode[] {
-  const files = tagLists.map((tags, index) => ({ path: `UC-${index}.md`, text: `---\ntags: [${tags}]\n---\n# UC-${index}: 名前\n\n- レベル: 要約` }));
+function treeOf(...tagsPerUseCase: string[]): TagNode[] {
+  const files = tagsPerUseCase.map((tags, index) => ({ path: `UC-${index}.md`, text: `---\ntags: [${tags}]\n---\n# UC-${index}: 名前\n\n- レベル: 要約` }));
   const memo = { path: 'notes.md', text: '---\ntags: [会員, 聞き取り]\n---\n# 聞き取りの記録' };
   return buildTagTree(buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [...files, memo], unloaded: [] }).useCases);
 }

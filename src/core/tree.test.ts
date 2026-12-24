@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarkdownFile } from './snapshot';
-import { groupByCategory, groupByLevel, groupByScope, hasCategories, type CategoryNode, type LevelGroup } from './tree';
+import { groupByCategory, groupByLevel, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from './tree';
 import { buildWorkspace } from './workspace';
 
 const build = (files: MarkdownFile[]) => buildWorkspace({ rootPath: '/work/use-cases', coverage: 'directory', files, unloaded: [] });
@@ -30,7 +30,7 @@ it('スコープごとに、その中の UC をレベルでまとめる', () => 
 });
 
 describe('カテゴリでのまとめ方', () => {
-  const outline = ({ name, levels, documents, children }: CategoryNode): unknown => ({
+  const outline = ({ name, levels, documents, children }: DirectoryNode): unknown => ({
     name,
     levels: idsByLevel(levels),
     documents: documents.map(({ path }) => path),

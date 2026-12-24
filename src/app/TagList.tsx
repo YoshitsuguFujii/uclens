@@ -5,8 +5,7 @@ import { GroupHeader } from './Group';
 import { useReader } from './ReaderContext';
 import { TagChip } from './TagChip';
 
-/** タグがこれより多いときに、名前で探す欄を出す。 */
-const GLANCEABLE_COUNT = 12;
+const MAX_TAGS_WITHOUT_SEARCH = 12;
 
 export function TagList() {
   const { workspace, filter, setFilter } = useReader();
@@ -14,11 +13,11 @@ export function TagList() {
   const [query, setQuery] = useState('');
   const tree = useMemo(() => buildTagTree(workspace.useCases), [workspace]);
   const tagCount = flattenTagTree(tree).length;
-  const selectedCount = filter.tags.length;
+  const selectedCount = filter.selectedTags.length;
   // 選んだあとにファイルからタグが消えても、解除できるようにする
   if (tagCount === 0 && selectedCount === 0) return null;
 
-  const isSearchable = tagCount > GLANCEABLE_COUNT;
+  const isSearchable = tagCount > MAX_TAGS_WITHOUT_SEARCH;
   const shown = isSearchable ? searchTagTree(tree, query) : tree;
   return (
     <section aria-label="タグ" className="flex-none border-t border-line px-2 py-1.5">
@@ -69,7 +68,7 @@ export function TagList() {
   );
 }
 
-/** 孫より下も見出しにせず、見出しから下の経路を書いたチップで並べる。狭い幅で字下げを重ねると、名前が入らない。 */
+// 孫より下のタグは、見出しにしない。狭い幅で字下げを重ねると、名前が入らない
 function TagGroup({ parent }: { parent: TagNode }) {
   return (
     <li className="w-full">

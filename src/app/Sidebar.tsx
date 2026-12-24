@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { filterDocuments, isFiltering } from '../core/filter';
 import { topOf, type SupportingDocument } from '../core/model';
-import { groupByCategory, groupByLevel, groupByScope, hasCategories, type CategoryNode, type LevelGroup } from '../core/tree';
+import { groupByCategory, groupByLevel, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from '../core/tree';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { DocumentIcon, FolderIcon } from './icons';
@@ -94,7 +94,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
   );
 }
 
-function CategorizedScopes({ scopes, currentPath }: { scopes: CategoryNode[]; currentPath: string }) {
+function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
   return scopes.map(({ directory, name, levels, documents, children }) => (
     <Group key={directory} label={name} title={directoryTitle(directory)} indent={0}>
       <LevelGroups levels={levels} indent={1} currentPath={currentPath} />
@@ -109,7 +109,7 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: CategoryNode[]; cu
 }
 
 /** indent は、カテゴリを囲む面の左端から数える。 */
-function CategoryGroup({ category, indent, currentPath }: { category: CategoryNode; indent: number; currentPath: string }) {
+function CategoryGroup({ category, indent, currentPath }: { category: DirectoryNode; indent: number; currentPath: string }) {
   const { directory, name, levels, documents, children } = category;
   return (
     <Group label={name} title={directoryTitle(directory)} indent={indent} icon={<FolderIcon />}>

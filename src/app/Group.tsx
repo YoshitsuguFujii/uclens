@@ -8,20 +8,19 @@ type GroupHeaderProps = {
   indent: number;
   isOpen: boolean;
   onToggle: () => void;
-  /** 目立たせる度合い。major は大きなまとまり、named は名前で探すまとまり、minor はその中の区分け。 */
-  weight?: 'major' | 'named' | 'minor';
+  look?: 'section' | 'folder' | 'sub';
   icon?: ReactNode;
 };
 
-const WEIGHTS = { major: 'font-semibold text-ink', named: 'text-ink', minor: 'text-xs text-muted' };
+const LOOKS = { section: 'font-semibold text-ink', folder: 'text-ink', sub: 'text-xs text-muted' };
 
-export function GroupHeader({ label, title, note, indent, isOpen, onToggle, weight = 'minor', icon }: GroupHeaderProps) {
+export function GroupHeader({ label, title, note, indent, isOpen, onToggle, look = 'sub', icon }: GroupHeaderProps) {
   return (
     <button
       type="button"
       title={title}
       aria-expanded={isOpen}
-      className={`flex h-[26px] w-full items-center gap-1.5 rounded-md pr-2 hover:bg-hover [&>svg]:text-muted ${WEIGHTS[weight]}`}
+      className={`flex h-[26px] w-full items-center gap-1.5 rounded-md pr-2 hover:bg-hover [&>svg]:text-muted ${LOOKS[look]}`}
       style={{ paddingLeft: indentation(indent) }}
       onClick={onToggle}
     >
@@ -35,19 +34,18 @@ export function GroupHeader({ label, title, note, indent, isOpen, onToggle, weig
 
 type GroupProps = { label: ReactNode; title?: string; note?: string; indent: number; icon?: ReactNode; children: ReactNode };
 
-/** アイコンがあれば、名前で探すまとまり。無ければ、いちばん外は太字と区切りの線で分け、中は区分けにする。 */
 export function Group({ label, title, note, indent, icon, children }: GroupProps) {
   const [isOpen, setIsOpen] = useState(true);
-  const weight = icon ? 'named' : indent === 0 ? 'major' : 'minor';
+  const look = icon ? 'folder' : indent === 0 ? 'section' : 'sub';
   return (
-    <div className={weight === 'major' ? 'mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0' : undefined}>
+    <div className={look === 'section' ? 'mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0' : undefined}>
       <GroupHeader
         label={label}
         title={title}
         note={note}
         indent={indent}
         icon={icon}
-        weight={weight}
+        look={look}
         isOpen={isOpen}
         onToggle={() => setIsOpen(!isOpen)}
       />
