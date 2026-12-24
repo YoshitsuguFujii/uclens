@@ -118,16 +118,21 @@ function readmesByDirectory(documents: ParsedDocument[]): Readmes {
   return new Map(readmes.map(({ path, source }) => [directoryOf(path), parseMarkdown(source)]));
 }
 
-/** スコープにするのは、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。 */
+/**
+ * スコープにするのは、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。
+ * README に、それより下のディレクトリの名前だけがあれば、名前のあるほうにする。
+ */
 function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, readmes: Readmes): UseCase[] {
   const holders = new Set(useCases.map(({ path }) => directoryWithoutLevel(path).join('/')));
   return useCases.map((useCase) => {
     const directories = withAncestors(directoryWithoutLevel(useCase.path));
-    const [scope = [], ...category] = directories.slice(directories.findIndex((parts) => holders.has(parts.join('/'))));
+    const candidates = directories.slice(directories.findIndex((parts) => holders.has(parts.join('/')))).filter((parts, index) => index === 0 || !isLevelDirectory(parts));
+    const named = candidates.findIndex((parts) => scopeNameInReadme(parts, readmes) !== null);
+    const [scope = [], ...category] = candidates.slice(Math.max(named, 0));
     return {
       ...useCase,
       scope: { directory: scope.join('/'), name: scopeName(scope, rootPath, readmes) },
-      category: category.filter((parts) => !isLevelDirectory(parts)).map((parts) => ({ directory: parts.join('/'), name: parts.at(-1) ?? '' })),
+      category: category.map((parts) => ({ directory: parts.join('/'), name: parts.at(-1) ?? '' })),
     };
   });
 }

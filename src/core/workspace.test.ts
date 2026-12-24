@@ -140,6 +140,27 @@ describe('カテゴリ', () => {
     ]);
   });
 
+  describe('上のディレクトリにも UC があり、README に下のディレクトリの名前があるとき', () => {
+    const named = (names: string, paths: string[]) =>
+      build([{ path: 'README.md', text: names }, ...paths.map(at)]).useCases.map(({ id, scope, category }) => [id, scope.name, category.map(({ name }) => name)]);
+
+    it('名前のあるディレクトリを、カテゴリにせずスコープとし、その下をカテゴリとする', () => {
+      expect(named('- `reserve`: 予約サイト\n- `hut`: 山小屋', ['summary/UC-1.md', 'reserve/user-goal/UC-2.md', 'hut/受付/user-goal/UC-3.md', 'other/UC-4.md'])).toEqual([
+        ['UC-1', 'use-cases', []],
+        ['UC-2', '予約サイト', []],
+        ['UC-3', '山小屋', ['受付']],
+        ['UC-4', 'use-cases', ['other']],
+      ]);
+    });
+
+    it('レベルのディレクトリに名前があっても、スコープにしない', () => {
+      expect(named('- `summary`: 全体の流れ', ['UC-1.md', 'summary/予約/UC-2.md'])).toEqual([
+        ['UC-1', 'use-cases', []],
+        ['UC-2', 'use-cases', ['予約']],
+      ]);
+    });
+  });
+
   it('上のディレクトリが UC を持たなければ、並んだディレクトリをそれぞれスコープとし、カテゴリは無い', () => {
     expect(placements(['systems/hut/UC-1.md', 'systems/shop/summary/UC-2.md', 'systems/hut-annex/UC-3.md'])).toEqual([
       ['UC-1', 'systems/hut', []],
