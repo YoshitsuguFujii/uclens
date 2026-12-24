@@ -228,6 +228,55 @@ describe('タグの一覧', () => {
     expect(container.querySelector(`${TAGS} input`) !== null).toBe(isShown);
   });
 
+  describe('/ で階層にしたタグ', () => {
+    const files = [
+      useCase('UC-1.md', '小屋を営む', ['機能/予約/変更', '電話']),
+      useCase('UC-2.md', '宿泊を予約する', ['機能/予約']),
+      useCase('UC-3.md', '空きを知らせる', ['機能/空き状況']),
+      useCase('UC-4.md', '小屋を閉める'),
+    ];
+    const chips = () => textsOf(`${TAGS} [aria-pressed]`);
+
+    it('親のタグを見出しにし、その下に、見出しから下の経路を書いたタグを並べる', async () => {
+      await openApp(files);
+
+      expect(chips()).toEqual(['電話1', '機能3', '予約2', '予約/変更1', '空き状況1']);
+      expect(textsOf(`${TAGS} li li`)).toEqual(['予約2', '予約/変更1', '空き状況1']);
+    });
+
+    it('見出しを押すと、その下のタグを持つ UC だけを一覧に表示し、もう一度押すと外れる', async () => {
+      await openApp(files);
+
+      await click(TAGS, '機能');
+      expect(selectedTags()).toEqual(['機能3']);
+      expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する', 'UC-3空きを知らせる']);
+
+      await click(TAGS, '機能');
+      expect(selectedTags()).toEqual([]);
+      expect(rows()).toHaveLength(4);
+    });
+
+    it('本文の題名の下には経路をすべて表示し、押すとそのタグで一覧を絞り込む', async () => {
+      await openApp(files);
+      expect(textsOf('main header [aria-pressed]')).toEqual(['機能/予約/変更', '電話']);
+
+      await click('main header', '機能/予約/変更');
+
+      expect(selectedTags()).toEqual(['予約/変更1']);
+      expect(rows()).toEqual(['UC-1小屋を営む']);
+    });
+
+    it('見出しも数えて、タグを探す欄を表示するかを決める', async () => {
+      const underOneParent = (count: number) => manyTags(count).map((tag) => `機能/${tag}`);
+      const { rewrite } = await openApp([useCase('UC-1.md', '小屋を営む', underOneParent(11))]);
+      expect(container.querySelector(`${TAGS} input`)).toBeNull();
+
+      await rewrite([useCase('UC-1.md', '小屋を営む', underOneParent(12))]);
+
+      expect(container.querySelector(`${TAGS} input`)).not.toBeNull();
+    });
+  });
+
   it('タグを探す欄に打った文字を含むタグだけを表示する', async () => {
     await openApp([useCase('UC-1.md', '小屋を営む', manyTags(13))]);
 

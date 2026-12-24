@@ -33,16 +33,33 @@ export function withoutSameTags(tags: TagPath[]): TagPath[] {
   return tags.filter((tag, index) => tags.findIndex((earlier) => isSameTag(earlier, tag)) === index);
 }
 
-export type TagCount = { tag: TagPath; count: number };
+/** children は、1 つ下の階層のタグ。 */
+export type TagNode = { tag: TagPath; count: number; children: TagNode[] };
 
-/** UC の多い順。同じ数なら名前の順。書き方が分かれているタグは、最初の UC の書き方で出す。 */
-export function countTags(useCases: UseCase[]): TagCount[] {
-  const byKey = Map.groupBy(useCases.flatMap(({ tags }) => tags), tagKey);
-  return [...byKey.values()]
-    .flatMap((written) => (written[0] === undefined ? [] : [{ tag: written[0], count: written.length }]))
+/**
+ * parent の 1 つ下の階層から組み立てる。count は、そのタグか、その下のタグを持つ UC の数。
+ * 並びは UC の多い順で、同じ数なら名前の順。書き方が分かれているタグは、最初の UC の書き方で出す。
+ */
+export function buildTagTree(useCases: UseCase[], parent: TagPath = []): TagNode[] {
+  const depth = parent.length + 1;
+  const written = useCases.flatMap(({ tags }) => tags).filter((tag) => tag.length >= depth && isTagWithin(tag, parent));
+  return withoutSameTags(written.map((tag) => tag.slice(0, depth)))
+    .map((tag) => {
+      const tagged = useCases.filter(({ tags }) => tags.some((candidate) => isTagWithin(candidate, tag)));
+      return { tag, count: tagged.length, children: buildTagTree(tagged, tag) };
+    })
     .sort((a, b) => b.count - a.count || byNaturalOrder(tagName(a.tag), tagName(b.tag)));
 }
 
-export function searchTags(tags: TagCount[], query: string): TagCount[] {
-  return tags.filter(({ tag }) => tagKey(tag).includes(tagKey(readTag(query))));
+/** 名前が当てはまるタグと、その上と下のタグを残す。 */
+export function searchTagTree(nodes: TagNode[], query: string): TagNode[] {
+  return nodes.flatMap((node) => {
+    const children = searchTagTree(node.children, query);
+    return children.length > 0 || tagKey(node.tag).includes(tagKey(readTag(query))) ? [{ ...node, children }] : [];
+  });
+}
+
+/** 親のすぐ後ろに、その下のタグが続く順に並べる。 */
+export function flattenTagTree(nodes: TagNode[]): TagNode[] {
+  return nodes.flatMap((node) => [node, ...flattenTagTree(node.children)]);
 }

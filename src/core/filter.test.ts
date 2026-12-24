@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterDocuments, isFiltering, isTagSelected, NO_FILTER, toggleTag, withoutTags, type DocumentFilter } from './filter';
-import { countTags, readTag, searchTags } from './tags';
+import { readTag } from './tags';
 import { buildWorkspace } from './workspace';
 
 const useCase = (id: string, title: string, tags: string) => ({
@@ -85,23 +85,5 @@ describe('絞り込み', () => {
     ['タグを選んだ', select('電話'), true],
   ])('%sときに、絞り込み中かどうかを見分ける', (_, filter, expected) => {
     expect(isFiltering(filter)).toBe(expected);
-  });
-});
-
-describe('タグの一覧', () => {
-  it('UC の多い順、同じ数なら名前の順に並べ、書き方だけが違うタグを合わせて数え、補助資料は数えない', () => {
-    const more = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [useCase('UC-5', '', 'b10, b9')], unloaded: [] });
-
-    expect(countTags([...useCases, ...more.useCases])).toEqual([
-      { tag: ['会員'], count: 3 },
-      { tag: ['ＡＰＩ'], count: 2 },
-      { tag: ['電話'], count: 2 },
-      { tag: ['b9'], count: 1 },
-      { tag: ['b10'], count: 1 },
-    ]);
-  });
-
-  it('名前の一部で、一覧を絞る', () => {
-    expect(searchTags(countTags(useCases), ' api ').map(({ tag }) => tag)).toEqual([['ＡＰＩ']]);
   });
 });
