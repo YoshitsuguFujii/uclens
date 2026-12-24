@@ -2,14 +2,13 @@ import { useMemo, type ReactNode } from 'react';
 import { actorsOf } from '../core/actors';
 import { layOutScenario, type ScenarioLayout, type ScenarioView } from '../core/scenario';
 import { fieldsOf, type Field, type Section, type UseCase } from '../core/model';
-import { tagKey } from '../core/tags';
 import { ActorDiagram } from './ActorDiagram';
+import { DocumentTags } from './DocumentTags';
 import { ExtensionLines, ScenarioFlow, type BranchDisclosure } from './Scenario';
 import { headlineFields } from './headlineFields';
 import { LevelMark, LEVELS } from './level';
 import { InlineMarkdown, Markdown } from './Markdown';
 import { SegmentedControl } from './SegmentedControl';
-import { TagChip } from './TagChip';
 
 export type UseCaseViewProps = {
   useCase: UseCase;
@@ -43,15 +42,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
               </button>
             )}
           </Headline>
-          {useCase.tags.length > 0 && (
-            <ul data-find-skip aria-label="タグ" className="mt-2 flex flex-wrap gap-1.5">
-              {useCase.tags.map((tag) => (
-                <li key={tagKey(tag)} className="flex max-w-full">
-                  <TagChip tag={tag} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <DocumentTags document={useCase} />
           {diagramDisclosure.isOpen && hasActors && <ActorDiagram useCase={useCase} actors={actors} />}
         </div>
       </header>
