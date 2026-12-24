@@ -176,6 +176,8 @@ If there are categories, the list is grouped by them. A supporting document in a
 
 The scope is the outermost directory, other than a level directory, that a README names. If none is named, it is the outermost directory that has use cases directly in it or in its level directories. So if no README names `library/` and it has no use cases in either place, directories below it, such as `lending/`, become separate scopes.
 
+If the directory that contains the README has a direct subdirectory with the given name, and there are Markdown files in it, the name applies only to that subdirectory. Otherwise, it applies to a directory with that name at a deeper level, or to the directory that contains the README.
+
 ### Tags
 
 Use tags for words that cut across categories, or to group use cases that are not divided into directories. Write them in YAML at the top of a use case or a supporting document.

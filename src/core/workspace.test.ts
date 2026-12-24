@@ -153,6 +153,21 @@ describe('カテゴリ', () => {
       ]);
     });
 
+    it('README のすぐ下に名前のあるディレクトリがあれば、別の場所の同じ名前のディレクトリは、カテゴリのままにする', () => {
+      expect(named('- `booking`: 予約サイト', ['hut/UC-1.md', 'hut/booking/UC-2.md', 'booking/UC-3.md'])).toEqual([
+        ['UC-1', 'hut', []],
+        ['UC-2', 'hut', ['booking']],
+        ['UC-3', '予約サイト', []],
+      ]);
+    });
+
+    it('README のすぐ下の名前のあるディレクトリに、UC が無く補助資料だけがあるときも、別の場所の同じ名前のディレクトリは、カテゴリのままにする', () => {
+      const readme = { path: 'README.md', text: '- `booking`: 予約サイト' };
+      const { useCases } = build([readme, plain('booking/資料/料金.md'), at('hut/UC-1.md'), at('hut/booking/UC-2.md')]);
+
+      expect(useCases[1]).toMatchObject({ scope: { name: 'hut' }, category: [{ name: 'booking' }] });
+    });
+
     it('レベルのディレクトリに名前があっても、スコープにしない', () => {
       expect(named('- `summary`: 全体の流れ', ['UC-1.md', 'summary/予約/UC-2.md'])).toEqual([
         ['UC-1', 'use-cases', []],
