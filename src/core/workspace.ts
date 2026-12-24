@@ -16,6 +16,7 @@ import {
   type SupportingDocument,
   type UseCase,
 } from './model';
+import { byNaturalOrder } from './naturalOrder';
 import { useCasePrefix } from './numbering';
 import { parseDocument } from './parseDocument';
 import { collectLinks, type LinkContext, type LinkOccurrence } from './references';
@@ -32,8 +33,6 @@ export type Workspace = {
   problems: Problem[];
   index: DocumentIndex;
 };
-
-const byNaturalOrder = new Intl.Collator('ja', { numeric: true }).compare;
 
 export function buildWorkspace(snapshot: WorkspaceSnapshot): Workspace {
   const parsed = snapshot.files.map(({ path, text }) => parseDocument({ path: normalizePath(path), text }));
