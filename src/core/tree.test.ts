@@ -11,20 +11,22 @@ const useCase = (path: string, level?: string): MarkdownFile => {
 const idsByLevel = (levels: LevelGroup[]) => levels.map(({ level, useCases }) => [level, useCases.map(({ id }) => id)]);
 
 it('レベルの高い順に UC をまとめ、レベルの分からない UC を最後に置き、UC の無いレベルは出さない', () => {
-  const { useCases } = build([useCase('UC-1.md'), useCase('UC-2.md', 'サブ機能'), useCase('UC-3.md', '要約'), useCase('UC-4.md', 'サブ機能')]);
+  const { useCases } = build([useCase('UC-1.md'), useCase('UC-2.md', 'サブ機能'), useCase('UC-3.md', '要約'), useCase('UC-4.md', 'サブ機能'), useCase('UC-5.md', 'ユーザー目的')]);
 
   expect(idsByLevel(groupByLevel(useCases))).toEqual([
     ['summary', ['UC-3']],
+    ['userGoal', ['UC-5']],
     ['subfunction', ['UC-2', 'UC-4']],
     [null, ['UC-1']],
   ]);
 });
 
-it('スコープごとに、その中の UC をレベルでまとめる', () => {
-  const { useCases } = build([useCase('hut/UC-1.md', '要約'), useCase('shop/UC-2.md', '要約'), useCase('hut/UC-3.md', 'サブ機能')]);
+it('スコープを、番号の小さい UC を持つものから並べ、名前が同じでもディレクトリが違えば分けて、その中の UC をレベルでまとめる', () => {
+  const { useCases } = build([useCase('shop/UC-1.md', '要約'), useCase('a/hut/UC-2.md', '要約'), useCase('b/hut/UC-3.md', '要約'), useCase('shop/UC-4.md', 'サブ機能')]);
 
-  expect(groupByScope(useCases).map(({ scope, levels }) => [scope.name, idsByLevel(levels)])).toEqual([
-    ['hut', [['summary', ['UC-1']], ['subfunction', ['UC-3']]]],
-    ['shop', [['summary', ['UC-2']]]],
+  expect(groupByScope(useCases).map(({ scope, levels }) => [scope.directory, scope.name, idsByLevel(levels)])).toEqual([
+    ['shop', 'shop', [['summary', ['UC-1']], ['subfunction', ['UC-4']]]],
+    ['a/hut', 'hut', [['summary', ['UC-2']]]],
+    ['b/hut', 'hut', [['summary', ['UC-3']]]],
   ]);
 });

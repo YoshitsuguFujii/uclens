@@ -2,7 +2,6 @@ import { LEVEL_ORDER, type Level, type Scope, type UseCase } from './model';
 
 export type LevelGroup = { level: Level | null; useCases: UseCase[] };
 
-/** レベルの高い順。レベルの分からない UC は最後に置く。 */
 export function groupByLevel(useCases: UseCase[]): LevelGroup[] {
   return [...LEVEL_ORDER, null]
     .map((level) => ({ level, useCases: useCases.filter((useCase) => useCase.level === level) }))
