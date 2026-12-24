@@ -1,7 +1,5 @@
 import { parse } from 'yaml';
-import { parseMarkdown } from './mdast';
 import type { TagPath } from './model';
-import { USE_CASE_ID } from './numbering';
 import { readTag, withoutSameTags } from './tags';
 
 /** text は、開きと閉じの --- を含む、書かれたままの行。 */
@@ -12,32 +10,17 @@ export type FrontMatter =
 
 export function readFrontMatter(source: string): FrontMatter {
   const [text, yaml] = BLOCK.exec(source) ?? [];
-  if (text === undefined || yaml === undefined) return { kind: 'absent' };
+  if (text === undefined || yaml === undefined || includesBody(yaml)) return { kind: 'absent' };
   const items = readItems(yaml);
   const tags = items && readTags(items);
-  const [fromTags] = FROM_TAGS.exec(yaml) ?? [];
-  const searched = fromTags ?? yaml;
-  if (BODY_LIST.test(searched) || hasBodyHeading(searched, source.slice(text.length))) return { kind: 'absent' };
   if (tags) return { kind: 'read', text, tags };
-  const isMeantAsItems = items !== null || fromTags !== undefined || STARTS_WITH_KEY.test(yaml);
+  const isMeantAsItems = items !== null || TAGS_KEY.test(yaml) || STARTS_WITH_KEY.test(yaml);
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
 }
 
-/**
- * 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、その見出しをコメントとして読むので、本文が画面から消える。
- * コメントとみなすのは、すぐ後ろに続きがあるときと、題名が別にあって、後ろに項目しか無いとき。UC の題名の形なら、いつも見出しとみなす。
- */
-function hasBodyHeading(yaml: string, rest: string): boolean {
-  return [...yaml.matchAll(HASH_LINE)].some(({ 0: line, index }) => {
-    const following = yaml.slice(index + line.length);
-    if (USE_CASE_TITLE.test(line)) return true;
-    if (!/^(?:\n[ \t]*\n|\s*$)/.test(following)) return false;
-    return !hasTitle(rest) || !/^\s*(?:$|[^\s#-][^\n]*:)/.test(following);
-  });
-}
-
-function hasTitle(markdown: string): boolean {
-  return parseMarkdown(markdown).children.some((node) => node.type === 'heading' && node.depth === 1);
+/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、その見出しをコメントとして読むので、本文が画面から消える。 */
+function includesBody(yaml: string): boolean {
+  return BLANK_LINE.test(yaml) || USE_CASE_TITLE.test(yaml) || BODY_LIST.test(yaml);
 }
 
 /** 本文の行番号が変わらないように、Front Matter の行数を保つ。 */
@@ -53,14 +36,16 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
   }
 }
 
-const BLOCK = /^---[ \t]*\n(?![ \t]*\n|---)(.*?)\n---[ \t]*(?=\n|$)/s;
-/** YAML として読めなくても、タグを書こうとした行は分かる。tags より前にある # の行は、見出しではなくコメントとみなす。 */
-const FROM_TAGS = /^tags[ \t]*[:：].*/ms;
-const HASH_LINE = /^#{1,6}[ \t].*$/gm;
-const USE_CASE_TITLE = new RegExp(String.raw`^#[ \t]+${USE_CASE_ID}(?![\w-])`);
+const BLOCK = /^---[ \t]*\n(?!---)(.*?)\n---[ \t]*(?=\n|$)/s;
+const BLANK_LINE = /^[ \t]*$/m;
+const USE_CASE_TITLE = /^#[ \t]+UC-?\d+[ \t]*[:：]/im;
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
-const STARTS_WITH_KEY = /^(?:[ \t]*(?:#[^\n]*)?\n)*[^\s#\->|*`[{].*?:(?:\s|$)/;
+/** YAML として読めなくても、タグを書こうとした行は分かる。 */
+const TAGS_KEY = /^tags[ \t]*[:：]/m;
+const STARTS_WITH_KEY = /^(?:[ \t]*#[^\n]*\n)*[^\s#\->|*`[{].*?:(?:\s|$)/;
+/** コメントだけの中身は、区切り線に挟まれた見出しと見分けられないので、tags の行があるときだけ Front Matter とみなす。 */
+const COMMENTED_OUT_TAGS = /^(?:#.*\n)*#[ \t]*tags[ \t]*:.*(?:\n#.*)*$/;
 
 function readTags(items: ReadonlyMap<string, unknown>): TagPath[] | null {
   // 値を書かずに「tags:」とだけある行は、空の文字列になる
@@ -72,6 +57,7 @@ function readTags(items: ReadonlyMap<string, unknown>): TagPath[] | null {
 
 /** リンクの定義の「[guide]: ./guide.md」は、リストをキーにした項目として読めるので、文字列のキーだけを認める。 */
 function readItems(yaml: string): ReadonlyMap<string, unknown> | null {
+  if (COMMENTED_OUT_TAGS.test(yaml)) return new Map();
   const content = parseYaml(yaml);
   return content instanceof Map && [...content.keys()].every((key) => typeof key === 'string') ? content : null;
 }
