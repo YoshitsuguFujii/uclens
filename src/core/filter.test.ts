@@ -77,7 +77,7 @@ describe('絞り込み', () => {
 
   describe('種類', () => {
     const file = (path: string, body: string) => ({ path, text: `# ${body}` });
-    const { useCases: ofEveryLevel, plainDocuments: documents } = buildWorkspace({
+    const { useCases: ofSeveralLevels, plainDocuments: documents } = buildWorkspace({
       rootPath: '/work',
       coverage: 'directory',
       files: [
@@ -89,7 +89,7 @@ describe('絞り込み', () => {
       ],
       unloaded: [],
     });
-    const pathsIn = (filter: DocumentFilter) => filterDocuments([...ofEveryLevel, ...documents], filter).map(({ path }) => path);
+    const pathsIn = (filter: DocumentFilter) => filterDocuments([...ofSeveralLevels, ...documents], filter).map(({ path }) => path);
     const ofKinds = (...kinds: DocumentKind[]) => kinds.reduce(toggleKind, NO_FILTER);
 
     it.each([

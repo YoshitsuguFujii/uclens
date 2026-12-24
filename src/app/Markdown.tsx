@@ -15,16 +15,16 @@ export function Markdown({ source, document }: MarkdownProps) {
 /** 見出し 1 が無ければ、belowTitle を先頭に置く。 */
 export function MarkdownWithTitle({ source, document, belowTitle }: MarkdownProps & { belowTitle: ReactNode }) {
   const { index } = useReader().workspace;
-  const [title, body] = useMemo(() => {
+  const [throughTitle, afterTitle] = useMemo(() => {
     const { tree, links } = renderMarkdown(source, { document, index });
     const titleEnd = tree.children.findIndex((node) => node.type === 'element' && node.tagName === 'h1') + 1;
     return [tree.children.slice(0, titleEnd), tree.children.slice(titleEnd)].map((children) => toContent({ tree: { ...tree, children }, links }));
   }, [source, document, index]);
   return (
     <>
-      <div className="markdown">{title}</div>
+      <div className="markdown">{throughTitle}</div>
       {belowTitle}
-      <div className="markdown mt-[1em]">{body}</div>
+      <div className="markdown mt-[1em]">{afterTitle}</div>
     </>
   );
 }

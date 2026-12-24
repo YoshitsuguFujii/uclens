@@ -38,14 +38,14 @@ export function buildWorkspace(snapshot: WorkspaceSnapshot): Workspace {
   const index = buildIndex(snapshot, parsed);
   const parsedUseCases = parsed.filter((document) => document.kind === 'useCase');
   const useCases = placeUseCases(parsedUseCases, index.rootPath, readmesByDirectory(parsed));
-  const placementByCategory = placementsByCategory(useCases);
+  const placementByDirectory = placementsByDirectory(useCases);
   const outlinks = parsed.map((document) => ({ document, links: collectLinks(document.source, { document, index }) }));
   return {
     rootPath: index.rootPath,
     useCases: useCases.toSorted((a, b) => byNaturalOrder(a.id, b.id) || byNaturalOrder(a.path, b.path)),
     plainDocuments: parsed
       .filter((document) => document.kind === 'document')
-      .map((document) => ({ ...document, placement: nearestPlacement(document.path, placementByCategory) }))
+      .map((document) => ({ ...document, placement: nearestPlacement(document.path, placementByDirectory) }))
       .sort((a, b) => Number(isReadme(b.path)) - Number(isReadme(a.path)) || byNaturalOrder(a.path, b.path)),
     relations: [...hierarchyOf(parsedUseCases, index), ...outlinks.flatMap(referencesOf)],
     problems: outlinks.flatMap(problemsOf),
@@ -155,7 +155,7 @@ function withAncestors(parts: string[]): string[][] {
 }
 
 /** 補助資料の置き場所をさかのぼって探すときに、別のスコープの中へ出ないように、スコープのディレクトリも null で入れる。 */
-function placementsByCategory(useCases: UseCase[]): ReadonlyMap<string, Placement | null> {
+function placementsByDirectory(useCases: UseCase[]): ReadonlyMap<string, Placement | null> {
   return new Map(
     useCases.flatMap(({ scope, category }) => [
       [scope.directory, null] as const,
