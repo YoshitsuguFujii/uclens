@@ -71,7 +71,7 @@ describe('スコープ', () => {
     expect(found?.scope).toEqual({ directory: 'hut', name: 'hut' });
   });
 
-  it('レベル名でないディレクトリは、そのままスコープにする', () => {
+  it('上のディレクトリに UC が無ければ、レベル名でないディレクトリを、そのままスコープにする', () => {
     expect(build([{ ...useCase('UC-010', '要約', '1. 頼む。'), path: 'service/hut/UC-010.md' }]).useCases[0]?.scope).toEqual({
       directory: 'service/hut',
       name: 'hut',

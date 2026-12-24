@@ -70,6 +70,8 @@ describe('分け方', () => {
     expect(groupings()).toEqual(['カテゴリ別', 'スコープ別', 'レベル別']);
     expect(selectedGrouping()).toEqual(['カテゴリ別']);
     expect(groupLabels()).toEqual(['hut', '要約', '予約', '要約', '補助資料']);
+    await click(TREE, '予約');
+    expect(rows()).toEqual(['UC-1小屋を営む']);
   });
 
   it('スコープ別では、カテゴリに分けた UC も 1 つのスコープに表示し、補助資料は最後にまとめる', async () => {
@@ -204,7 +206,7 @@ describe('絞り込み', () => {
 describe('タグの一覧', () => {
   const manyTags = (count: number) => Array.from({ length: count }, (_, index) => `タグ${index + 1}`);
 
-  it('タグが 1 つも無ければ、表示しない', async () => {
+  it('タグも、選んだタグも無ければ、表示しない', async () => {
     await openApp([useCase('UC-1.md', '小屋を営む')]);
 
     expect(container.querySelector(TAGS)).toBeNull();
@@ -234,26 +236,27 @@ describe('タグの一覧', () => {
       useCase('UC-2.md', '宿泊を予約する', ['機能/予約']),
       useCase('UC-3.md', '空きを知らせる', ['機能/空き状況']),
       useCase('UC-4.md', '小屋を閉める'),
+      useCase('UC-5.md', '小屋を点検する', ['機能']),
     ];
     const chips = () => textsOf(`${TAGS} [aria-pressed]`);
 
     it('親のタグを見出しにし、その下に、見出しから下の経路を書いたタグを並べる', async () => {
       await openApp(files);
 
-      expect(chips()).toEqual(['電話1', '機能3', '予約2', '予約/変更1', '空き状況1']);
+      expect(chips()).toEqual(['電話1', '機能4', '予約2', '予約/変更1', '空き状況1']);
       expect(textsOf(`${TAGS} li li`)).toEqual(['予約2', '予約/変更1', '空き状況1']);
     });
 
-    it('見出しを押すと、その下のタグを持つ UC だけを一覧に表示し、もう一度押すと外れる', async () => {
+    it('見出しを押すと、そのタグか、その下のタグを持つ UC だけを一覧に表示し、もう一度押すと外れる', async () => {
       await openApp(files);
 
       await click(TAGS, '機能');
-      expect(selectedTags()).toEqual(['機能3']);
-      expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する', 'UC-3空きを知らせる']);
+      expect(selectedTags()).toEqual(['機能4']);
+      expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する', 'UC-3空きを知らせる', 'UC-5小屋を点検する']);
 
       await click(TAGS, '機能');
       expect(selectedTags()).toEqual([]);
-      expect(rows()).toHaveLength(4);
+      expect(rows()).toHaveLength(5);
     });
 
     it('本文の題名の下には経路をすべて表示し、押すとそのタグで一覧を絞り込む', async () => {
@@ -277,11 +280,19 @@ describe('タグの一覧', () => {
     });
   });
 
-  it('タグを探す欄に打った文字を含むタグだけを表示する', async () => {
+  it('タグを探す欄に文字を打つと、階層の無いタグは、その文字を含むものだけを表示する', async () => {
     await openApp([useCase('UC-1.md', '小屋を営む', manyTags(13))]);
 
     await type('タグを名前で探す', '１3');
 
     expect(textsOf(`${TAGS} li`)).toEqual(['タグ131']);
+  });
+
+  it('タグを探す欄に打った文字を含むタグが無ければ、無いことを示す', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む', manyTags(13))]);
+
+    await type('タグを名前で探す', '釜飯');
+
+    expect(textsOf(`${TAGS} li`)).toEqual(['当てはまるタグがありません']);
   });
 });

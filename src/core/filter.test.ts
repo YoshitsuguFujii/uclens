@@ -26,11 +26,11 @@ const idsIn = (filter: DocumentFilter) => filterDocuments(useCases, filter).map(
 
 describe('絞り込み', () => {
   it.each([
-    ['何も指定しない', NO_FILTER, ['UC-1', 'UC-2', 'UC-3', 'UC-4']],
-    ['タグを 1 つ選ぶ', select('電話'), ['UC-1', 'UC-3']],
+    ['何も指定しなければ、すべての UC が残る', NO_FILTER, ['UC-1', 'UC-2', 'UC-3', 'UC-4']],
+    ['タグを 1 つ選ぶと、そのタグを持つ UC だけになる', select('電話'), ['UC-1', 'UC-3']],
     ['タグを 2 つ選ぶと、両方を持つ UC だけになる', select('会員', 'API'), ['UC-2', 'UC-3']],
-    ['文字だけ', { ...NO_FILTER, text: '宿泊' }, ['UC-1', 'UC-3']],
-    ['文字とタグの両方に当てはまる UC だけになる', { ...select('api'), text: '宿泊' }, ['UC-3']],
+    ['文字を打つと、その文字に当てはまる UC だけになる', { ...NO_FILTER, text: '宿泊' }, ['UC-1', 'UC-3']],
+    ['タグを選んで文字を打つと、両方に当てはまる UC だけになる', { ...select('api'), text: '宿泊' }, ['UC-3']],
   ])('%s', (_, filter, ids) => {
     expect(idsIn(filter)).toEqual(ids);
   });
@@ -39,7 +39,7 @@ describe('絞り込み', () => {
     expect(filterDocuments(plainDocuments, select('電話')).map(({ path }) => path)).toEqual(['notes.md']);
   });
 
-  it('選んだタグをもう一度選ぶと外れ、文字の違いだけのタグも同じタグとして扱う', () => {
+  it('選んだタグをもう一度選ぶと外れ、全角と半角、大文字と小文字だけが違うタグも同じタグとして扱う', () => {
     expect(isTagSelected(select('API'), readTag('ａｐｉ'))).toBe(true);
     expect(isTagSelected(select('API', 'ａｐｉ'), readTag('API'))).toBe(false);
   });
@@ -60,7 +60,7 @@ describe('絞り込み', () => {
 
     it.each([
       ['親のタグを選ぶと、そのタグか、その下のタグを持つ UC になる', select('機能'), ['UC-1', 'UC-2', 'UC-3', 'UC-5']],
-      ['途中の階層のタグを選ぶと、別の親の下にある UC や、同じ名前だけのタグの UC は外れる', select('機能/予約'), ['UC-1', 'UC-2']],
+      ['途中の階層のタグを選ぶと、上や横のタグだけを持つ UC と、名前が同じだけのタグを持つ UC は外れる', select('機能/予約'), ['UC-1', 'UC-2']],
       ['いちばん下のタグを選ぶと、上のタグだけを持つ UC は外れる', select('機能/予約/変更'), ['UC-2']],
       ['親のタグとほかのタグを選ぶと、両方に当てはまる UC になる', select('機能', '電話'), ['UC-1', 'UC-5']],
       ['1 つの親の下にある 2 つのタグを選ぶと、両方を持つ UC が無ければ空になる', select('機能/予約', '機能/空き状況'), []],
@@ -71,6 +71,7 @@ describe('絞り込み', () => {
     it('親のタグを選んでも、その下のタグは選んだことにならず、別に選べる', () => {
       expect(isTagSelected(select('機能'), readTag('機能/予約'))).toBe(false);
       expect(isTagSelected(select('機能', '機能/予約'), readTag('機能'))).toBe(true);
+      expect(isTagSelected(select('機能', '機能/予約'), readTag('機能/予約'))).toBe(true);
     });
   });
 
