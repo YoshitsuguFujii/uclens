@@ -102,6 +102,16 @@
 
   .reading-use-case {
     max-width: calc(var(--gutter) + var(--reading-measure) * 1em);
+    container-type: inline-size;
+  }
+
+  /* 項目名と値を横に並べて、主成功シナリオまでの距離を縮める。狭ければ縦に積む */
+  @container (min-width: 36em) {
+    .use-case-field:has(> dt) {
+      display: grid;
+      grid-template-columns: 9.2em minmax(0, 1fr);
+      column-gap: 1em;
+    }
   }
 
   /* anywhere のままだと、どの列も 1 文字の幅まで縮み、横に動かす表にならない */

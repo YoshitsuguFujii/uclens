@@ -28,7 +28,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
       <header className="gutter-row mb-3">
         <div className="col-start-2">
           <div className="text-[0.8em] text-muted tabular-nums">{useCase.id}</div>
-          <h1 className="mb-2 text-[1.6em] leading-normal font-semibold">{useCase.title}</h1>
+          <h1 className="mb-2 text-[1.8em] leading-[1.4] font-semibold">{useCase.title}</h1>
           <Headline useCase={useCase} fields={headline}>
             {hasActors && (
               <button
@@ -181,7 +181,7 @@ function Fields({ fields, useCase }: { fields: Field[]; useCase: UseCase }) {
   return (
     <dl className="gutter-row">
       {fields.map((field, index) => (
-        <div key={index} className="col-start-2 min-w-0 py-[0.7em]">
+        <div key={index} className="use-case-field col-start-2 min-w-0 py-[0.55em]">
           {field.label !== null && <dt className="font-semibold">{field.label}：</dt>}
           <dd className="markdown">
             {field.text !== '' && (
