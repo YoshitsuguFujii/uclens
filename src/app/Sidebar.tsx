@@ -95,7 +95,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
 }
 
 function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
-  return scopes.map(({ directory, name, levels, documents, children }) => (
+  return scopes.map(({ directory, name, levels, children }) => (
     <Group key={directory} label={name} title={directoryTitle(directory)} indent={0}>
       <LevelGroups levels={levels} indent={1} currentPath={currentPath} />
       {children.map((category) => (
@@ -103,7 +103,6 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
           <CategoryGroup category={category} indent={0} currentPath={currentPath} />
         </div>
       ))}
-      <SupportingDocuments documents={documents} indent={1} currentPath={currentPath} />
     </Group>
   ));
 }
