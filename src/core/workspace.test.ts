@@ -194,6 +194,12 @@ describe('カテゴリ', () => {
     ]);
   });
 
+  it('README に名前のあるスコープの下で、レベルのディレクトリが重なっていても、レベルをカテゴリに含めない', () => {
+    const readme = { path: 'README.md', text: '- `library`: 図書館' };
+
+    expect(build([readme, at('library/summary/user-goal/UC-1.md')]).useCases[0]).toMatchObject({ scope: { name: '図書館' }, category: [] });
+  });
+
   it('レベルのディレクトリの下にカテゴリのディレクトリがあるときも、レベルをカテゴリに含めない', () => {
     expect(placements(['hut/user-goal/UC-1.md', 'hut/user-goal/予約/UC-2.md'])).toEqual([
       ['UC-1', 'hut', []],

@@ -130,9 +130,10 @@ function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, conte
   return useCases.map((useCase) => {
     const directories = withAncestors(directoryWithoutLevel(useCase.path));
     const outermostHolder = directories.find((parts) => holders.has(parts.join('/')));
-    const candidates = directories.filter((parts) => parts === outermostHolder || !isLevelDirectory(parts));
-    const named = candidates.find((parts) => scopeNameInReadme(parts, contents) !== null);
-    const [scope = [], ...category] = candidates.slice(candidates.findIndex((parts) => parts === (named ?? outermostHolder)));
+    const withoutLevels = directories.filter((parts) => !isLevelDirectory(parts));
+    const named = withoutLevels.find((parts) => scopeNameInReadme(parts, contents) !== null);
+    const scope = named ?? outermostHolder ?? [];
+    const category = withoutLevels.filter((parts) => parts.length > scope.length);
     return {
       ...useCase,
       scope: { directory: scope.join('/'), name: scopeName(scope, rootPath, contents) },
