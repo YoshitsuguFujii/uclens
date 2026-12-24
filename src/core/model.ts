@@ -45,6 +45,9 @@ export type UnparsedSection = { reason: string; line: number };
 type DocumentBase = {
   path: string;
   title: string;
+  /** Front Matter に書かれた順。同じタグは 1 つにまとめてある。 */
+  tags: string[];
+  /** Front Matter の行は、読み取れたなら空行に、読み取れなければコードに置き換えてある。行数は、ファイルと同じ。 */
   source: string;
   /** 節ごとに描くときに、節の外にあるリンクの定義を補う。 */
   linkDefinitions: string;

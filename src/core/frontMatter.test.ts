@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { readFrontMatter } from './frontMatter';
+import { parseDocument } from './parseDocument';
+import { parseUseCase } from './testing';
+import { buildWorkspace } from './workspace';
+
+const USE_CASE = '# UC-010: 荷上げを頼む\n\n- レベル: 要約\n\n## 主成功シナリオ\n\n1. 小屋番は、荷上げを頼む。\n\n## 拡張\n\n2a1. 日程が無い。';
+const withFrontMatter = (yaml: string, body = USE_CASE) => `---\n${yaml}\n---\n${body}`;
+
+describe('タグの書き方', () => {
+  it.each([
+    ['行ごとに並べる', 'tags:\n  - 荷上げ\n  - Food', ['荷上げ', 'Food']],
+    ['字下げせずに並べる', 'tags:\n- 荷上げ\n- Food', ['荷上げ', 'Food']],
+    ['[ ] の中に並べる', 'tags: [荷上げ, Food]', ['荷上げ', 'Food']],
+    ['引用符で囲む', `tags: ["荷上げ: 夏", 'Food']`, ['荷上げ: 夏', 'Food']],
+    ['1 つだけ', 'tags: [荷上げ]', ['荷上げ']],
+    ['数字や、数字に見える値', 'tags: [2026, 1.10]', ['2026', '1.10']],
+    ['ほかの項目やコメントの後ろ', '# 分類\ntitle: 荷上げ\ntags: [荷上げ]', ['荷上げ']],
+    ['値が無い', 'tags:', []],
+    ['空のリスト', 'tags: []', []],
+    ['tags の項目が無い', 'title: 荷上げ', []],
+  ])('%s', (_, yaml, tags) => {
+    expect(readFrontMatter(withFrontMatter(yaml))).toMatchObject({ kind: 'read', tags });
+  });
+
+  it('全角と半角、大文字と小文字だけが違うタグを、最初の書き方で 1 つにまとめる', () => {
+    expect(readFrontMatter(withFrontMatter('tags: [ＡＰＩ, 荷上げ, api, API]'))).toMatchObject({ tags: ['ＡＰＩ', '荷上げ'] });
+  });
+
+  it('UC でない文書からも読む', () => {
+    expect(parseDocument({ path: 'notes.md', text: withFrontMatter('tags: [荷上げ]', '# 聞き取り') })).toMatchObject({
+      kind: 'document',
+      title: '聞き取り',
+      tags: ['荷上げ'],
+    });
+  });
+
+  it('BOM と CRLF のあるファイルからも読む', () => {
+    expect(parseUseCase(`\uFEFF${withFrontMatter('tags: [荷上げ]')}`.replaceAll('\n', '\r\n')).tags).toEqual(['荷上げ']);
+  });
+});
+
+it.each([
+  ['Front Matter が無い', USE_CASE],
+  ['--- で閉じていない', '---\ntags: [荷上げ]\n\n# UC-010: 荷上げを頼む\n\n- レベル: 要約'],
+  ['先頭の行から始まっていない', `\n${withFrontMatter('tags: [荷上げ]')}`],
+  ['区切り線で始まり、見出しと箇条書きの後ろにも区切り線がある', `---\n${USE_CASE}\n\n---\n\n- 備考: 無し`],
+  ['区切り線の次に空行がある', `---\n\n作成: 小屋番\n\n---\n\n${USE_CASE}`],
+])('%s文書は、書かれたままにする', (_, text) => {
+  const document = parseUseCase(text);
+
+  expect(document).toMatchObject({ id: 'UC-010', tags: [], source: text });
+});
+
+describe('読み取れた Front Matter', () => {
+  it('本文に出さず、UC の番号・題名・レベル・節を、Front Matter の無いファイルと同じに読む', () => {
+    const { tags, source, sections, id, title, level, stepNumbers } = parseUseCase(withFrontMatter('title: 別の題名\ntags: [荷上げ]'));
+    const plain = parseUseCase(USE_CASE);
+
+    expect(tags).toEqual(['荷上げ']);
+    expect(source.trimStart()).toBe(USE_CASE);
+    expect({ id, title, level, stepNumbers }).toEqual({ id: plain.id, title: plain.title, level: plain.level, stepNumbers: plain.stepNumbers });
+    expect(sections.map(({ kind, heading }) => [kind, heading])).toEqual(plain.sections.map(({ kind, heading }) => [kind, heading]));
+  });
+
+  it('リンク切れと読み取れない節の行番号を、ファイルの中の行番号で示す', () => {
+    const text = withFrontMatter('tags:\n  - 荷上げ', '# UC-010: 荷上げを頼む\n\n[料金](./fee.md)\n\n## 主成功シナリオ\n\n1. 頼む。\n\n## 拡張\n\n2a1. 日程が無い。');
+    const { problems } = buildWorkspace({ rootPath: '/work', coverage: 'directory', files: [{ path: 'UC-010.md', text }], unloaded: [] });
+    const lineOf = (written: string) => text.split('\n').indexOf(written) + 1;
+
+    expect(problems.map(({ kind, line }) => [kind, line])).toEqual([
+      ['missingLink', lineOf('[料金](./fee.md)')],
+      ['unparsedSection', lineOf('## 拡張') + 1],
+    ]);
+  });
+});
+
+describe('読み取れない Front Matter', () => {
+  it.each([
+    ['YAML として読めない', 'title: 荷上げ\ntags: [荷上げ'],
+    ['tags が文字列', 'tags: 荷上げ'],
+    ['tags の中に、文字列でない項目がある', 'tags:\n  - 荷上げ\n  - 夏: 7 月'],
+    ['同じ項目が 2 つある', 'tags: [荷上げ]\ntags: [夏]'],
+    ['コメントで始まる', '# 分類\ntags: 荷上げ'],
+  ])('%sときは、タグは無いものとし、書かれた文字のまま本文の先頭に出し、残りは UC として読む', (_, yaml) => {
+    const { id, title, tags, sections } = parseUseCase(withFrontMatter(yaml));
+    const [first, ...rest] = sections;
+
+    expect({ id, title, tags }).toEqual({ id: 'UC-010', title: '荷上げを頼む', tags: [] });
+    expect(first).toMatchObject({ kind: 'markdown', heading: null });
+    expect(first?.kind === 'markdown' && first.markdown.replace(/^ {4}/gm, '')).toBe(`---\n${yaml}\n---`);
+    expect(rest.map(({ kind }) => kind)).toEqual(['fields', 'steps', 'markdown']);
+  });
+});

@@ -1,4 +1,5 @@
 import type { Heading, Root } from 'mdast';
+import { readFrontMatter, bodySource } from './frontMatter';
 import { directoryOf } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { fieldsOf, type Field, type Level, type ParsedDocument, type Section } from './model';
@@ -17,7 +18,10 @@ import type { MarkdownFile } from './snapshot';
 import { fieldRole, headingRole, levelFromDirectory, levelFromText } from './vocabulary';
 
 export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
-  const source = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const written = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const frontMatter = readFrontMatter(written);
+  const tags = frontMatter.kind === 'read' ? frontMatter.tags : [];
+  const source = bodySource(written, frontMatter);
   const outline = readOutline(source);
   const fileName = path.split('/').at(-1) ?? path;
   const title = outline.title || fileName;
@@ -25,12 +29,13 @@ export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
 
   const identity = readIdentity(outline.title, fileName);
   const sections = identity ? outline.parts.flatMap(parseSection) : [];
-  if (!identity || !hasUseCaseStructure(sections)) return { kind: 'document', path, title, source, linkDefinitions };
+  if (!identity || !hasUseCaseStructure(sections)) return { kind: 'document', path, title, tags, source, linkDefinitions };
 
   return {
     kind: 'useCase',
     path,
     title: identity.title,
+    tags,
     source,
     linkDefinitions,
     id: identity.id,
