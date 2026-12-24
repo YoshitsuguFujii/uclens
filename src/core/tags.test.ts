@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTagTree, flattenTagTree, searchTagTree, tagName, type TagNode } from './tags';
+import { buildTagTree, flattenTagTree, searchTagTree, tagName, type TagNode, isSameTag } from './tags';
 import { buildWorkspace } from './workspace';
 
 function treeOf(...tagsPerUseCase: string[]): TagNode[] {
@@ -18,6 +18,10 @@ describe('タグの木', () => {
       { tag: ['b9'], count: 1, children: [] },
       { tag: ['b10'], count: 1, children: [] },
     ]);
+  });
+
+  it('そろえると / を含む字になるタグを、/ で区切ったタグと混ぜない', () => {
+    expect(isSameTag(['℅'], ['c', 'o'])).toBe(false);
   });
 
   it('/ で区切ったタグを親の下に入れ、どの階層でも UC の多い順に並べる', () => {

@@ -14,8 +14,9 @@ export function tagName(tag: TagPath): string {
   return tag.join('/');
 }
 
+/** 「℅」は、そろえると c/o になる。部分の区切りと見分けられるように、改行でつなぐ。 */
 export function tagKey(tag: TagPath): string {
-  return foldWidthAndCase(tagName(tag));
+  return tag.map(foldWidthAndCase).join('\n');
 }
 
 export function isSameTag(a: TagPath, b: TagPath): boolean {
