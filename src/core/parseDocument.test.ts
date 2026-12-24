@@ -90,18 +90,18 @@ describe('題名と属性', () => {
   });
 
   it.each([
-    ['highSummary', ['非常に粗い要約', '雲', '雲（非常に粗い要約）', '要約（雲）', '要約（雲レベル）', '要約（☁️）', '要約 ☁️', '☁️ 要約', 'Very high summary', 'Cloud', 'Summary (cloud)']],
+    ['highSummary', ['非常に粗い要約', '雲', '雲（非常に粗い要約）', '要約（雲）', '要約（雲レベル）', '雲レベル', '要約（☁️）', '要約 ☁️', '☁️ 要約', 'Very high summary', 'Cloud', 'Summary (cloud)', 'Summary (cloud level)', 'Cloud level']],
     ['summary', ['要約', '凧', '凧（要約）', '要約（凧）', '🪁 要約', 'Summary', 'Kite']],
     ['userGoal', ['ユーザー目的', '海面', '🌊 ユーザー目的', 'User goal', 'user-goal', 'Sea level', 'sea-level']],
     ['subfunction', ['サブ機能', '魚', '魚（サブ機能）', 'サブ機能（魚）', '🐟 サブ機能', 'Subfunction', 'Fish']],
-    ['lowSubfunction', ['下位のサブ機能', 'さらに下位のサブ機能', '貝', '貝（細かすぎる）', 'サブ機能（貝）', 'サブ機能（🐚）', '🐚 サブ機能', 'Lower subfunction', 'Too low', 'Clam', 'Subfunction (clam)']],
+    ['lowSubfunction', ['下位のサブ機能', 'さらに下位のサブ機能', '貝', '貝（細かすぎる）', 'サブ機能（貝）', 'サブ機能（🐚）', '🐚 サブ機能', 'Lower subfunction', 'Too low', 'Clam', 'Subfunction (clam)', 'Subfunction (clam level)']],
   ])('レベルの欄の日本語・英語・たとえの名前・絵文字から、%s と読む', (level, texts) => {
     const levels = texts.map((text) => [text, parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`).level]);
 
     expect(levels).toEqual(texts.map((text) => [text, level]));
   });
 
-  it.each(['雲・凧', '雲、凧', '雲 凧', '雲と凧', '凧または海面', '雲（凧）', '☁️・🪁', '🌊🐟', 'Cloud or kite', 'Cloud and kite', '要約（雲・凧）', '要約（雲と凧）', '要約（雲や凧）', '要約（雲か凧）', '要約（雲または凧）', '要約（雲もしくは凧）', '要約（雲および凧）', '要約（雲及び凧）', '\n  - 雲\n  - 凧'])(
+  it.each(['雲・凧', '雲、凧', '雲 凧', '雲と凧', '凧または海面', '雲（凧）', '☁️・🪁', '🌊🐟', 'Cloud or kite', 'Cloud and kite', 'Cloud or kite level', '雲あるいは凧', '雲・凧のどちらか', '雲・凧で迷っている', '要約（雲・凧）', '要約（雲と凧）', '要約（雲や凧）', '要約（雲か凧）', '要約（雲または凧）', '要約（雲もしくは凧）', '要約（雲および凧）', '要約（雲及び凧）', '\n  - 雲\n  - 凧'])(
     '欄に 2 つのたとえが並ぶ「%s」は、レベルのディレクトリにあっても、レベルを決めない',
     (text) => {
       expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/summary/UC-010.md').level).toBeNull();
@@ -113,6 +113,7 @@ describe('題名と属性', () => {
     ['User goal (cloud storage)', 'userGoal'],
     ['Summary (cloud services)', 'summary'],
     ['要約（積乱雲）', 'summary'],
+    ['ユーザー目的（凧）', 'userGoal'],
     ['海面下の作業', null],
     ['未定（雲）', null],
   ])('欄が「%s」なら、たとえの名前と同じ文字があっても、レベルは %s のまま', (text, level) => {
@@ -126,6 +127,10 @@ describe('題名と属性', () => {
     ['ユーザー目的（海面）。要約（凧）から呼ばれる', 'userGoal'],
     ['ユーザー目的（海面）\n要約（凧）から呼ばれる', 'userGoal'],
     ['雲 会社全体の目的', 'highSummary'],
+    ['要約（雲）。会社全体の目的', 'highSummary'],
+    ['User goal (sea level). Called from Summary (kite).', 'userGoal'],
+    ['ユーザー目的（海面）、要約（凧）から呼ばれる', 'userGoal'],
+    ['\n  - ユーザー目的（海面）\n  - 上位の要約（凧）から呼ばれる', 'userGoal'],
     ['要約\n  - 対象は cloud 版', 'summary'],
     ['\n  - 海面\n  - 一人が一度に終える', 'userGoal'],
   ])('レベルの欄が「%s」なら、補足によらず、レベルは %s', (text, level) => {
