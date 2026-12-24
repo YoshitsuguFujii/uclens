@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { filterDocuments, isFiltering } from '../core/filter';
-import { topOf, type SupportingDocument } from '../core/model';
+import { topOf, type SupportingDocument, type UseCase } from '../core/model';
 import { groupByCategory, groupByLevel, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from '../core/tree';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
-import { IconTile } from './IconTile';
-import { DocumentIcon, FolderIcon } from './icons';
-import { LevelMark, LEVELS } from './level';
+import { DocumentTile, FolderTile } from './IconTile';
+import { LEVELS } from './level';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
 import { SegmentedControl } from './SegmentedControl';
@@ -53,6 +52,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
           options={GROUPINGS.filter(({ value }) => value !== 'category' || offersCategory)}
           selected={grouping}
           onSelect={setChosenGrouping}
+          fillsWidth
         />
         <input
           type="search"
@@ -81,7 +81,6 @@ export function Sidebar({ currentPath }: SidebarProps) {
             ))}
           {grouping === 'level' && <LevelGroups directory="" levels={groupByLevel(useCases)} indent={0} currentPath={currentPath} showsMetaphor />}
           <SupportingDocuments
-            directory=""
             documents={grouping === 'category' ? documents.filter(({ placement }) => placement === null) : documents}
             indent={0}
             currentPath={currentPath}
@@ -105,26 +104,30 @@ export function Sidebar({ currentPath }: SidebarProps) {
 function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
   return scopes.map(({ directory, name, levels, children }) => (
     <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
-      <LevelGroups directory={directory} levels={levels} indent={1} currentPath={currentPath} />
+      <DocumentRows documents={levels.flatMap(({ useCases }) => useCases)} indent={1} currentPath={currentPath} />
       {children.map((category) => (
-        <div key={category.directory} className="my-1.5 ml-4 rounded-lg bg-category py-0.5">
-          <CategoryGroup category={category} indent={0} currentPath={currentPath} />
+        <div key={category.directory} className="py-1 pl-[22px] [--joint:19px]">
+          <div className="rounded-lg bg-category py-0.5">
+            <CategoryGroup category={category} indent={0} currentPath={currentPath} />
+          </div>
         </div>
       ))}
     </Group>
   ));
 }
 
-/** indent は、カテゴリを囲む面の左端から数える。 */
+/**
+ * レベルや補助資料の見出しは挟まない。並びとアイコンで見分けられ、1 件ごとに見出しが付くと、業務領域のまとまりが読み取れなくなる。
+ * indent は、カテゴリを囲む面の左端から数える。
+ */
 function CategoryGroup({ category, indent, currentPath }: { category: DirectoryNode; indent: number; currentPath: string }) {
   const { directory, name, levels, documents, children } = category;
   return (
-    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<IconTile color="text-folder"><FolderIcon /></IconTile>}>
-      <LevelGroups directory={directory} levels={levels} indent={indent + 1} currentPath={currentPath} />
+    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<FolderTile />}>
+      <DocumentRows documents={[...levels.flatMap(({ useCases }) => useCases), ...documents]} indent={indent + 1} currentPath={currentPath} />
       {children.map((child) => (
         <CategoryGroup key={child.directory} category={child} indent={indent + 1} currentPath={currentPath} />
       ))}
-      <SupportingDocuments directory={directory} documents={documents} indent={indent + 1} currentPath={currentPath} />
     </Group>
   );
 }
@@ -139,17 +142,13 @@ function directoryTitle(directory: string): string | undefined {
   return directory === '' ? undefined : directory;
 }
 
-type SupportingDocumentsProps = { directory: string; documents: SupportingDocument[]; indent: number; currentPath: string };
+type DocumentRowsProps = { documents: (UseCase | SupportingDocument)[]; indent: number; currentPath: string };
 
-function SupportingDocuments({ directory, documents, indent, currentPath }: SupportingDocumentsProps) {
+function SupportingDocuments({ documents, indent, currentPath }: DocumentRowsProps) {
   if (documents.length === 0) return null;
   return (
-    <Group id={groupId(directory, '補助資料')} label="補助資料" indent={indent}>
-      {documents.map(({ path, title }) => (
-        <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<IconTile color="text-document"><DocumentIcon /></IconTile>}>
-          {title}
-        </DocumentRow>
-      ))}
+    <Group id={groupId('', '補助資料')} label="補助資料" indent={indent}>
+      <DocumentRows documents={documents} indent={indent + 1} currentPath={currentPath} />
     </Group>
   );
 }
@@ -161,34 +160,37 @@ function LevelGroups({ directory, levels, indent, currentPath, showsMetaphor = f
     const label = level === null ? 'レベル不明' : LEVELS[level].label;
     return (
       <Group key={label} id={groupId(directory, label)} label={label} note={showsMetaphor && level ? LEVELS[level].metaphor : String(useCases.length)} indent={indent}>
-        {useCases.map(({ path, id, title }) => (
-          <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<IconTile color={level ? LEVELS[level].color : null}><LevelMark level={level} /></IconTile>}>
-            <span className="mr-1.5 text-muted tabular-nums">{id}</span>
-            {title}
-          </DocumentRow>
-        ))}
+        <DocumentRows documents={useCases} indent={indent + 1} currentPath={currentPath} />
       </Group>
     );
   });
 }
 
-type DocumentRowProps = { path: string; indent: number; isCurrent: boolean; mark: ReactNode; children: ReactNode };
-
-function DocumentRow({ path, indent, isCurrent, mark, children }: DocumentRowProps) {
+function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
   const { navigate } = useReader();
-  return (
-    <button
-      type="button"
-      title={path}
-      aria-current={isCurrent ? 'page' : undefined}
-      className="flex min-h-[26px] w-full items-start gap-1.5 rounded-md py-[3px] pr-2 leading-5 hover:bg-hover aria-[current]:bg-selected"
-      style={{ paddingLeft: indentation(indent) }}
-      onClick={() => {
-        if (!isCurrent) navigate(topOf(path));
-      }}
-    >
-      <span className="mt-px flex-none">{mark}</span>
-      <span className="min-w-0">{children}</span>
-    </button>
-  );
+  return documents.map((document) => {
+    const { path, title } = document;
+    const isCurrent = path === currentPath;
+    return (
+      <button
+        key={path}
+        type="button"
+        title={path}
+        aria-current={isCurrent ? 'page' : undefined}
+        className="flex min-h-[26px] w-full items-start gap-1.5 rounded-md py-[3px] pr-2 leading-5 hover:bg-hover aria-[current]:bg-selected"
+        style={{ paddingLeft: indentation(indent) }}
+        onClick={() => {
+          if (!isCurrent) navigate(topOf(path));
+        }}
+      >
+        <span className="mt-px flex-none">
+          <DocumentTile document={document} />
+        </span>
+        <span className="min-w-0">
+          {document.kind === 'useCase' && <span className="mr-1.5 text-muted tabular-nums">{document.id}</span>}
+          {title}
+        </span>
+      </button>
+    );
+  });
 }

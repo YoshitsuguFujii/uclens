@@ -1,8 +1,7 @@
 import { topOf, type PlainDocument, type UseCase } from '../core/model';
 import type { Surroundings } from '../core/workspace';
 import { HierarchyMap } from './HierarchyMap';
-import { DocumentIcon } from './icons';
-import { LevelMark } from './level';
+import { DocumentTile } from './IconTile';
 import { useReader } from './ReaderContext';
 
 type RelationsRailProps = { useCase: UseCase; surroundings: Surroundings };
@@ -41,10 +40,12 @@ function Referrer({ document }: { document: UseCase | PlainDocument }) {
     <button
       type="button"
       title={document.path}
-      className="-ml-1.5 flex w-full items-baseline gap-1.5 rounded-md px-1.5 py-[3px] hover:bg-hover"
+      className="-ml-1.5 flex w-full items-start gap-1.5 rounded-md px-1.5 py-[3px] leading-5 hover:bg-hover"
       onClick={() => navigate(topOf(document.path))}
     >
-      <span className="translate-y-px">{document.kind === 'useCase' ? <LevelMark level={document.level} /> : <DocumentIcon />}</span>
+      <span className="mt-px flex-none">
+        <DocumentTile document={document} />
+      </span>
       <span>
         {document.kind === 'useCase' && <span className="mr-1.5 text-muted tabular-nums">{document.id}</span>}
         {document.title}

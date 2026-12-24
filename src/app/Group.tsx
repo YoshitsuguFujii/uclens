@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useGroupDisclosure } from './groupDisclosure';
 import { DisclosureIcon } from './icons';
 
@@ -52,8 +52,7 @@ export function Group({ id, label, title, note, indent, icon, children }: GroupP
         onToggle={() => disclosure.toggle(id)}
       />
       {isOpen && (
-        <div className="relative">
-          <span aria-hidden className="absolute inset-y-0 w-px bg-line" style={{ left: guidePosition(indent) }} />
+        <div className="tree-branch" style={{ '--trunk': trunkPosition(indent) } as CSSProperties}>
           {children}
         </div>
       )}
@@ -66,6 +65,6 @@ export function indentation(indent: number): string {
 }
 
 /** 開閉の三角の中心の下。 */
-function guidePosition(indent: number): string {
+function trunkPosition(indent: number): string {
   return `calc(${indentation(indent)} + 4.5px)`;
 }

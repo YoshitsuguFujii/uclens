@@ -3,14 +3,15 @@ type SegmentedControlProps<Value extends string> = {
   options: { value: Value; label: string }[];
   selected: Value;
   onSelect: (value: Value) => void;
+  fillsWidth?: boolean;
 };
 
-export function SegmentedControl<Value extends string>({ label, options, selected, onSelect }: SegmentedControlProps<Value>) {
+export function SegmentedControl<Value extends string>({ label, options, selected, onSelect, fillsWidth = false }: SegmentedControlProps<Value>) {
   return (
     <span
       role="group"
       aria-label={label}
-      className="inline-flex overflow-hidden rounded-md border border-line bg-surface text-xs leading-normal font-normal"
+      className={`${fillsWidth ? 'flex *:flex-1 *:text-center' : 'inline-flex'} overflow-hidden rounded-md border border-line bg-surface text-xs leading-normal font-normal`}
     >
       {options.map((option) => (
         <button

@@ -71,7 +71,7 @@ describe('分け方', () => {
 
     expect(groupings()).toEqual(['カテゴリ別', 'スコープ別', 'レベル別']);
     expect(selectedGrouping()).toEqual(['カテゴリ別']);
-    expect(groupLabels()).toEqual(['hut', '要約', '予約', '要約', '補助資料']);
+    expect(groupLabels()).toEqual(['hut', '予約']);
     await click(TREE, '予約');
     expect(rows()).toEqual(['UC-1小屋を営む']);
   });
@@ -113,7 +113,7 @@ describe('スコープとカテゴリの見出し', () => {
       useCase('hut/booking/UC-2.md', '宿泊を予約する'),
     ]);
 
-    expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['booking', 'hut/booking'], ['要約', null], ['補助資料', null]]);
+    expect(titles()).toEqual([['小屋の運営', 'hut'], ['booking', 'hut/booking'], ['補助資料', null]]);
     await click(GROUPINGS, 'スコープ別');
     expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['補助資料', null]]);
   });

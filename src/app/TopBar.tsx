@@ -26,7 +26,7 @@ export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, on
         <ForwardIcon />
       </TravelButton>
       <nav aria-label="現在の場所" className="pointer-events-none min-w-0 flex-1 truncate pl-2 text-muted">
-        {document && breadcrumbs(document).map((crumb) => <span key={crumb}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
+        {document && breadcrumbs(document).map((crumb, index) => <span key={index}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
         <span className="text-ink">{document?.kind === 'useCase' ? `${document.id} ${document.title}` : document?.title}</span>
       </nav>
       {onExport && (
@@ -51,7 +51,10 @@ export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, on
 
 function breadcrumbs(document: UseCase | PlainDocument): string[] {
   if (document.kind === 'document') return ['補助資料'];
-  return [document.scope.name, ...(document.level ? [LEVELS[document.level].label] : [])];
+  const { scope, category, level } = document;
+  // レベルは題名の下にも出るので、場所を示すカテゴリがあれば、そちらを優先する
+  if (category.length > 0) return [scope.name, ...category.map(({ name }) => name)];
+  return [scope.name, ...(level ? [LEVELS[level].label] : [])];
 }
 
 function TravelButton({ label, onClick, children }: { label: string; onClick: (() => void) | null; children: ReactNode }) {

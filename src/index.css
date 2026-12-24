@@ -9,6 +9,7 @@
   --muted: light-dark(#5d6972, #8e99a1);
   --faint: light-dark(#98a2a9, #646f77);
   --line: light-dark(#dce1e4, #2b3338);
+  --tree-line: light-dark(#c3cbd0, #3b454c);
   --hover: light-dark(#e2e7e9, #232a2f);
   --selected: light-dark(#d3e4ea, #1f3a45);
   --accent: light-dark(#1c6c87, #64b3cd);
@@ -77,6 +78,37 @@
 }
 
 @layer components {
+  /* 開いたまとまりの中身を、幹の縦線から 1 件ずつ横に折れる枝でつなぐ。縦線は最後の 1 件で止め、次のまとまりへ続いて見えないようにする */
+  .tree-branch > * {
+    --joint: 13px;
+    position: relative;
+  }
+
+  .tree-branch > *::before,
+  .tree-branch > *::after {
+    content: '';
+    position: absolute;
+    left: var(--trunk);
+    top: 0;
+    pointer-events: none;
+  }
+
+  .tree-branch > *::before {
+    bottom: 0;
+    border-left: 1px solid var(--tree-line);
+  }
+
+  .tree-branch > *:last-child::before {
+    bottom: auto;
+    height: var(--joint);
+  }
+
+  .tree-branch > *::after {
+    top: var(--joint);
+    width: 8px;
+    border-top: 1px solid var(--tree-line);
+  }
+
   /* 左にステップの番号、右に題名・ラベル・本文を置く列。どの行でも、右の列の左端がそろう */
   .gutter-row {
     display: grid;

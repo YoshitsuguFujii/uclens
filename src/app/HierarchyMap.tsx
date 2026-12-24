@@ -48,7 +48,7 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
         <NeighborBox key={`${box.relation.upper}\n${box.relation.lower}`} {...box} />
       ))}
       <div
-        className="absolute overflow-hidden rounded-lg border-2 border-accent bg-surface px-2.5 py-1"
+        className={`absolute overflow-hidden rounded-lg border-2 border-current bg-surface px-2.5 py-1 ${current.level ? LEVELS[current.level].color : 'text-muted'}`}
         style={{ ...CURRENT_BOX, left: CENTER - CURRENT_BOX.width / 2, top: above.height }}
       >
         <BoxText useCase={current} note="閲覧中" />
@@ -64,7 +64,7 @@ function NeighborBox({ relation, useCase, x, y }: Neighbor & Point) {
     <button
       type="button"
       title={isInferred ? `${useCase.title}（ステップの中のリンクからの推定）` : useCase.title}
-      className={`absolute flex flex-col overflow-hidden rounded-lg border bg-surface py-1 pr-2 pl-2.5 hover:border-accent ${isInferred ? 'border-dashed border-muted' : 'border-line'}`}
+      className={`absolute flex flex-col overflow-hidden rounded-lg border bg-surface px-2 py-1 hover:border-accent ${isInferred ? 'border-dashed border-muted' : 'border-line'}`}
       style={{ ...BOX, left: x, top: y }}
       onClick={() => navigate(topOf(useCase.path))}
     >
@@ -76,12 +76,12 @@ function NeighborBox({ relation, useCase, x, y }: Neighbor & Point) {
 function BoxText({ useCase, note }: { useCase: UseCase; note: string }) {
   return (
     <>
-      {useCase.level && <span className={`absolute inset-y-0 left-0 w-[3px] bg-current ${LEVELS[useCase.level].color}`} />}
-      <span className="flex gap-1.5 text-[10.5px] whitespace-nowrap text-muted tabular-nums">
+      {useCase.level && <span className={`absolute inset-0 bg-current/10 ${LEVELS[useCase.level].color}`} />}
+      <span className="relative flex gap-1.5 text-[10.5px] whitespace-nowrap text-muted tabular-nums">
         {useCase.id}
         <span className="ml-auto truncate">{note}</span>
       </span>
-      <span className="line-clamp-2 text-xs leading-[1.45]">{useCase.title}</span>
+      <span className="relative line-clamp-2 text-xs leading-[1.45] text-ink">{useCase.title}</span>
     </>
   );
 }

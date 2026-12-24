@@ -53,9 +53,9 @@ describe('書き出す HTML の土台', () => {
     expect(document.querySelector('main [data-step="1"]')?.textContent).toBe('1小屋番が日程を示す。');
     expect(document.title).toBe('ユースケース - UC Lens');
 
-    expect(labelsOf('aside nav [title]')).toEqual(['hut', 'UC-010荷上げを頼む', '予約', 'UC-011宿泊を予約する']);
+    expect(labelsOf('aside nav button[title]')).toEqual(['hut', 'UC-010荷上げを頼む', '予約', 'UC-011宿泊を予約する']);
     document.querySelector<HTMLElement>('aside [title="「窓口」で一覧を絞り込む"]')?.click();
-    await vi.waitFor(() => expect(labelsOf('aside nav [title]')).toEqual(['hut', '予約', 'UC-011宿泊を予約する']));
+    await vi.waitFor(() => expect(labelsOf('aside nav button[title]')).toEqual(['hut', '予約', 'UC-011宿泊を予約する']));
   });
 
   it('CSP で、通信と、埋め込んだスクリプトのほかの実行を止める', () => {

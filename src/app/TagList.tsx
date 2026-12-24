@@ -26,6 +26,7 @@ export function TagList() {
       <div className="flex items-center">
         <GroupHeader
           label="タグ"
+          look="section"
           note={selectedCount > 0 ? `${selectedCount} 件を選択中` : String(tagCount)}
           indent={0}
           isOpen={isOpen}

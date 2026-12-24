@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { topOf, type UseCase } from '../core/model';
 import { searchNamesFirst } from '../core/search';
 import { isHandledByInputMethod } from './inputMethod';
-import { LevelMark } from './level';
+import { DocumentTile } from './IconTile';
 import { quickOpenActionOf } from './quickOpenKeys';
 import { useReader } from './ReaderContext';
 
@@ -69,7 +69,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
                 className={`flex w-full items-center gap-2 rounded-md px-2 py-1 ${index === highlighted ? 'bg-selected' : 'hover:bg-hover'}`}
                 onClick={() => open(useCase)}
               >
-                <LevelMark level={useCase.level} />
+                <DocumentTile document={useCase} />
                 <span className="text-muted tabular-nums">{useCase.id}</span>
                 <span className="min-w-0 truncate">{useCase.title}</span>
                 <span className="ml-auto flex-none pl-3 text-xs text-faint">{useCase.scope.name}</span>

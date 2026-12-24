@@ -160,7 +160,7 @@ library/                    Scope
       user-goal/
 ```
 
-When the list is grouped by category (「カテゴリ別」), a supporting document in a category directory appears inside that category.
+When the list is grouped by category (「カテゴリ別」), a supporting document in a category directory appears inside that category. There are no level headings in this list. Use cases are ordered from the highest goal level down, and an icon shows the level.
 
 The scope is the outermost directory that has use cases directly in it or in its level directories. If a directory has none in either place, each directory below it becomes a separate scope.
 
