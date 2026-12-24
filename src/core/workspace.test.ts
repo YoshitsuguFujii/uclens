@@ -155,11 +155,12 @@ describe('カテゴリ', () => {
     ]);
   });
 
-  it('README に書かれた名前を使い、無ければディレクトリ名を使う', () => {
-    const readme = { path: 'README.md', text: '- `booking`: 予約と宿泊（電話を含む）' };
+  it('名前はディレクトリ名のままにし、README にスコープと同じ書き方の名前があっても使わない', () => {
+    const readme = { path: 'README.md', text: '- `hut`: 山小屋\n- `booking`: 予約と宿泊' };
     const { useCases } = build([readme, at('hut/UC-1.md'), at('hut/booking/空き状況/UC-2.md')]);
 
-    expect(useCases[1]?.category.map(({ name }) => name)).toEqual(['予約と宿泊', '空き状況']);
+    expect(useCases[1]?.scope.name).toBe('山小屋');
+    expect(useCases[1]?.category.map(({ name }) => name)).toEqual(['booking', '空き状況']);
   });
 
   it.each([

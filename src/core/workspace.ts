@@ -7,7 +7,6 @@ import {
   type HierarchyRelation,
   type Level,
   type LinkTarget,
-  type NamedDirectory,
   type ParsedDocument,
   type ParsedUseCase,
   type Placement,
@@ -125,8 +124,11 @@ function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, readm
   return useCases.map((useCase) => {
     const directories = withAncestors(holderOf(useCase.path));
     const [scope = [], ...category] = directories.slice(directories.findIndex((parts) => holders.has(parts.join('/'))));
-    const named = (parts: string[]) => nameDirectory(parts, rootPath, readmes);
-    return { ...useCase, scope: named(scope), category: category.filter((parts) => !isLevelDirectory(parts)).map(named) };
+    return {
+      ...useCase,
+      scope: { directory: scope.join('/'), name: scopeName(scope, rootPath, readmes) },
+      category: category.filter((parts) => !isLevelDirectory(parts)).map((parts) => ({ directory: parts.join('/'), name: parts.at(-1) ?? '' })),
+    };
   });
 }
 
@@ -162,9 +164,8 @@ function nearestPlacement(path: string, placements: ReadonlyMap<string, Placemen
   return (nearest && placements.get(nearest.join('/'))) ?? null;
 }
 
-function nameDirectory(parts: string[], rootPath: string | null, readmes: Readmes): NamedDirectory {
-  const directoryName = parts.at(-1) ?? rootPath?.split('/').at(-1);
-  return { directory: parts.join('/'), name: nameInReadme(parts, readmes) ?? directoryName ?? 'ユースケース' };
+function scopeName(parts: string[], rootPath: string | null, readmes: Readmes): string {
+  return nameInReadme(parts, readmes) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? 'ユースケース';
 }
 
 function nameInReadme(parts: string[], readmes: Readmes): string | null {

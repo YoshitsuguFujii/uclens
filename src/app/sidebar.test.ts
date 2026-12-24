@@ -103,14 +103,14 @@ describe('スコープとカテゴリの見出し', () => {
   const titles = () =>
     [...container.querySelectorAll(`${TREE} [aria-expanded]`)].map((header) => [header.querySelector('span')?.textContent, header.getAttribute('title')]);
 
-  it('README に書いた名前で表示していても、実際のディレクトリのパスを title で示す', async () => {
+  it('スコープは README に書いた名前、カテゴリはディレクトリ名で表示し、どちらも実際のディレクトリのパスを title で示す', async () => {
     await openApp([
       { path: 'README.md', text: '# 山小屋\n\n- `hut`: 小屋の運営\n- `booking`: 予約' },
       useCase('hut/UC-1.md', '小屋を営む'),
       useCase('hut/booking/UC-2.md', '宿泊を予約する'),
     ]);
 
-    expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['予約', 'hut/booking'], ['要約', null], ['補助資料', null]]);
+    expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['booking', 'hut/booking'], ['要約', null], ['補助資料', null]]);
     await click(GROUPINGS, 'スコープ別');
     expect(titles()).toEqual([['小屋の運営', 'hut'], ['要約', null], ['補助資料', null]]);
   });

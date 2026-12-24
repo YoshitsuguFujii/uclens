@@ -10,10 +10,7 @@ Start with [UC-001](./library/summary/UC-001-read-a-book.md) for the overall flo
 
 ## Categories
 
-Within the scope, each business area has its own directory.
-
-- `lending`: Lending and returns
-- `reservation`: Reservations
+Within the scope, each business area has its own directory. `lending` holds the use cases for lending and returns, and `reservation` holds the one for reservations.
 
 ## Use cases
 
