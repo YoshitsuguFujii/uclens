@@ -15,6 +15,7 @@ import { resized } from './readingSettings';
 import { reveal, visibleDestination } from './reveal';
 import { shortcutOf, type KeyEnvironment, type Shortcut } from './shortcuts';
 import { Sidebar } from './Sidebar';
+import { toggled } from './toggled';
 import { TopBar } from './TopBar';
 import { UseCasePage } from './UseCasePage';
 import { useFindInPage } from './useFindInPage';
@@ -146,12 +147,6 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
       {openPanel === 'quickOpen' && <QuickOpen onClose={closePanel} />}
     </ReaderContext>
   );
-}
-
-function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
-  const next = new Set(keys);
-  if (!next.delete(key)) next.add(key);
-  return next;
 }
 
 function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => void) {
