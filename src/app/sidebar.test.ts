@@ -260,6 +260,19 @@ describe('絞り込み', () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it.each([
+    ['タグ', () => click(TAGS, '電話')],
+    ['打った文字', () => type('一覧を絞り込む', '予約')],
+  ])('絞り込みの%sを変えると、一覧を先頭から表示する', async (_, change) => {
+    await openApp(files);
+    await click(TAGS, 'お金');
+    const tree = container.querySelector(TREE);
+    if (tree) tree.scrollTop = 100;
+    await change();
+
+    expect(container.querySelector(TREE)?.scrollTop).toBe(0);
+  });
+
   it('当てはまるものが無ければ、無いことを示す', async () => {
     await openApp(files);
 

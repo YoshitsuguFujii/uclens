@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
 import { topOf, type SupportingDocument, type UseCase } from '../core/model';
 import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode } from '../core/tree';
@@ -30,6 +30,11 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
   const scopes = pruneDirectoryTree(fullTree, new Set([...useCases, ...documents]));
   const unreadable = unreadablePaths(workspace);
   const disclosure = useDisclosureUnderFilter(filter);
+
+  // 条件を変える前のスクロールの位置が残ると、残ったものの先頭が隠れる
+  useLayoutEffect(() => {
+    if (tree.current) tree.current.scrollTop = 0;
+  }, [filter]);
 
   useEffect(() => {
     tree.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
@@ -73,8 +78,7 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
           </div>
         )}
       </div>
-      {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みの有無が変わったら作り直す */}
-      <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-28 flex-1 overflow-auto px-2 pt-1.5 pb-3">
+      <nav ref={tree} aria-label="ユースケースと補助資料" className="min-h-28 flex-1 overflow-auto px-2 pt-1.5 pb-3">
         <GroupDisclosureContext value={disclosure}>
           {isFiltered && useCases.length + documents.length === 0 && <p className="px-2 py-1 text-muted">当てはまるものがありません</p>}
           {isCategorized ? (
