@@ -15,7 +15,8 @@ export function readFrontMatter(source: string): FrontMatter {
   const tags = items && readTags(items);
   const [fromTags] = FROM_TAGS.exec(yaml) ?? [];
   const searched = fromTags ?? yaml;
-  if (BODY_HEADING.test(searched) || BODY_LIST.test(searched)) return { kind: 'absent' };
+  const isCommentRatherThanHeading = items !== null && TITLE.test(source.slice(text.length));
+  if ((BODY_HEADING.test(searched) && !isCommentRatherThanHeading) || BODY_LIST.test(searched)) return { kind: 'absent' };
   if (tags) return { kind: 'read', text, tags };
   const isMeantAsItems = items !== null || fromTags !== undefined || STARTS_WITH_KEY.test(yaml);
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
@@ -39,11 +40,13 @@ const BLOCK = /^---[ \t]*\n(?![ \t]*\n|---)(.*?)\n---[ \t]*(?=\n|$)/s;
 const FROM_TAGS = /^tags[ \t]*[:：].*/ms;
 /**
  * 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、見出しをコメントに、「1. 注意: 下書き」を項目に読む。
- * 前後が空いている # の行だけを見出しとみなす。すぐ後ろに項目が続く # の行は、YAML のコメント。
+ * すぐ後ろに項目が続く # の行は、YAML のコメントなので、後ろが空いている # の行だけを見出しとみなす。
  */
-const BODY_HEADING = /(?:^|\n[ \t]*\n)#{1,6}[ \t][^\n]*(?:\n[ \t]*\n|\n?$)/;
+const BODY_HEADING = /(?:^|\n)#{1,6}[ \t][^\n]*(?:\n[ \t]*\n|\n?$)/;
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
-const STARTS_WITH_KEY = /^[^\s#\->|*`[{].*?:(?:\s|$)/;
+/** 題名が後ろにあれば、間にある # の行は題名ではない。 */
+const TITLE = /^#[ \t]/m;
+const STARTS_WITH_KEY = /^(?:[ \t]*(?:#[^\n]*)?\n)*[^\s#\->|*`[{].*?:(?:\s|$)/;
 
 function readTags(items: ReadonlyMap<string, unknown>): TagPath[] | null {
   // 値を書かずに「tags:」とだけある行は、空の文字列になる

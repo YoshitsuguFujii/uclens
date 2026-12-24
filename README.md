@@ -198,7 +198,8 @@ The lines between `---` on the first line of the file and the next `---` are fro
 
 - Front matter that can be read is not shown in the text.
 - If it is not valid YAML, or if `tags` is not a list of strings, it is shown as written at the top of the text and the file has no tags. This includes a missing space after the colon, as in `tags:[overdue]`.
-- If the line after the first `---` is blank, the lines are not front matter and are read as part of the text. The same applies if the lines contain a heading with blank lines around it or a numbered list, for example because the closing `---` is missing. A line such as `# status` directly above a key is read as a YAML comment.
+- If the line after the first `---` is blank, the lines are not front matter and are read as part of the text. The same applies if the closing `---` seems to be missing: a numbered list, or a heading followed by a blank line, comes after the `tags:` line (or anywhere, if there is no `tags:` line).
+- A line such as `# status` is read as a YAML comment if a key comes right after it, or if the lines are valid YAML and the text below has a level 1 heading.
 
 A one-line note between `---` lines, such as `Note: draft`, cannot be told apart from front matter and is not shown. To show it, put a blank line after the first `---`.
 
