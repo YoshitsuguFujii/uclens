@@ -13,6 +13,7 @@ import { useReader } from './ReaderContext';
 import { SegmentedControl } from './SegmentedControl';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
+import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 
 type Grouping = 'category' | 'scope' | 'level';
 
@@ -202,9 +203,9 @@ function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
         <span className="mt-px flex-none">
           <DocumentTile document={document} />
         </span>
-        <span className="min-w-0 text-pretty">
+        <span className="min-w-0">
           {document.kind === 'useCase' && <span className="mr-1.5 text-muted tabular-nums">{document.id}</span>}
-          {title}
+          <TitleWithoutOrphan title={title} />
         </span>
       </button>
     );

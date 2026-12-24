@@ -126,8 +126,6 @@
     font-size: var(--reading-size);
     line-height: 1.85;
     line-break: strict;
-    /* 最後の 1 文字だけが次の行に落ちるのを避ける */
-    text-wrap: pretty;
   }
 
   .reading-document {
