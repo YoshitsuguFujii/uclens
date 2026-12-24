@@ -7,7 +7,7 @@
   --category: light-dark(#fbfcfc, #1a2024);
   --ink: light-dark(#1b2227, #dde2e5);
   --muted: light-dark(#5d6972, #8e99a1);
-  --faint: light-dark(#98a2a9, #646f77);
+  --faint: light-dark(#6b767e, #7f8a92);
   --line: light-dark(#dce1e4, #2b3338);
   --tree-line: light-dark(#c3cbd0, #3b454c);
   --hover: light-dark(#e2e7e9, #232a2f);
@@ -81,6 +81,7 @@
   /* 開いたまとまりの中身を、幹の縦線から 1 件ずつ横に折れる枝でつなぐ。縦線は最後の 1 件で止め、次のまとまりへ続いて見えないようにする */
   .tree-branch > * {
     --joint: 13px;
+    --arm: 13px;
     position: relative;
   }
 
@@ -105,7 +106,7 @@
 
   .tree-branch > *::after {
     top: var(--joint);
-    width: 8px;
+    width: var(--arm);
     border-top: 1px solid var(--tree-line);
   }
 
@@ -125,6 +126,8 @@
     font-size: var(--reading-size);
     line-height: 1.85;
     line-break: strict;
+    /* 最後の 1 文字だけが次の行に落ちるのを避ける */
+    text-wrap: pretty;
   }
 
   .reading-document {

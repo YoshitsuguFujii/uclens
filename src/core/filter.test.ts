@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterDocuments, isFiltering, isTagSelected, NO_FILTER, toggleTag, withoutTags, type DocumentFilter } from './filter';
+import { filterDocuments, isFiltering, isTagSelected, NO_FILTER, toggleTag, type DocumentFilter } from './filter';
 import { readTag } from './tags';
 import { buildWorkspace } from './workspace';
 
@@ -73,10 +73,6 @@ describe('絞り込み', () => {
       expect(isTagSelected(select('機能', '機能/予約'), readTag('機能'))).toBe(true);
       expect(isTagSelected(select('機能', '機能/予約'), readTag('機能/予約'))).toBe(true);
     });
-  });
-
-  it('タグをまとめて外しても、文字での絞り込みは残す', () => {
-    expect(idsIn(withoutTags({ ...select('会員', 'API'), text: '予約' }))).toEqual(['UC-1']);
   });
 
   it.each([

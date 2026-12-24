@@ -38,6 +38,7 @@ const useCase = (path: string, title: string, tags: string[] = []): MarkdownFile
 const GROUPINGS = 'aside [aria-label="ユースケースの分け方"]';
 const TREE = 'aside nav';
 const TAGS = 'aside [aria-label="タグ"]';
+const SELECTED_TAGS = 'aside [aria-label="選んでいるタグ"]';
 
 const textsOf = (selector: string) => [...container.querySelectorAll(selector)].map(({ textContent }) => textContent);
 const groupings = () => textsOf(`${GROUPINGS} button`);
@@ -46,7 +47,7 @@ const groupHeaders = () => [...container.querySelectorAll(`${TREE} [aria-expande
 const labelOf = (header: Element) => header.querySelector('span:not([aria-hidden])')?.textContent;
 const groupLabels = () => groupHeaders().map(labelOf);
 const rows = () => textsOf(`${TREE} button:not([aria-expanded])`);
-const selectedTags = () => textsOf(`${TAGS} [aria-pressed="true"]`);
+const selectedTags = () => textsOf(`${SELECTED_TAGS} button`);
 
 async function click(area: string, label: string) {
   const button = [...container.querySelectorAll<HTMLElement>(`${area} button`)].find(({ textContent }) => textContent?.startsWith(label));
@@ -140,16 +141,27 @@ describe('絞り込み', () => {
     await click(TAGS, '電話');
 
     expect(rows()).toEqual(['UC-2宿泊を予約する']);
-    expect(selectedTags()).toEqual(['お金2', '電話2']);
+    expect(selectedTags()).toEqual(['お金', '電話']);
     expect(textsOf('main h1')).toEqual(['小屋を営む']);
   });
 
-  it('「解除」で、選んだタグをまとめて外す', async () => {
+  it('選んだタグを、一覧の上に経路を付けて並べ、押すと 1 つずつ外れる', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む', ['関心事/安全', '電話'])]);
+    await click(TAGS, '安全');
+    await click(TAGS, '電話');
+    expect(selectedTags()).toEqual(['関心事/安全', '電話']);
+
+    await click(SELECTED_TAGS, '関心事/安全');
+
+    expect(selectedTags()).toEqual(['電話']);
+  });
+
+  it('「絞り込みを解除」で、選んだタグと打った文字をまとめて外す', async () => {
     await openApp(files);
     await click(TAGS, 'お金');
     await click(TAGS, '電話');
 
-    await click(TAGS, '解除');
+    await click('aside', '絞り込みを解除');
 
     expect(selectedTags()).toEqual([]);
     expect(rows()).toHaveLength(3);
@@ -160,7 +172,7 @@ describe('絞り込み', () => {
 
     await click('main header', '電話');
 
-    expect(selectedTags()).toEqual(['電話2']);
+    expect(selectedTags()).toEqual(['電話']);
     expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する']);
   });
 
@@ -175,7 +187,7 @@ describe('絞り込み', () => {
     expect([tags?.previousElementSibling, tags?.nextElementSibling].map((part) => part?.textContent.replaceAll('\n', ''))).toEqual(aroundTags);
     await click('main', 'お金');
 
-    expect(selectedTags()).toEqual(['お金2']);
+    expect(selectedTags()).toEqual(['お金']);
     expect(rows()).toEqual(['UC-2宿泊を予約する', 'UC-3予約を取り消す', body.includes('#') ? '料金' : '料金.md']);
   });
 
@@ -195,7 +207,7 @@ describe('絞り込み', () => {
     await type('一覧を絞り込む', '取り消');
 
     expect(rows()).toEqual(['UC-3予約を取り消す']);
-    expect(textsOf('aside [role="status"]')).toEqual(['絞り込み中: ユースケース 3 件中 1 件']);
+    expect(textsOf('aside [role="status"]')).toEqual(['ユースケース 3 件中 1 件']);
   });
 
   it('当てはまる UC が無ければ、無いことを示す', async () => {
@@ -247,7 +259,7 @@ describe('絞り込み', () => {
       await click(TAGS, 'お金');
       await click(TREE, '受付');
 
-      await click(TAGS, '解除');
+      await click('aside', '絞り込みを解除');
 
       expect(rows()).toEqual(['UC-1小屋を営む', 'UC-4到着を受け付ける']);
     });
@@ -256,35 +268,28 @@ describe('絞り込み', () => {
   it.each([
     ['ほかのタグが残っている', ['電話']],
     ['タグが 1 つも残っていない', []],
-  ])('選んだタグがファイルから無くなり、%sときも、そのタグを 0 件として表示し、押すと外れる', async (_, remaining) => {
+  ])('選んだタグがファイルから無くなり、%sときも、選んだタグとして表示し、押すと外れる', async (_, remaining) => {
     const { rewrite } = await openApp(files);
     await click(TAGS, 'お金');
     await rewrite([useCase('UC-1.md', '小屋を営む', remaining)]);
-    expect(selectedTags()).toEqual(['お金0']);
+    expect(selectedTags()).toEqual(['お金']);
     expect(rows()).toEqual([]);
 
-    await click(TAGS, 'お金');
+    await click(SELECTED_TAGS, 'お金');
 
     expect(rows()).toEqual(['UC-1小屋を営む']);
   });
 });
 
 describe('タグの一覧', () => {
+  const tagRows = () => textsOf(`${TAGS} [aria-pressed]`);
+  const toggleGroup = (name: string) => act(async () => container.querySelector<HTMLElement>(`${TAGS} [aria-label="「${name}」の下のタグ"]`)?.click());
   const manyTags = (count: number) => Array.from({ length: count }, (_, index) => `タグ${index + 1}`);
 
   it('タグも、選んだタグも無ければ、表示しない', async () => {
     await openApp([useCase('UC-1.md', '小屋を営む')]);
 
     expect(container.querySelector(TAGS)).toBeNull();
-  });
-
-  it('折りたたんでも、選んだタグの件数と「解除」は表示する', async () => {
-    await openApp([useCase('UC-1.md', '小屋を営む', ['電話'])]);
-    await click(TAGS, '電話');
-
-    await click(TAGS, 'タグ');
-
-    expect(textsOf(`${TAGS} button`)).toEqual(['タグ1 件を選択中', '解除']);
   });
 
   it.each([
@@ -304,20 +309,20 @@ describe('タグの一覧', () => {
       useCase('UC-4.md', '小屋を閉める'),
       useCase('UC-5.md', '小屋を点検する', ['機能']),
     ];
-    const chips = () => textsOf(`${TAGS} [aria-pressed]`);
 
-    it('親のタグを見出しにし、その下に、見出しから下の経路を書いたタグを並べる', async () => {
+    it('下のタグを持つタグを先に並べ、それぞれの下に、1 段ずつ下げて表示する', async () => {
       await openApp(files);
 
-      expect(chips()).toEqual(['電話1', '機能4', '予約2', '予約/変更1', '空き状況1']);
-      expect(textsOf(`${TAGS} li li`)).toEqual(['予約2', '予約/変更1', '空き状況1']);
+      expect(tagRows()).toEqual(['機能4', '予約2', '変更1', '空き状況1', '電話1']);
+      expect(textsOf(`${TAGS} li li [aria-pressed]`)).toEqual(['予約2', '変更1', '空き状況1']);
+      expect(textsOf(`${TAGS} li li li [aria-pressed]`)).toEqual(['変更1']);
     });
 
     it('見出しを押すと、そのタグか、その下のタグを持つ UC だけを一覧に表示し、もう一度押すと外れる', async () => {
       await openApp(files);
 
       await click(TAGS, '機能');
-      expect(selectedTags()).toEqual(['機能4']);
+      expect(selectedTags()).toEqual(['機能']);
       expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する', 'UC-3空きを知らせる', 'UC-5小屋を点検する']);
 
       await click(TAGS, '機能');
@@ -331,7 +336,7 @@ describe('タグの一覧', () => {
 
       await click('main header', '機能/予約/変更');
 
-      expect(selectedTags()).toEqual(['予約/変更1']);
+      expect(selectedTags()).toEqual(['機能/予約/変更']);
       expect(rows()).toEqual(['UC-1小屋を営む']);
     });
 
@@ -354,23 +359,40 @@ describe('タグの一覧', () => {
     expect(textsOf(`${TAGS} li`)).toEqual(['タグ131']);
   });
 
-  it('選んだタグは、タグを探す欄に打った文字を含まなくても、経路と件数を付けて 1 つずつ表示し、押すと外れる', async () => {
-    await openApp([useCase('UC-1.md', '小屋を営む', [...manyTags(13), '機能/予約']), useCase('UC-2.md', '宿泊を予約する', ['機能/予約'])]);
-    await click(TAGS, '予約');
-    await click(TAGS, 'タグ13');
-
-    await type('タグを名前で探す', 'タグ13');
-    expect(selectedTags()).toEqual(['機能/予約2', 'タグ131']);
-    await click(TAGS, '機能/予約');
-
-    expect(selectedTags()).toEqual(['タグ131']);
-  });
-
   it('タグを探す欄に打った文字を含むタグが無ければ、無いことを示す', async () => {
     await openApp([useCase('UC-1.md', '小屋を営む', manyTags(13))]);
 
     await type('タグを名前で探す', '釜飯');
 
-    expect(textsOf(`${TAGS} li`)).toEqual(['当てはまるタグがありません']);
+    expect(tagRows()).toEqual([]);
+    expect(textsOf(`${TAGS} p`)).toEqual(['当てはまるタグがありません']);
+  });
+
+  describe('タグが多いとき', () => {
+    const files = [useCase('UC-1.md', '小屋を営む', [...manyTags(12), '機能/予約']), useCase('UC-2.md', '宿泊を予約する', ['タグ12', '機能/予約'])];
+
+    it('下のタグは閉じておき、親の無いタグは件数の多い 8 個だけを表示する', async () => {
+      await openApp(files);
+
+      expect(tagRows()).toEqual(['機能2', 'タグ122', 'タグ11', 'タグ21', 'タグ31', 'タグ41', 'タグ51', 'タグ61', 'タグ71']);
+    });
+
+    it('「ほか」を押すと残りのタグも、三角を押すと下のタグも表示する', async () => {
+      await openApp(files);
+
+      await click(TAGS, 'ほか 4 件を表示');
+      await toggleGroup('機能');
+
+      expect(tagRows()).toHaveLength(14);
+      expect(tagRows().slice(0, 2)).toEqual(['機能2', '予約2']);
+    });
+
+    it('タグを探す欄に文字を打つと、閉じたまとまりの中のタグも表示する', async () => {
+      await openApp(files);
+
+      await type('タグを名前で探す', '予約');
+
+      expect(tagRows()).toEqual(['機能2', '予約2']);
+    });
   });
 });

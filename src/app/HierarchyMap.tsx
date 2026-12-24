@@ -81,7 +81,7 @@ function BoxText({ useCase, note }: { useCase: UseCase; note: string }) {
         {useCase.id}
         <span className="ml-auto truncate">{note}</span>
       </span>
-      <span className="relative line-clamp-2 text-xs leading-[1.45] text-ink">{useCase.title}</span>
+      <span className="relative line-clamp-2 text-xs text-pretty leading-[1.45] text-ink">{useCase.title}</span>
     </>
   );
 }

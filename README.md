@@ -180,7 +180,7 @@ tags:
 
 You can also write `tags: [front desk/lending, overdue]`. Tags that differ only in letter case or in full-width and half-width characters are treated as the same tag.
 
-A `/` in a tag name makes a parent and a child. `front desk/lending` is a tag under `front desk`, and you can nest further, as in `a/b/c`. In the tag list, the parent becomes a heading; click it to keep the items that have that tag or any tag under it. A full-width `／` also works as the separator. Spaces around each part and extra `/` characters are ignored.
+A `/` in a tag name makes a parent and a child. `front desk/lending` is a tag under `front desk`, and you can nest further, as in `a/b/c`. In the tag list, a child appears under its parent; click the parent to keep the items that have that tag or any tag under it. A full-width `／` also works as the separator. Spaces around each part and extra `/` characters are ignored.
 
 The lines between `---` on the first line of the file and the next `---` are front matter if they are YAML in the form `key: value`. Keys other than `tags` are not used.
 

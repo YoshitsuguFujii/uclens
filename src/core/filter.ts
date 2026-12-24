@@ -23,7 +23,3 @@ export function toggleTag(filter: DocumentFilter, tag: TagPath): DocumentFilter 
   const others = filter.selectedTags.filter((selected) => !isSameTag(selected, tag));
   return { ...filter, selectedTags: isTagSelected(filter, tag) ? others : [...others, tag] };
 }
-
-export function withoutTags(filter: DocumentFilter): DocumentFilter {
-  return { ...filter, selectedTags: NO_FILTER.selectedTags };
-}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { filterDocuments, isFiltering } from '../core/filter';
+import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
 import { topOf, type SupportingDocument, type UseCase } from '../core/model';
 import { groupByCategory, groupByLevel, groupByScope, hasCategories, type DirectoryNode, type LevelGroup } from '../core/tree';
+import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
@@ -10,6 +11,7 @@ import { LEVELS } from './level';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
 import { SegmentedControl } from './SegmentedControl';
+import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 
 type Grouping = 'category' | 'scope' | 'level';
@@ -63,9 +65,23 @@ export function Sidebar({ currentPath }: SidebarProps) {
           onChange={(event) => setFilter({ ...filter, text: event.target.value })}
         />
         {isFiltered && (
-          <p role="status" className="mt-2 px-0.5 text-xs text-muted tabular-nums">
-            絞り込み中: ユースケース {workspace.useCases.length} 件中 {useCases.length} 件
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1 px-0.5 text-xs text-muted tabular-nums">
+            <p role="status" className="mr-auto">
+              ユースケース {workspace.useCases.length} 件中 {useCases.length} 件
+            </p>
+            <button type="button" className="rounded-md px-1.5 text-accent hover:bg-hover" onClick={() => setFilter(NO_FILTER)}>
+              絞り込みを解除
+            </button>
+            {filter.selectedTags.length > 0 && (
+              <ul aria-label="選んでいるタグ" className="flex w-full flex-wrap gap-1">
+                {filter.selectedTags.map((tag) => (
+                  <li key={tagKey(tag)} className="flex max-w-full">
+                    <TagChip tag={tag} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
       {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みを始めたら作り直す */}
@@ -106,7 +122,7 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
     <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
       <DocumentRows documents={levels.flatMap(({ useCases }) => useCases)} indent={1} currentPath={currentPath} />
       {children.map((category) => (
-        <div key={category.directory} className="py-1 pl-[22px] [--joint:19px]">
+        <div key={category.directory} className="py-1 pl-[20px] [--arm:7px] [--joint:19px]">
           <div className="rounded-lg bg-category py-0.5">
             <CategoryGroup category={category} indent={0} currentPath={currentPath} />
           </div>
@@ -177,7 +193,7 @@ function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
         type="button"
         title={path}
         aria-current={isCurrent ? 'page' : undefined}
-        className="flex min-h-[26px] w-full items-start gap-1.5 rounded-md py-[3px] pr-2 leading-5 hover:bg-hover aria-[current]:bg-selected"
+        className="flex min-h-[26px] w-full items-start gap-1.5 rounded-md py-[3px] pr-1 leading-5 hover:bg-hover aria-[current]:bg-selected"
         style={{ paddingLeft: indentation(indent) }}
         onClick={() => {
           if (!isCurrent) navigate(topOf(path));
@@ -186,7 +202,7 @@ function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
         <span className="mt-px flex-none">
           <DocumentTile document={document} />
         </span>
-        <span className="min-w-0">
+        <span className="min-w-0 text-pretty">
           {document.kind === 'useCase' && <span className="mr-1.5 text-muted tabular-nums">{document.id}</span>}
           {title}
         </span>

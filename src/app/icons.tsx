@@ -41,6 +41,12 @@ export const FolderIcon = () => (
   </Icon>
 );
 
+export const TagIcon = () => (
+  <Icon width={12}>
+    <path strokeWidth="1.1" strokeLinejoin="round" d="M1.5 1.5H6L10.8 6.3 6.3 10.8 1.5 6ZM4 4h.01" />
+  </Icon>
+);
+
 export const DisclosureIcon = ({ isOpen }: { isOpen: boolean }) => (
   <Icon width={10}>
     <path fill="currentColor" stroke="none" d={isOpen ? 'M1.5 4 5 8.5 8.5 4Z' : 'M3 2.5 7.5 6 3 9.5Z'} />
@@ -68,6 +74,12 @@ export const PreviousMatchIcon = () => (
 export const NextMatchIcon = () => (
   <Icon width={12}>
     <path d="M2 4l4 4 4-4" />
+  </Icon>
+);
+
+export const RemoveIcon = () => (
+  <Icon width={8}>
+    <path strokeWidth="1.2" d="M1.5 3.5l5 5M6.5 3.5l-5 5" />
   </Icon>
 );
 

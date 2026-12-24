@@ -1,97 +1,128 @@
 import { useMemo, useState } from 'react';
-import { withoutTags } from '../core/filter';
-import { buildTagTree, flattenTagTree, isSameTag, searchTagTree, tagKey, tagName, type TagNode } from '../core/tags';
-import { GroupHeader } from './Group';
+import { isTagSelected, toggleTag } from '../core/filter';
+import { buildTagTree, flattenTagTree, searchTagTree, tagKey, tagName, type TagNode } from '../core/tags';
+import { GroupHeader, indentation, treeBranchStyle } from './Group';
+import { DisclosureIcon, TagIcon } from './icons';
 import { useReader } from './ReaderContext';
-import { TagChip } from './TagChip';
 
-const MAX_TAGS_WITHOUT_SEARCH = 12;
+const MAX_TAGS_AT_A_GLANCE = 12;
+const UNGROUPED_TAGS_SHOWN_FIRST = 8;
 
 export function TagList() {
-  const { workspace, filter, setFilter } = useReader();
+  const { workspace } = useReader();
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState('');
+  const [disclosedGroups, setDisclosedGroups] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [showsAllUngrouped, setShowsAllUngrouped] = useState(false);
   const tree = useMemo(() => buildTagTree(workspace), [workspace]);
-  const allTags = flattenTagTree(tree);
-  const tagCount = allTags.length;
-  const selectedCount = filter.selectedTags.length;
-  if (tagCount === 0 && selectedCount === 0) return null;
+  const tagCount = flattenTagTree(tree).length;
+  if (tagCount === 0) return null;
 
-  const isSearchable = tagCount > MAX_TAGS_WITHOUT_SEARCH;
-  const shown = isSearchable ? searchTagTree(tree, query) : tree;
-  // 検索で外れたタグと、ファイルから消えたタグも、選んでいる間は外せるように出す
-  const selectedButNotShown = filter.selectedTags.filter((selected) => !flattenTagTree(shown).some(({ tag }) => isSameTag(tag, selected)));
+  const isMany = tagCount > MAX_TAGS_AT_A_GLANCE;
+  const isSearching = isMany && query.trim() !== '';
+  const found = isSearching ? searchTagTree(tree, query) : tree;
+  const isGroupOpen = ({ tag }: TagNode) => isSearching || (disclosedGroups.get(tagKey(tag)) ?? !isMany);
+  const groups = found.filter(({ children }) => children.length > 0);
+  const ungrouped = found.filter(({ children }) => children.length === 0);
+  const canShorten = isMany && !isSearching && ungrouped.length > UNGROUPED_TAGS_SHOWN_FIRST;
+  const shown = [...groups, ...(canShorten && !showsAllUngrouped ? ungrouped.slice(0, UNGROUPED_TAGS_SHOWN_FIRST) : ungrouped)];
+
   return (
     <section aria-label="タグ" className="flex-none border-t border-line px-2 py-1.5">
-      <div className="flex items-center">
-        <GroupHeader
-          label="タグ"
-          look="section"
-          note={selectedCount > 0 ? `${selectedCount} 件を選択中` : String(tagCount)}
-          indent={0}
-          isOpen={isOpen}
-          onToggle={() => setIsOpen(!isOpen)}
-        />
-        {selectedCount > 0 && (
-          <button type="button" className="flex-none rounded-md px-1.5 text-accent hover:bg-hover" onClick={() => setFilter(withoutTags(filter))}>
-            解除
-          </button>
-        )}
-      </div>
+      <GroupHeader label="タグ" look="section" note={String(tagCount)} indent={0} isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)} />
       {isOpen && (
-        <div className="px-0.5 pb-1">
-          {isSearchable && (
+        <>
+          {isMany && (
             <input
               type="search"
               value={query}
               aria-label="タグを名前で探す"
               placeholder="タグを名前で探す"
-              className="mt-1 w-full rounded-md border border-line bg-surface px-2 py-0.5"
+              className="my-1 w-full rounded-md border border-line bg-surface px-2 py-0.5"
               onChange={(event) => setQuery(event.target.value)}
             />
           )}
-          {selectedButNotShown.length > 0 && (
-            <ul className="mt-1.5 flex flex-wrap gap-1 p-0.5">
-              {selectedButNotShown.map((selected) => (
-                <li key={tagKey(selected)} className="flex max-w-full">
-                  <TagChip tag={selected} count={allTags.find(({ tag }) => isSameTag(tag, selected))?.count ?? 0} />
-                </li>
-              ))}
-            </ul>
-          )}
-          <ul className="mt-1.5 flex max-h-36 flex-wrap gap-1 overflow-auto p-0.5">
-            {shown
-              .filter(({ children }) => children.length === 0)
-              .map(({ tag, count }) => (
-                <li key={tagKey(tag)} className="flex max-w-full">
-                  <TagChip tag={tag} count={count} />
-                </li>
-              ))}
-            {shown
-              .filter(({ children }) => children.length > 0)
-              .map((parent) => (
-                <TagGroup key={tagKey(parent.tag)} parent={parent} />
-              ))}
-            {isSearchable && shown.length === 0 && <li className="text-muted">当てはまるタグがありません</li>}
-          </ul>
-        </div>
+          <div className="max-h-[40vh] overflow-auto">
+            {found.length === 0 && isSearching ? (
+              <p className="px-2 py-1 text-muted">当てはまるタグがありません</p>
+            ) : (
+              <TagRows
+                nodes={shown}
+                indent={1}
+                isGroupOpen={isGroupOpen}
+                onToggleGroup={isSearching ? null : (node) => setDisclosedGroups(new Map(disclosedGroups).set(tagKey(node.tag), !isGroupOpen(node)))}
+              />
+            )}
+            {canShorten && (
+              <button
+                type="button"
+                className="h-[26px] w-full rounded-md text-xs text-accent hover:bg-hover"
+                style={{ paddingLeft: indentation(1) }}
+                onClick={() => setShowsAllUngrouped(!showsAllUngrouped)}
+              >
+                {showsAllUngrouped ? '件数の多いものだけにする' : `ほか ${ungrouped.length - UNGROUPED_TAGS_SHOWN_FIRST} 件を表示`}
+              </button>
+            )}
+          </div>
+        </>
       )}
     </section>
   );
 }
 
-// 孫より下のタグは、見出しにしない。狭い幅で字下げを重ねると、名前が入らない
-function TagGroup({ parent }: { parent: TagNode }) {
+type TagRowsProps = {
+  nodes: TagNode[];
+  indent: number;
+  isGroupOpen: (node: TagNode) => boolean;
+  /** null なら、開閉できない。 */
+  onToggleGroup: ((node: TagNode) => void) | null;
+};
+
+function TagRows({ nodes, indent, isGroupOpen, onToggleGroup }: TagRowsProps) {
+  const { filter, setFilter } = useReader();
   return (
-    <li className="w-full">
-      <TagChip tag={parent.tag} count={parent.count} look="heading" />
-      <ul className="mt-0.5 ml-2 flex flex-wrap gap-1 border-l border-line pl-2">
-        {flattenTagTree(parent.children).map(({ tag, count }) => (
-          <li key={tagKey(tag)} className="flex max-w-full">
-            <TagChip tag={tag} label={tagName(tag.slice(parent.tag.length))} count={count} />
+    <ul className="tree-branch" style={treeBranchStyle(indent - 1)}>
+      {nodes.map((node) => {
+        const { tag, count, children } = node;
+        const name = tagName(tag);
+        const isSelected = isTagSelected(filter, tag);
+        const isOpen = isGroupOpen(node);
+        return (
+          <li key={tagKey(tag)}>
+            <div
+              className="flex h-[26px] items-center rounded-md hover:bg-hover has-[[aria-pressed=true]]:bg-selected"
+              style={{ paddingLeft: indentation(indent) }}
+            >
+              {children.length > 0 && (
+                <button
+                  type="button"
+                  disabled={onToggleGroup === null}
+                  aria-expanded={isOpen}
+                  aria-label={`「${name}」の下のタグ`}
+                  className="grid h-full w-4 flex-none items-center text-muted"
+                  onClick={() => onToggleGroup?.(node)}
+                >
+                  <DisclosureIcon isOpen={isOpen} />
+                </button>
+              )}
+              <button
+                type="button"
+                title={isSelected ? `「${name}」での絞り込みをやめる` : `「${name}」で一覧を絞り込む`}
+                aria-pressed={isSelected}
+                className="flex h-full min-w-0 flex-1 items-center gap-1.5 pr-2"
+                onClick={() => setFilter(toggleTag(filter, tag))}
+              >
+                <span className="flex-none text-muted">
+                  <TagIcon />
+                </span>
+                <span className="truncate">{tag.at(-1)}</span>
+                <span className="ml-auto flex-none text-xs text-faint tabular-nums">{count}</span>
+              </button>
+            </div>
+            {children.length > 0 && isOpen && <TagRows nodes={children} indent={indent + 1} isGroupOpen={isGroupOpen} onToggleGroup={onToggleGroup} />}
           </li>
-        ))}
-      </ul>
-    </li>
+        );
+      })}
+    </ul>
   );
 }

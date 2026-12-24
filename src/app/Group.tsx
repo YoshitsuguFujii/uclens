@@ -52,7 +52,7 @@ export function Group({ id, label, title, note, indent, icon, children }: GroupP
         onToggle={() => disclosure.toggle(id)}
       />
       {isOpen && (
-        <div className="tree-branch" style={{ '--trunk': trunkPosition(indent) } as CSSProperties}>
+        <div className="tree-branch" style={treeBranchStyle(indent)}>
           {children}
         </div>
       )}
@@ -61,10 +61,10 @@ export function Group({ id, label, title, note, indent, icon, children }: GroupP
 }
 
 export function indentation(indent: number): string {
-  return `${8 + indent * 14}px`;
+  return `${8 + indent * 20}px`;
 }
 
-/** 開閉の三角の中心の下。 */
-function trunkPosition(indent: number): string {
-  return `calc(${indentation(indent)} + 4.5px)`;
+/** 枝の幹を、indent の深さにある見出しの、開閉の三角の中心の下に置く。 */
+export function treeBranchStyle(indent: number): CSSProperties {
+  return { '--trunk': `calc(${indentation(indent)} + 4.5px)` } as CSSProperties;
 }
