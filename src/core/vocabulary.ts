@@ -45,29 +45,25 @@ export function fieldRole(label: string): FieldRole | null {
   return lookUp(FIELD_LABELS, (words) => words.includes(normalize(label)));
 }
 
-/** undecided は、2 つのたとえが並んでいて、どちらとも決められない欄。null は、レベルが書かれていない欄。 */
+/** undecided は、2 つのたとえが並んでいて、どちらとも決められない欄。null は、レベルの名前もたとえも読み取れない欄。 */
 export function levelFromText(text: string): Level | 'undecided' | null {
-  const value = statedLevel(foldWidthAndCase(text).trim());
+  const [sentence = ''] = foldWidthAndCase(text).trim().split(SENTENCE_END);
+  const stated = leadingLevelTerms(sentence);
   const [metaphor = null, ...others] = LEVEL_ORDER.filter((level) => {
     const { names, emoji } = LEVEL_METAPHORS[level];
-    return value.includes(emoji) || names.some((name) => normalize(value).includes(normalize(name)));
+    return stated.includes(emoji) || names.some((name) => normalize(stated).includes(normalize(name)));
   });
-  if (others.length > 0) return 'undecided';
-  const named = lookUp(LEVEL_WORDS, (words) => words.some((word) => withoutSymbols(value).startsWith(word)));
+  const isFollowedByMetaphor = STARTS_WITH_METAPHOR.test(sentence.slice(stated.length));
+  if (others.length > 0 || (metaphor !== null && isFollowedByMetaphor)) return 'undecided';
+  const named = lookUp(LEVEL_WORDS, (words) => words.some((word) => withoutSymbols(sentence).startsWith(word)));
   return metaphor !== null && (named === null || LEVELS_TOLD_BY_METAPHOR[named] === metaphor) ? metaphor : named;
 }
 
-/** レベルの名前で始まれば、「要約（雲）」までを読む。後ろの説明には、ほかの UC のレベルや、業務の言葉の cloud が出てくることがある。 */
-function statedLevel(text: string): string {
-  if (hasOnlyLevelTerms(text)) return text;
-  const [name] = FIRST_NAME.exec(text) ?? [];
-  if (name === undefined) return FIRST_METAPHOR.test(text) ? text : '';
-  const [gloss = ''] = /^\s*(?:\([^()]*\)|\p{Extended_Pictographic})/u.exec(text.slice(name.length)) ?? [];
-  return hasOnlyLevelTerms(gloss) ? name + gloss : name;
-}
-
-function hasOnlyLevelTerms(text: string): boolean {
-  return ONLY_LEVEL_TERMS.test(withoutSymbols(text));
+/** 後ろの説明には、ほかの UC のレベルや、業務の言葉の cloud が出てくることがある。説明の始まりは、レベルの語でない語か、2 つ目のレベルの名前で見分ける。 */
+function leadingLevelTerms(sentence: string): string {
+  const ends = [...Array.from(sentence.matchAll(WORD_OR_PARENTHESES), ({ index }) => index), sentence.length];
+  const end = ends.findLast((candidate) => LEVEL_TERMS.test(withoutSymbols(sentence.slice(0, candidate))));
+  return sentence.slice(0, end);
 }
 
 function withoutSymbols(text: string): string {
@@ -94,16 +90,10 @@ function normalize(text: string): string {
   return foldWidthAndCase(text).replace(/[\s_-]/g, '');
 }
 
-const LEVEL_NAMES = Object.values(LEVEL_WORDS).flat();
-const METAPHOR_NAMES = Object.values(LEVEL_METAPHORS).flatMap(({ names }) => names);
-const ONLY_LEVEL_TERMS = new RegExp(`^(?:${[...LEVEL_NAMES, ...METAPHOR_NAMES].map(normalize).join('|')}|レベル|level|または|もしくは|あるいは|の|いずれか|どちらか|および|及び|と|や|か|or|and)*$`);
-
-const EMOJIS = String.raw`(?:\p{Extended_Pictographic}\uFE0F?\s*)`;
-const FIRST_NAME = new RegExp(`^${EMOJIS}*(?:${anyOf(LEVEL_NAMES)})`, 'u');
-
-/** 「海面下の作業」の海面のように、続けて書いた語の一部になっているたとえには当てない。 */
-const FIRST_METAPHOR = new RegExp(String.raw`^(?:${EMOJIS}+|(?:${anyOf(METAPHOR_NAMES)})(?:\s*(?:レベル|level))?(?!\p{L}))`, 'u');
-
-function anyOf(words: string[]): string {
-  return words.join('|').replaceAll(' ', String.raw`[\s_-]*`);
-}
+const METAPHOR_NAMES = Object.values(LEVEL_METAPHORS).flatMap(({ names }) => names.map(normalize));
+const LEVEL_NAME = Object.values(LEVEL_WORDS).flat().map(normalize).join('|');
+const OTHER_TERM = `${METAPHOR_NAMES.join('|')}|レベル|level|または|もしくは|あるいは|の|いずれか|どちらか|および|及び|と|や|か|or|and`;
+const LEVEL_TERMS = new RegExp(`^(?:${OTHER_TERM})*(?:${LEVEL_NAME})?(?:${OTHER_TERM})*$`);
+const STARTS_WITH_METAPHOR = new RegExp(`^(?:${METAPHOR_NAMES.join('|')})(?![a-z])`);
+const WORD_OR_PARENTHESES = /\([^()]*\)|\p{L}+/gu;
+const SENTENCE_END = /。|\.\s|\n/;
