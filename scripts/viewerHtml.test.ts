@@ -30,13 +30,17 @@ describe('書き出す HTML の土台', () => {
 
   afterAll(() => rmSync(output, { recursive: true }));
 
-  it('文書を埋め込んで開くと、タブと画面に、中身が分かる題名を出し、本文を表示する', async () => {
+  it('文書を埋め込んで開くと、タブと画面に題名を出し、本文を表示し、カテゴリ別の一覧をタグで絞り込める', async () => {
     const snapshot: WorkspaceSnapshot = {
       rootPath: null,
       coverage: 'directory',
-      files: [{ path: 'UC-010.md', text: '# UC-010: 荷上げを頼む\n\n## 主成功シナリオ\n\n1. 小屋番が日程を示す。' }],
+      files: [
+        { path: 'hut/UC-010.md', text: '# UC-010: 荷上げを頼む\n\n## 主成功シナリオ\n\n1. 小屋番が日程を示す。' },
+        { path: 'hut/予約/UC-011.md', text: '---\ntags: [窓口/電話]\n---\n# UC-011: 宿泊を予約する\n\n- レベル: 要約' },
+      ],
       unloaded: [],
     };
+    const labelsOf = (selector: string) => [...document.querySelectorAll(selector)].map(({ textContent }) => textContent);
     stubMissingInJsdom();
     document.open();
     document.write(html.replace('__UCLENS_SNAPSHOT__', () => JSON.stringify(snapshot)));
@@ -48,6 +52,10 @@ describe('書き出す HTML の土台', () => {
     await vi.waitFor(() => expect(document.querySelector('main h1')?.textContent).toBe('荷上げを頼む'));
     expect(document.querySelector('main [data-step="1"]')?.textContent).toBe('1小屋番が日程を示す。');
     expect(document.title).toBe('ユースケース - UC Lens');
+
+    expect(labelsOf('aside nav [title]')).toEqual(['hut', 'UC-010荷上げを頼む', '予約', 'UC-011宿泊を予約する']);
+    document.querySelector<HTMLElement>('aside [title="「窓口」で一覧を絞り込む"]')?.click();
+    await vi.waitFor(() => expect(labelsOf('aside nav [title]')).toEqual(['hut', '予約', 'UC-011宿泊を予約する']));
   });
 
   it('CSP で、通信と、埋め込んだスクリプトのほかの実行を止める', () => {
