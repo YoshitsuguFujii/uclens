@@ -81,7 +81,6 @@ describe('題名と属性', () => {
   it.each([
     ['本文に記載があれば、ディレクトリ名より優先する', '- レベル: 要約', 'hut/user-goal/UC-010.md', 'summary'],
     ['本文の記載は、装飾があっても読む', '- レベル: **要約**（凧）', 'hut/user-goal/UC-010.md', 'summary'],
-    ['本文に 2 つのたとえが並んでいれば、どちらとも決めない', '- レベル: 雲・凧', 'hut/UC-010.md', null],
     ['本文の記載を読み取れなければ、ディレクトリ名から決める', '- レベル: 未定', 'hut/user-goal/UC-010.md', 'userGoal'],
     ['本文に記載が無ければ、ディレクトリ名から決める', '', 'hut/user-goal/UC-010.md', 'userGoal'],
     ['UC に近いディレクトリ名を使う', '', 'summary/user-goal/UC-010.md', 'userGoal'],
@@ -91,15 +90,31 @@ describe('題名と属性', () => {
   });
 
   it.each([
-    ['highSummary', ['非常に粗い要約', '雲', '雲（非常に粗い要約）', '要約（雲）', '☁️ 要約', 'Very high summary', 'Cloud', 'Summary (cloud)']],
+    ['highSummary', ['非常に粗い要約', '雲', '雲（非常に粗い要約）', '要約（雲）', '要約（雲レベル）', '要約（☁️）', '要約 ☁️', '☁️ 要約', 'Very high summary', 'Cloud', 'Summary (cloud)']],
     ['summary', ['要約', '凧', '凧（要約）', '要約（凧）', '🪁 要約', 'Summary', 'Kite']],
-    ['userGoal', ['ユーザー目的', '海面', '🌊 ユーザー目的', 'User goal', 'user-goal', 'Sea level']],
+    ['userGoal', ['ユーザー目的', '海面', '🌊 ユーザー目的', 'User goal', 'user-goal', 'Sea level', 'sea-level']],
     ['subfunction', ['サブ機能', '魚', '魚（サブ機能）', 'サブ機能（魚）', '🐟 サブ機能', 'Subfunction', 'Fish']],
-    ['lowSubfunction', ['下位のサブ機能', 'さらに下位のサブ機能', '貝', '貝（細かすぎる）', 'サブ機能（貝）', '🐚 サブ機能', 'Lower subfunction', 'Too low', 'Clam', 'Subfunction (clam)']],
+    ['lowSubfunction', ['下位のサブ機能', 'さらに下位のサブ機能', '貝', '貝（細かすぎる）', 'サブ機能（貝）', 'サブ機能（🐚）', '🐚 サブ機能', 'Lower subfunction', 'Too low', 'Clam', 'Subfunction (clam)']],
   ])('レベルの欄の日本語・英語・たとえの名前・絵文字から、%s と読む', (level, texts) => {
     const levels = texts.map((text) => [text, parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`).level]);
 
     expect(levels).toEqual(texts.map((text) => [text, level]));
+  });
+
+  it.each(['雲・凧', '雲、凧', '雲 凧', '雲と凧', '凧または海面', '雲（凧）', '☁️・🪁', '🌊🐟', 'Cloud or kite', '要約（雲・凧）'])(
+    '欄に 2 つのたとえが並ぶ「%s」は、レベルを決めない',
+    (text) => {
+      expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/UC-010.md').level).toBeNull();
+    },
+  );
+
+  it.each([
+    ['ユーザー目的（クラウドの貝殻を選ぶ）', 'userGoal'],
+    ['User goal (cloud storage)', 'userGoal'],
+    ['海面下の作業', null],
+    ['未定（雲）', null],
+  ])('欄が「%s」なら、たとえの名前と同じ文字があっても、レベルは %s のまま', (text, level) => {
+    expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/UC-010.md').level).toBe(level);
   });
 
   it.each([
