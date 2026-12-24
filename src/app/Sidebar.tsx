@@ -66,7 +66,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
       {/* 閉じたまとまりの中に、絞り込みで残ったものが隠れないように、絞り込みを始めたら開いた状態から作り直す */}
       <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-0 flex-1 overflow-auto px-2 pb-3">
         {isFiltered && useCases.length === 0 && <p className="px-2 py-1 text-muted">当てはまるユースケースがありません</p>}
-        {grouping === 'category' && <CategoryGroups nodes={groupByCategory(useCases, documents)} indent={0} currentPath={currentPath} />}
+        {grouping === 'category' && <CategorizedScopes scopes={groupByCategory(useCases, documents)} currentPath={currentPath} />}
         {grouping === 'scope' &&
           groupByScope(useCases).map(({ scope, levels }) => (
             <Group key={scope.directory} label={scope.name} title={directoryTitle(scope.directory)} indent={0}>
@@ -94,14 +94,32 @@ export function Sidebar({ currentPath }: SidebarProps) {
   );
 }
 
-function CategoryGroups({ nodes, indent, currentPath }: { nodes: CategoryNode[]; indent: number; currentPath: string }) {
-  return nodes.map(({ directory, name, levels, documents, children }) => (
-    <Group key={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={indent > 0 ? <FolderIcon /> : undefined}>
-      <LevelGroups levels={levels} indent={indent + 1} currentPath={currentPath} />
-      <CategoryGroups nodes={children} indent={indent + 1} currentPath={currentPath} />
-      <SupportingDocuments documents={documents} indent={indent + 1} currentPath={currentPath} />
+function CategorizedScopes({ scopes, currentPath }: { scopes: CategoryNode[]; currentPath: string }) {
+  return scopes.map(({ directory, name, levels, documents, children }) => (
+    <Group key={directory} label={name} title={directoryTitle(directory)} indent={0}>
+      <LevelGroups levels={levels} indent={1} currentPath={currentPath} />
+      {children.map((category) => (
+        <div key={category.directory} className="my-1.5 ml-4 rounded-lg bg-category py-0.5">
+          <CategoryGroup category={category} indent={0} currentPath={currentPath} />
+        </div>
+      ))}
+      <SupportingDocuments documents={documents} indent={1} currentPath={currentPath} />
     </Group>
   ));
+}
+
+/** indent は、カテゴリを囲む面の左端から数える。 */
+function CategoryGroup({ category, indent, currentPath }: { category: CategoryNode; indent: number; currentPath: string }) {
+  const { directory, name, levels, documents, children } = category;
+  return (
+    <Group label={name} title={directoryTitle(directory)} indent={indent} icon={<FolderIcon />}>
+      <LevelGroups levels={levels} indent={indent + 1} currentPath={currentPath} />
+      {children.map((child) => (
+        <CategoryGroup key={child.directory} category={child} indent={indent + 1} currentPath={currentPath} />
+      ))}
+      <SupportingDocuments documents={documents} indent={indent + 1} currentPath={currentPath} />
+    </Group>
+  );
 }
 
 /** 読み込んだ場所そのものは、示せる相対パスが無い。 */

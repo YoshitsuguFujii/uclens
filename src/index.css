@@ -4,6 +4,7 @@
   color-scheme: light dark;
   --surface: light-dark(#ffffff, #1b2024);
   --side: light-dark(#eceff0, #111517);
+  --category: light-dark(#fbfcfc, #1a2024);
   --ink: light-dark(#1b2227, #dde2e5);
   --muted: light-dark(#5d6972, #8e99a1);
   --faint: light-dark(#98a2a9, #646f77);
@@ -27,6 +28,7 @@
   --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', system-ui, sans-serif;
   --color-surface: var(--surface);
   --color-side: var(--side);
+  --color-category: var(--category);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-faint: var(--faint);

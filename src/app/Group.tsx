@@ -35,19 +35,19 @@ export function GroupHeader({ label, title, note, indent, isOpen, onToggle, weig
 
 type GroupProps = { label: ReactNode; title?: string; note?: string; indent: number; icon?: ReactNode; children: ReactNode };
 
-/** いちばん外のまとまりは、太字と区切りの線で分ける。中のまとまりは、アイコンがあれば名前で探すもの、無ければ区分け。 */
+/** アイコンがあれば、名前で探すまとまり。無ければ、いちばん外は太字と区切りの線で分け、中は区分けにする。 */
 export function Group({ label, title, note, indent, icon, children }: GroupProps) {
   const [isOpen, setIsOpen] = useState(true);
-  const isOutermost = indent === 0;
+  const weight = icon ? 'named' : indent === 0 ? 'major' : 'minor';
   return (
-    <div className={isOutermost ? 'mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0' : undefined}>
+    <div className={weight === 'major' ? 'mt-1.5 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0' : undefined}>
       <GroupHeader
         label={label}
         title={title}
         note={note}
         indent={indent}
         icon={icon}
-        weight={isOutermost ? 'major' : icon ? 'named' : 'minor'}
+        weight={weight}
         isOpen={isOpen}
         onToggle={() => setIsOpen(!isOpen)}
       />
