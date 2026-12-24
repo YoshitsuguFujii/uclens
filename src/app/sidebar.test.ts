@@ -69,6 +69,7 @@ describe('まとめ方', () => {
     await openApp(files);
 
     expect(groupLabels()).toEqual(['hut', '予約']);
+    expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する', '料金']);
     await click(TREE, '予約');
     expect(rows()).toEqual(['UC-1小屋を営む']);
   });
@@ -199,7 +200,20 @@ describe('絞り込み', () => {
     expect(textsOf('aside [role="status"]')).toEqual(['ユースケース 3 件中 1 件']);
   });
 
-  it('種類のボタンを押すと、その種類だけを一覧に表示し、「絞り込みを解除」で戻る', async () => {
+  it.each([
+    ['UC と補助資料の両方が残れば、UC の件数', null, '予約', 'ユースケース 3 件中 2 件'],
+    ['どちらも残らなければ、UC の件数', null, '釜飯', 'ユースケース 3 件中 0 件'],
+    ['補助資料に絞って 1 件も残らなければ、補助資料の件数', '補助資料', '釜飯', '補助資料 1 件中 0 件'],
+  ])('%sを示す', async (_, kind, text, status) => {
+    await openApp([...files, { path: '料金.md', text: '# 予約の料金' }]);
+    if (kind) await click(KINDS, kind);
+
+    await type('一覧を絞り込む', text);
+
+    expect(textsOf('aside [role="status"]')).toEqual([status]);
+  });
+
+  it('補助資料のボタンを押すと、補助資料だけを一覧に表示して件数を示し、「絞り込みを解除」で戻る', async () => {
     await openApp([...files, { path: '料金.md', text: '# 料金' }]);
 
     await click(KINDS, '補助資料');
@@ -356,15 +370,16 @@ describe('タグの一覧', () => {
       useCase('UC-5.md', '小屋を点検する', ['機能']),
     ];
 
-    it('下のタグを持つタグを先に並べ、それぞれの下に、1 段ずつ下げて表示する', async () => {
-      await openApp(files);
+    it('下のタグを持つタグを、件数が少なくても先に並べ、それぞれの下に、1 段ずつ下げて表示する', async () => {
+      const calls = Array.from({ length: 5 }, (_, index) => useCase(`UC-${index + 6}.md`, '電話を受ける', ['電話']));
+      await openApp([...files, ...calls]);
 
-      expect(tagRows()).toEqual(['機能4', '予約2', '変更1', '空き状況1', '電話1']);
+      expect(tagRows()).toEqual(['機能4', '予約2', '変更1', '空き状況1', '電話6']);
       expect(textsOf(`${TAGS} li li [aria-pressed]`)).toEqual(['予約2', '変更1', '空き状況1']);
       expect(textsOf(`${TAGS} li li li [aria-pressed]`)).toEqual(['変更1']);
     });
 
-    it('見出しを押すと、そのタグか、その下のタグを持つ UC だけを一覧に表示し、もう一度押すと外れる', async () => {
+    it('親のタグを押すと、そのタグか、その下のタグを持つ UC だけを一覧に表示し、もう一度押すと外れる', async () => {
       await openApp(files);
 
       await click(TAGS, '機能');
@@ -386,7 +401,7 @@ describe('タグの一覧', () => {
       expect(rows()).toEqual(['UC-1小屋を営む']);
     });
 
-    it('見出しも数えて、タグを探す欄を表示するかを決める', async () => {
+    it('親のタグも数えて、タグを探す欄を表示するかを決める', async () => {
       const underOneParent = (count: number) => manyTags(count).map((tag) => `機能/${tag}`);
       const { rewrite } = await openApp([useCase('UC-1.md', '小屋を営む', underOneParent(11))]);
       expect(container.querySelector(`${TAGS} input`)).toBeNull();
@@ -414,6 +429,22 @@ describe('タグの一覧', () => {
     expect(textsOf(`${TAGS} p`)).toEqual(['当てはまるタグがありません']);
   });
 
+  it('タグが 12 個までなら、階層の無いタグが 8 個を超えても、すべて表示する', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む', manyTags(12))]);
+
+    expect(tagRows()).toHaveLength(12);
+  });
+
+  it('探しているあいだにタグが 12 個に減って、探す欄が消えたら、すべてのタグを表示する', async () => {
+    const { rewrite } = await openApp([useCase('UC-1.md', '小屋を営む', manyTags(13))]);
+    await type('タグを名前で探す', 'タグ12');
+    expect(tagRows()).toHaveLength(1);
+
+    await rewrite([useCase('UC-1.md', '小屋を営む', manyTags(12))]);
+
+    expect(tagRows()).toHaveLength(12);
+  });
+
   describe('タグが多いとき', () => {
     const files = [useCase('UC-1.md', '小屋を営む', [...manyTags(12), '機能/予約']), useCase('UC-2.md', '宿泊を予約する', ['タグ12', '機能/予約'])];
 
@@ -426,12 +457,6 @@ describe('タグの一覧', () => {
 
       expect(textsOf(`${TAGS} button`).filter((text) => text?.startsWith('ほか'))).toEqual(buttons);
       expect(tagRows()).toHaveLength(shown + 1);
-    });
-
-    it('全部で 12 個までなら、階層の無いタグが 8 個を超えても、すべて表示する', async () => {
-      await openApp([useCase('UC-1.md', '小屋を営む', manyTags(12))]);
-
-      expect(tagRows()).toHaveLength(12);
     });
 
     it('タグを探す欄に当てはまるタグは、8 個を超えても、すべて表示する', async () => {
@@ -460,12 +485,24 @@ describe('タグの一覧', () => {
       expect(tagRows()).toHaveLength(10);
     });
 
-    it('タグを探す欄に文字を打つと、閉じたまとまりの中のタグも表示する', async () => {
+    it('タグを探す欄に文字を打つと、閉じたまとまりの中のタグも、当てはまれば表示する', async () => {
       await openApp(files);
 
       await type('タグを名前で探す', '予約');
 
       expect(tagRows()).toEqual(['機能2', '予約2']);
+    });
+
+    it('タグを探しているあいだに三角を押しても、開いていたまとまりは、探し終えたあとも開いたままにする', async () => {
+      await openApp(files);
+      await toggleGroup('機能');
+
+      await type('タグを名前で探す', '予約');
+      await toggleGroup('機能');
+      expect(tagRows()).toEqual(['機能2', '予約2']);
+      await type('タグを名前で探す', '');
+
+      expect(tagRows()).toContain('予約2');
     });
   });
 });

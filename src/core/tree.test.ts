@@ -81,6 +81,12 @@ describe('カテゴリでのまとめ方', () => {
     ]);
   });
 
+  it('残さない補助資料を、カテゴリから外す', () => {
+    const [hut] = pruneDirectoryTree(buildDirectoryTree(useCases, plainDocuments), new Set(useCases));
+
+    expect(hut?.children.map(({ name, documents }) => [name, documents])).toEqual([['予約', []]]);
+  });
+
   it('文書を絞っても、まとまりの順は変えず、何も残らないまとまりだけを外す', () => {
     const { useCases: numbered } = build([useCase('hut/UC-9.md'), useCase('hut/売店/UC-1.md'), useCase('hut/予約/UC-2.md'), useCase('hut/売店/UC-3.md'), useCase('shop/UC-4.md')]);
     const kept = new Set(numbered.filter(({ id }) => id === 'UC-2' || id === 'UC-3'));

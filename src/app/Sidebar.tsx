@@ -54,7 +54,7 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
         {isFiltered && (
           <div className="mt-2 flex flex-wrap items-center gap-1 px-0.5 text-xs text-muted tabular-nums">
             <p role="status" className="mr-auto">
-              {useCases.length === 0 && documents.length > 0
+              {filter.kind === 'document' || (useCases.length === 0 && documents.length > 0)
                 ? `補助資料 ${workspace.plainDocuments.length} 件中 ${documents.length} 件`
                 : `ユースケース ${workspace.useCases.length} 件中 ${useCases.length} 件`}
             </p>
@@ -73,7 +73,7 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
           </div>
         )}
       </div>
-      {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みを始めたら作り直す */}
+      {/* 絞り込む前のスクロールの位置が残ると、残ったものの先頭が隠れるので、絞り込みの有無が変わったら作り直す */}
       <nav key={String(isFiltered)} ref={tree} aria-label="ユースケースと補助資料" className="min-h-28 flex-1 overflow-auto px-2 pt-1.5 pb-3">
         <GroupDisclosureContext value={disclosure}>
           {isFiltered && useCases.length + documents.length === 0 && <p className="px-2 py-1 text-muted">当てはまるものがありません</p>}
