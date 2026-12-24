@@ -1,0 +1,215 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MarkdownFile } from '../core/snapshot';
+import { createMemorySource } from '../platform/memorySource';
+import { App } from './App';
+import { stubMissingInJsdom } from './testing';
+
+let root: Root;
+let container: HTMLElement;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  stubMissingInJsdom();
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function openApp(files: MarkdownFile[]) {
+  const snapshot = (current: MarkdownFile[]) => ({ rootPath: '/work', coverage: 'directory' as const, files: current, unloaded: [] });
+  const source = createMemorySource(snapshot(files));
+  container = document.body.appendChild(document.createElement('div'));
+  root = createRoot(container);
+  await act(async () => root.render(createElement(App, { source, host: 'app' })));
+  return { rewrite: (changed: MarkdownFile[]) => act(async () => source.replace(snapshot(changed))) };
+}
+
+const useCase = (path: string, title: string, tags: string[] = []): MarkdownFile => ({
+  path,
+  text: `---\ntags: [${tags.join(', ')}]\n---\n# ${/UC-\d+/.exec(path)?.[0]}: ${title}\n\n- レベル: 要約`,
+});
+
+const GROUPINGS = 'aside [aria-label="ユースケースの分け方"]';
+const TREE = 'aside nav';
+const TAGS = 'aside [aria-label="タグ"]';
+
+const textsOf = (selector: string) => [...container.querySelectorAll(selector)].map(({ textContent }) => textContent);
+const groupings = () => textsOf(`${GROUPINGS} button`);
+const selectedGrouping = () => textsOf(`${GROUPINGS} [aria-pressed="true"]`);
+const groupLabels = () => textsOf(`${TREE} [aria-expanded] > span:first-of-type`);
+const rows = () => textsOf(`${TREE} button[title]`);
+const selectedTags = () => textsOf(`${TAGS} [aria-pressed="true"]`);
+
+async function click(area: string, label: string) {
+  const button = [...container.querySelectorAll<HTMLElement>(`${area} button`)].find(({ textContent }) => textContent?.startsWith(label));
+  if (!button) throw new Error(`${area} に「${label}」のボタンが無い`);
+  await act(async () => button.click());
+}
+
+async function type(label: string, text: string) {
+  const field = container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+  if (!field) throw new Error(`「${label}」の欄が無い`);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, text);
+    field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  });
+}
+
+describe('分け方', () => {
+  const files = [useCase('hut/UC-1.md', '小屋を営む'), useCase('hut/予約/UC-2.md', '宿泊を予約する'), { path: 'hut/予約/料金.md', text: '# 料金' }];
+
+  it('カテゴリのある UC があれば、最初にカテゴリ別で表示し、補助資料もカテゴリの中に表示する', async () => {
+    await openApp(files);
+
+    expect(groupings()).toEqual(['カテゴリ別', 'スコープ別', 'レベル別']);
+    expect(selectedGrouping()).toEqual(['カテゴリ別']);
+    expect(groupLabels()).toEqual(['hut', '要約', '予約', '要約', '補助資料']);
+  });
+
+  it('スコープ別では、カテゴリに分けた UC も 1 つのスコープに表示し、補助資料は最後にまとめる', async () => {
+    await openApp(files);
+
+    await click(GROUPINGS, 'スコープ別');
+
+    expect(groupLabels()).toEqual(['hut', '要約', '補助資料']);
+    expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する', '料金']);
+  });
+
+  it('カテゴリのある UC が無ければ、カテゴリ別を選べず、最初にスコープ別で表示する', async () => {
+    await openApp([useCase('hut/UC-1.md', '小屋を営む'), useCase('shop/summary/UC-2.md', '荷を売る')]);
+
+    expect(groupings()).toEqual(['スコープ別', 'レベル別']);
+    expect(selectedGrouping()).toEqual(['スコープ別']);
+  });
+
+  it('カテゴリ別で表示しているときに、カテゴリのある UC が無くなれば、スコープ別に切り替わる', async () => {
+    const { rewrite } = await openApp(files);
+    await click(GROUPINGS, 'カテゴリ別');
+
+    await rewrite([useCase('hut/UC-1.md', '小屋を営む')]);
+
+    expect(selectedGrouping()).toEqual(['スコープ別']);
+    expect(rows()).toEqual(['UC-1小屋を営む']);
+  });
+});
+
+describe('絞り込み', () => {
+  const files = [
+    useCase('UC-1.md', '小屋を営む', ['電話']),
+    useCase('予約/UC-2.md', '宿泊を予約する', ['お金', '電話']),
+    useCase('予約/UC-3.md', '予約を取り消す', ['お金']),
+  ];
+
+  it('選んだタグをすべて持つ UC だけを一覧に表示し、開いている文書は変えない', async () => {
+    await openApp(files);
+
+    await click(TAGS, 'お金');
+    expect(rows()).toEqual(['UC-2宿泊を予約する', 'UC-3予約を取り消す']);
+    await click(TAGS, '電話');
+
+    expect(rows()).toEqual(['UC-2宿泊を予約する']);
+    expect(selectedTags()).toEqual(['お金2', '電話2']);
+    expect(textsOf('main h1')).toEqual(['小屋を営む']);
+  });
+
+  it('「解除」で、選んだタグをまとめて外す', async () => {
+    await openApp(files);
+    await click(TAGS, 'お金');
+    await click(TAGS, '電話');
+
+    await click(TAGS, '解除');
+
+    expect(selectedTags()).toEqual([]);
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('本文の題名の下のタグを押しても、そのタグで一覧を絞り込む', async () => {
+    await openApp(files);
+
+    await click('main header', '電話');
+
+    expect(selectedTags()).toEqual(['電話2']);
+    expect(rows()).toEqual(['UC-1小屋を営む', 'UC-2宿泊を予約する']);
+  });
+
+  it('打った文字とタグの両方に当てはまる UC だけを一覧に表示し、残った件数を示す', async () => {
+    await openApp(files);
+    await click(TAGS, 'お金');
+
+    await type('一覧を絞り込む', '取り消');
+
+    expect(rows()).toEqual(['UC-3予約を取り消す']);
+    expect(textsOf('aside [role="status"]')).toEqual(['絞り込み中: ユースケース 3 件中 1 件']);
+  });
+
+  it('当てはまる UC が無ければ、無いことを示す', async () => {
+    await openApp(files);
+
+    await type('一覧を絞り込む', '釜飯');
+
+    expect(textsOf(TREE)).toEqual(['当てはまるユースケースがありません']);
+  });
+
+  it('閉じていたカテゴリの中の UC も、当てはまれば表示する', async () => {
+    await openApp(files);
+    await click(TREE, '予約');
+    expect(rows()).toEqual(['UC-1小屋を営む']);
+
+    await click(TAGS, 'お金');
+
+    expect(rows()).toEqual(['UC-2宿泊を予約する', 'UC-3予約を取り消す']);
+  });
+
+  it('選んだタグがファイルから無くなっても、解除できる', async () => {
+    const { rewrite } = await openApp(files);
+    await click(TAGS, 'お金');
+    await rewrite([useCase('UC-1.md', '小屋を営む')]);
+    expect(rows()).toEqual([]);
+
+    await click(TAGS, '解除');
+
+    expect(rows()).toEqual(['UC-1小屋を営む']);
+  });
+});
+
+describe('タグの一覧', () => {
+  const manyTags = (count: number) => Array.from({ length: count }, (_, index) => `タグ${index + 1}`);
+
+  it('タグが 1 つも無ければ、表示しない', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む')]);
+
+    expect(container.querySelector(TAGS)).toBeNull();
+  });
+
+  it('折りたたんでも、選んだタグの件数と「解除」は表示する', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む', ['電話'])]);
+    await click(TAGS, '電話');
+
+    await click(TAGS, 'タグ');
+
+    expect(textsOf(`${TAGS} button`)).toEqual(['タグ1 件を選択中', '解除']);
+  });
+
+  it.each([
+    [12, false],
+    [13, true],
+  ])('タグが %i 個のとき、タグを探す欄を表示するか: %s', async (count, isShown) => {
+    await openApp([useCase('UC-1.md', '小屋を営む', manyTags(count))]);
+
+    expect(container.querySelector(`${TAGS} input`) !== null).toBe(isShown);
+  });
+
+  it('タグを探す欄に打った文字を含むタグだけを表示する', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む', manyTags(13))]);
+
+    await type('タグを名前で探す', '１3');
+
+    expect(textsOf(`${TAGS} li`)).toEqual(['タグ131']);
+  });
+});

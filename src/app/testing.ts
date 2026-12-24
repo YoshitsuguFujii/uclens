@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { vi } from 'vitest';
+import { NO_FILTER } from '../core/filter';
 import type { ScenarioView } from '../core/scenario';
 import { buildWorkspace, type Workspace } from '../core/workspace';
 import { ReaderContext } from './ReaderContext';
@@ -22,7 +23,7 @@ export function renderUseCase(
 }
 
 export function renderInReader(workspace: Workspace, content: ReactNode): string {
-  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {} } }, content));
+  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {}, filter: NO_FILTER, setFilter: () => {} } }, content));
 }
 
 /** jsdom はレイアウトをしないので、範囲の位置はどれも 0 とする。 */

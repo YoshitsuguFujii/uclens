@@ -8,6 +8,7 @@ import { headlineFields } from './headlineFields';
 import { LevelMark, LEVELS } from './level';
 import { InlineMarkdown, Markdown } from './Markdown';
 import { SegmentedControl } from './SegmentedControl';
+import { TagChip } from './TagChip';
 
 export type UseCaseViewProps = {
   useCase: UseCase;
@@ -41,6 +42,15 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
               </button>
             )}
           </Headline>
+          {useCase.tags.length > 0 && (
+            <ul data-find-skip aria-label="タグ" className="mt-2 flex flex-wrap gap-1.5">
+              {useCase.tags.map((tag) => (
+                <li key={tag} className="flex max-w-full">
+                  <TagChip tag={tag} />
+                </li>
+              ))}
+            </ul>
+          )}
           {diagramDisclosure.isOpen && hasActors && <ActorDiagram useCase={useCase} actors={actors} />}
         </div>
       </header>

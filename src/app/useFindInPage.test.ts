@@ -89,6 +89,16 @@ it('右の欄に出る、ほかの文書の題名には、一致しない', asyn
   expect(status()).toBe('見つかりません');
 });
 
+it('題名の下に出るタグには、一致しない', async () => {
+  await openApp([{ path: 'UC-010.md', text: '---\ntags: [天候]\n---\n# UC-010: 荷上げ\n\n- レベル: 要約\n- 備考: 天候が悪い日を除く' }]);
+  await openFind();
+
+  await type('天候');
+
+  expect(element('main header').textContent).toContain('天候');
+  expect(status()).toBe('1 / 1');
+});
+
 describe('前後のボタン', () => {
   const button = (label: string) => element<HTMLButtonElement>(`search [aria-label^="${label}の一致"]`);
 
