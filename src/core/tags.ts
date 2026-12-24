@@ -35,14 +35,32 @@ export function withoutSameTags(tags: TagPath[]): TagPath[] {
 export type TagNode = { tag: TagPath; count: number; children: TagNode[] };
 
 /** 書き方が分かれているタグは、最初の UC の書き方で出す。 */
-export function buildTagTree(useCases: UseCase[], parent: TagPath = []): TagNode[] {
-  const depth = parent.length + 1;
-  const written = useCases.flatMap(({ tags }) => tags).filter((tag) => tag.length >= depth && isTagWithin(tag, parent));
-  return withoutSameTags(written.map((tag) => tag.slice(0, depth)))
-    .map((tag) => {
-      const tagged = useCases.filter(({ tags }) => tags.some((candidate) => isTagWithin(candidate, tag)));
-      return { tag, count: tagged.length, children: buildTagTree(tagged, tag) };
-    })
+export function buildTagTree(useCases: UseCase[]): TagNode[] {
+  const roots: TagNode[] = [];
+  const nodes = new Map<string, TagNode>();
+  const nodeOf = (tag: TagPath): TagNode => {
+    const key = tagKey(tag);
+    const known = nodes.get(key);
+    if (known) return known;
+    const node: TagNode = { tag, count: 0, children: [] };
+    nodes.set(key, node);
+    (tag.length > 1 ? nodeOf(tag.slice(0, -1)).children : roots).push(node);
+    return node;
+  };
+  for (const { tags } of useCases) {
+    const tagged = new Set(tags.flatMap(withParents).map(nodeOf));
+    for (const node of tagged) node.count += 1;
+  }
+  return sortTagTree(roots);
+}
+
+function withParents(tag: TagPath): TagPath[] {
+  return tag.map((_, index) => tag.slice(0, index + 1));
+}
+
+function sortTagTree(nodes: TagNode[]): TagNode[] {
+  return nodes
+    .map((node) => ({ ...node, children: sortTagTree(node.children) }))
     .sort((a, b) => b.count - a.count || byNaturalOrder(tagName(a.tag), tagName(b.tag)));
 }
 
