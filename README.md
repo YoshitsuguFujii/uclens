@@ -142,7 +142,7 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 | Extensions | Lines under `## Extensions` that start with `2a.`, `2a1.`, `2a1a.`, or `*a.` |
 | Parent and child | `- Parent use case: [UC-001](…) step 2`. If it is missing, the relation is inferred from links in the parent's steps |
 | Scope name | `` - `directory-name`: Name `` in the README. If it is missing, the directory name is used |
-| Category | A directory inside the scope directory. Its directory name is shown as is |
+| Category | A directory below the scope directory that contains use cases, other than a level directory. Its directory name is shown as is |
 | Tags | `tags` in the front matter at the top of the file |
 
 Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary.ts`.
