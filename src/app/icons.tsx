@@ -35,6 +35,12 @@ export const DocumentIcon = () => (
   </Icon>
 );
 
+export const FolderIcon = () => (
+  <Icon width={13}>
+    <path strokeWidth="1.1" d="M1 2.5h3.8l1.2 1.5h6v6.5H1Z" />
+  </Icon>
+);
+
 export const DisclosureIcon = ({ isOpen }: { isOpen: boolean }) => (
   <Icon width={10}>
     <path fill="currentColor" stroke="none" d={isOpen ? 'M1.5 4 5 8.5 8.5 4Z' : 'M3 2.5 7.5 6 3 9.5Z'} />

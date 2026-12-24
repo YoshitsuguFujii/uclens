@@ -4,7 +4,7 @@ import { topOf, type SupportingDocument } from '../core/model';
 import { groupByCategory, groupByLevel, groupByScope, hasCategories, type CategoryNode, type LevelGroup } from '../core/tree';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
-import { DocumentIcon } from './icons';
+import { DocumentIcon, FolderIcon } from './icons';
 import { LevelMark, LEVELS } from './level';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
@@ -96,7 +96,7 @@ export function Sidebar({ currentPath }: SidebarProps) {
 
 function CategoryGroups({ nodes, indent, currentPath }: { nodes: CategoryNode[]; indent: number; currentPath: string }) {
   return nodes.map(({ directory, name, levels, documents, children }) => (
-    <Group key={directory} label={name} indent={indent}>
+    <Group key={directory} label={name} indent={indent} icon={indent > 0 ? <FolderIcon /> : undefined}>
       <LevelGroups levels={levels} indent={indent + 1} currentPath={currentPath} />
       <CategoryGroups nodes={children} indent={indent + 1} currentPath={currentPath} />
       <SupportingDocuments documents={documents} indent={indent + 1} currentPath={currentPath} />
