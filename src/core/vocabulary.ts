@@ -45,19 +45,20 @@ export function fieldRole(label: string): FieldRole | null {
   return lookUp(FIELD_LABELS, (words) => words.includes(normalize(label)));
 }
 
-/** undecided は、違うレベルが並んでいて、どちらとも決められない欄。null は、レベルの名前もたとえも読み取れない欄。 */
-export function levelFromText(text: string): Level | 'undecided' | null {
-  const { candidates } = readLevelTerms(text);
+/**
+ * 2 つ目からの文は、レベルの語だけならレベルの候補、ほかの語があれば説明とみなす。
+ * undecided は、違うレベルが並んでいて、どちらとも決められない欄。null は、レベルの名前もたとえも読み取れない欄。
+ */
+export function levelFromTexts(texts: string[]): Level | 'undecided' | null {
+  const candidates = texts
+    .map(readLevelTerms)
+    .filter(({ explanation }, index) => index === 0 || !/\p{L}/u.test(explanation))
+    .flatMap((read) => read.candidates);
   const metaphors = new Set(candidates.flatMap((candidate) => candidate.metaphors));
   const levels = new Set(candidates.map(levelOfCandidate).filter((level) => level !== null));
   if (metaphors.size > 1 || levels.size > 1) return 'undecided';
   const [level] = levels;
   return level ?? null;
-}
-
-/** 箇条書きの 2 つ目からの項目は、レベルの語だけならレベルの候補、ほかの語があれば説明とみなす。 */
-export function levelFromItems([first = '', ...others]: string[]): Level | 'undecided' | null {
-  return levelFromText([first, ...others.filter((item) => !/\p{L}/u.test(readLevelTerms(item).explanation))].join('、'));
 }
 
 /** 「または」などで区切った 1 つ分。 */
@@ -75,23 +76,25 @@ function readLevelTerms(text: string): { candidates: LevelCandidate[]; explanati
   let rest = foldWidthAndCase(text);
   while (true) {
     const found = nextLevelTerm(rest);
-    if (!found) return { candidates, explanation: rest };
+    if (!found || startsExplanation(found, candidate, candidates)) return { candidates, explanation: rest };
     const { term } = found;
-    if (term.kind === 'conjunction') {
+    if (term.kind === 'conjunction' || (term.kind === 'name' && !canBeNamed(candidate, term.level))) {
       candidate = { name: null, metaphors: [] };
       candidates.push(candidate);
-    } else if (term.kind === 'name') {
-      if (!canBeNamed(candidate, term.level)) return { candidates, explanation: rest };
-      candidate.name = term.level;
-    } else if (term.kind === 'metaphor') {
-      if (isNamedWithoutMetaphor(candidates) && isInPhrase(found)) return { candidates, explanation: rest };
-      candidate.metaphors.push(term.level);
     }
+    if (term.kind === 'name') candidate.name = term.level;
+    if (term.kind === 'metaphor') candidate.metaphors.push(term.level);
     rest = found.after;
   }
 }
 
-/** 「海面、要約（凧）から呼ばれる」の「要約」のように、書かれたたとえと合わない名前は、ほかの UC の説明とみなす。 */
+function startsExplanation(found: FoundTerm, candidate: LevelCandidate, candidates: LevelCandidate[]): boolean {
+  const { term, symbols } = found;
+  if (term.kind === 'name') return !canBeNamed(candidate, term.level) && !/[/・]/.test(symbols);
+  return term.kind === 'metaphor' && (isNamedWithoutMetaphor(candidates) || symbols.includes(')')) && isInPhrase(found);
+}
+
+/** 「海面、要約（凧）から呼ばれる」の「要約」のように、書かれたたとえと合わない名前は、同じ候補の名前ではない。 */
 function canBeNamed({ name, metaphors }: LevelCandidate, level: Level): boolean {
   return name === null && metaphors.every((metaphor) => metaphor === level || LEVELS_TOLD_BY_METAPHOR[level] === metaphor);
 }
@@ -100,7 +103,8 @@ function isNamedWithoutMetaphor(candidates: LevelCandidate[]): boolean {
   return candidates.some(({ name }) => name !== null) && candidates.every(({ metaphors }) => metaphors.length === 0);
 }
 
-type FoundTerm = { term: LevelTerm; word: string; after: string };
+/** symbols は、語の前にある、読み飛ばした記号と空白。 */
+type FoundTerm = { symbols: string; term: LevelTerm; word: string; after: string };
 
 function nextLevelTerm(text: string): FoundTerm | null {
   const [symbols = ''] = SYMBOLS.exec(text) ?? [];
@@ -108,7 +112,7 @@ function nextLevelTerm(text: string): FoundTerm | null {
   const rest = text.slice(symbols.length);
   for (const { pattern, term } of LEVEL_TERMS) {
     const [word] = pattern.exec(rest) ?? [];
-    if (word !== undefined) return { term, word, after: rest.slice(word.length) };
+    if (word !== undefined) return { symbols, term, word, after: rest.slice(word.length) };
   }
   return null;
 }
@@ -116,7 +120,12 @@ function nextLevelTerm(text: string): FoundTerm | null {
 /** 「要約、雲を見る」の「雲」や、「Summary: cloud migration」の cloud は、たとえではなく業務の言葉。 */
 function isInPhrase({ word, after }: FoundTerm): boolean {
   const phrase = /^[a-z]/.test(word) ? /^(?:\s+|[\p{Pd}_])?\p{L}/u : /^\p{L}/u;
-  return phrase.test(after) && nextLevelTerm(after) === null;
+  return phrase.test(after) && !isFollowedByLevel(after);
+}
+
+function isFollowedByLevel(text: string): boolean {
+  const next = nextLevelTerm(text);
+  return next !== null && (next.term.kind !== 'conjunction' || isFollowedByLevel(next.after));
 }
 
 export function levelFromDirectory(name: string): Level | null {
