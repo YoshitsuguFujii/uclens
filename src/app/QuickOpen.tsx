@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { topOf, type UseCase } from '../core/model';
-import { searchUseCases } from '../core/search';
+import { searchDocuments } from '../core/search';
 import { isHandledByInputMethod } from './inputMethod';
 import { LevelMark } from './level';
 import { quickOpenActionOf } from './quickOpenKeys';
@@ -10,7 +10,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
   const { workspace, navigate } = useReader();
   const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState(0);
-  const found = searchUseCases(workspace.useCases, query);
+  const found = searchDocuments(workspace.useCases, query);
 
   const open = (useCase: UseCase) => {
     onClose();
@@ -50,7 +50,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
         <input
           autoFocus
           value={query}
-          placeholder="番号か名前でユースケースを探す"
+          placeholder="番号・名前・タグでユースケースを探す"
           className="w-full border-b border-line px-3.5 py-3 text-[15px] outline-none"
           onChange={(event) => {
             setQuery(event.target.value);
