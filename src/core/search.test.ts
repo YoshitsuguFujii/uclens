@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fixtureSnapshot } from '../../fixtures';
-import { searchDocuments } from './search';
+import { searchDocuments, searchNamesFirst } from './search';
 import { buildWorkspace } from './workspace';
 
 const { useCases } = buildWorkspace(fixtureSnapshot);
@@ -38,6 +38,23 @@ it.each([
   ['別々の UC にある 2 語', '会員 api', []],
 ])('%sで UC を絞り込む', (_, query, ids) => {
   expect(searchDocuments(tagged.useCases, query).map(({ id }) => id)).toEqual(ids);
+});
+
+it.each([
+  ['1 語なら、番号か題名に含む UC を、タグだけに含む UC より先に', '予約', ['UC-2', 'UC-4', 'UC-1', 'UC-3']],
+  ['2 語なら、どちらも番号か題名に含む UC を、片方をタグに含む UC より先に', '予約 取り消', ['UC-4', 'UC-3']],
+  ['何も打たなければ、書かれた順のまま', '', ['UC-1', 'UC-2', 'UC-3', 'UC-4']],
+])('%s並べる', (_, query, ids) => {
+  const useCase = (id: string, title: string, tags: string) => ({ path: `${id}.md`, text: `---\ntags: [${tags}]\n---\n# ${id}: ${title}\n\n- レベル: 要約` });
+  const files = [
+    useCase('UC-1', '空きを確かめる', '予約'),
+    useCase('UC-2', '宿泊を予約する', ''),
+    useCase('UC-3', '支払いを取り消す', '予約'),
+    useCase('UC-4', '予約を取り消す', '予約'),
+  ];
+  const { useCases } = buildWorkspace({ rootPath: '/work', coverage: 'directory', files, unloaded: [] });
+
+  expect(searchNamesFirst(useCases, query).map(({ id }) => id)).toEqual(ids);
 });
 
 it.each([

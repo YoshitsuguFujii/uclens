@@ -116,7 +116,7 @@ Markdown files that are not use cases open in the same window.
 
 ### Find a use case
 
-Press ⌘P and type a number or part of a name or tag.
+Press ⌘P and type a number or part of a name or tag. Matches by number and name alone come before matches that need a tag.
 
 ![Finding a use case by name](docs/images/en/quick-open.png)
 

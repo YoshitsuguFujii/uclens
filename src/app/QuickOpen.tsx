@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { topOf, type UseCase } from '../core/model';
-import { searchDocuments } from '../core/search';
+import { searchNamesFirst } from '../core/search';
 import { isHandledByInputMethod } from './inputMethod';
 import { LevelMark } from './level';
 import { quickOpenActionOf } from './quickOpenKeys';
@@ -10,7 +10,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
   const { workspace, navigate } = useReader();
   const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState(0);
-  const found = searchDocuments(workspace.useCases, query);
+  const found = searchNamesFirst(workspace.useCases, query);
 
   const open = (useCase: UseCase) => {
     onClose();
