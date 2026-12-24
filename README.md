@@ -147,6 +147,18 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 
 Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary.ts`.
 
+### Goal levels
+
+UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table. Without that field, the level comes from a directory name such as `user-goal/`. The metaphors are not read from directory names, because they can also be the name of a business area.
+
+| Level | Japanese | Metaphor |
+|---|---|---|
+| Very high summary | 非常に粗い要約 | Cloud, 雲 |
+| Summary | 要約 | Kite, 凧 |
+| User goal | ユーザー目的 | Sea level, 海面 |
+| Subfunction | サブ機能 | Fish, 魚 |
+| Lower subfunction, Too low | 下位のサブ機能 | Clam, 貝 |
+
 ### Categories
 
 As the number of use cases grows, divide the scope directory into directories for business areas or features. Categories can be nested, and their names can be in any language.

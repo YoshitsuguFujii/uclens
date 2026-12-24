@@ -1,6 +1,7 @@
+import { FolderClosed } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { PlainDocument, UseCase } from '../core/model';
-import { DocumentIcon, FolderIcon } from './icons';
+import { DocumentIcon } from './icons';
 import { LevelMark, LEVELS } from './level';
 
 /** label は、アイコンだけが伝えていることの説明。すぐ隣の文字と同じことを言うだけなら付けない。 */
@@ -33,6 +34,6 @@ export function DocumentTile({ document }: { document: UseCase | PlainDocument }
 
 export const FolderTile = () => (
   <IconTile look="bg-folder-surface text-folder">
-    <FolderIcon />
+    <FolderClosed size={13} />
   </IconTile>
 );

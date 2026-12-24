@@ -1,7 +1,7 @@
 import type { UnloadedReason } from './snapshot';
 
-/** 高い目的から順に並べる。 */
-export const LEVEL_ORDER = ['summary', 'userGoal', 'subfunction'] as const;
+/** 高い目的から順に並べる。コーバーンの雲・凧・海面・魚・貝に当たる。 */
+export const LEVEL_ORDER = ['highSummary', 'summary', 'userGoal', 'subfunction', 'lowSubfunction'] as const;
 
 export type Level = (typeof LEVEL_ORDER)[number];
 

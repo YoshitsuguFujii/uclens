@@ -11,11 +11,20 @@ const useCase = (path: string, level?: string): MarkdownFile => {
 const idsByLevel = (levels: LevelGroup[]) => levels.map(({ level, useCases }) => [level, useCases.map(({ id }) => id)]);
 
 it('レベルの高い順に UC をまとめ、レベルの分からない UC を最後に置き、UC の無いレベルは出さない', () => {
-  const { useCases } = build([useCase('UC-1.md'), useCase('UC-2.md', 'サブ機能'), useCase('UC-3.md', '要約'), useCase('UC-4.md', 'サブ機能')]);
+  const { useCases } = build([
+    useCase('UC-1.md'),
+    useCase('UC-2.md', 'サブ機能'),
+    useCase('UC-3.md', '要約'),
+    useCase('UC-4.md', 'サブ機能'),
+    useCase('UC-5.md', '貝'),
+    useCase('UC-6.md', '雲'),
+  ]);
 
   expect(idsByLevel(groupByLevel(useCases))).toEqual([
+    ['highSummary', ['UC-6']],
     ['summary', ['UC-3']],
     ['subfunction', ['UC-2', 'UC-4']],
+    ['lowSubfunction', ['UC-5']],
     [null, ['UC-1']],
   ]);
 });
