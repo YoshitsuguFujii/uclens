@@ -15,7 +15,7 @@ import {
   trimBlankLines,
 } from './numberedLines';
 import type { MarkdownFile } from './snapshot';
-import { fieldRole, headingRole, levelFromDirectory, levelFromText } from './vocabulary';
+import { fieldRole, headingRole, levelFromDirectory, levelFromItems, levelFromText } from './vocabulary';
 
 export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
   const written = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -110,18 +110,17 @@ function hasUseCaseStructure(sections: Section[]): boolean {
 function readLevel(sections: Section[], path: string): Level | null {
   const written = fieldsOf(sections)
     .filter(({ role }) => role === 'level')
-    .map(({ text, detail }) => levelFromText(text.trim() === '' ? itemsInOneLine(detail) : plainText(parseInlineMarkdown(text))));
+    .map(({ text, detail }) => text.trim() === '' ? levelFromItems(plainItems(detail)) : levelFromText(plainText(parseInlineMarkdown(text))));
   const inPath = directoryOf(path).split('/').reverse().map(levelFromDirectory);
   const level = [...written, ...inPath].find((found) => found !== null) ?? null;
   return level === 'undecided' ? null : level;
 }
 
-function itemsInOneLine(markdown: string): string {
+function plainItems(markdown: string): string[] {
   return markdown
     .split('\n')
     .map((line) => plainText(parseMarkdown(line)))
-    .filter((item) => item !== '')
-    .join('、');
+    .filter((item) => item !== '');
 }
 
 function parseSection(part: OutlinePart, index: number, parts: OutlinePart[]): Section[] {
