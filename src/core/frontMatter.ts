@@ -38,12 +38,12 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
 
 const BLOCK = /^---[ \t]*\n(?!---)(.*?)\n---[ \t]*(?=\n|$)/s;
 const BLANK_LINE = /^[ \t]*$/m;
-const USE_CASE_TITLE = /^#[ \t]+UC-?\d+[ \t]*[:：]/im;
+const USE_CASE_TITLE = /^ {0,3}#[ \t]+UC-?\d+[ \t]*[:：]/im;
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
 /** YAML として読めなくても、タグを書こうとした行は分かる。 */
 const TAGS_KEY = /^tags[ \t]*[:：]/m;
-const STARTS_WITH_KEY = /^(?:[ \t]*#[^\n]*\n)*[^\s#\->|*`[{].*?:(?:\s|$)/;
+const STARTS_WITH_KEY = /^(?:[ \t]*#[^\n]*\n)*(?:\{\s*)?[^\s#\->|*`[].*?:(?:\s|$)/;
 /** コメントだけの中身は、区切り線に挟まれた見出しと見分けられないので、tags の行があるときだけ Front Matter とみなす。 */
 const COMMENTED_OUT_TAGS = /^(?:#.*\n)*#[ \t]*tags[ \t]*:.*(?:\n#.*)*$/;
 

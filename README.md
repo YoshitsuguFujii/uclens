@@ -204,7 +204,7 @@ The lines between `---` on the first line of the file and the next `---` are fro
 - Even without a blank line, the same applies if there is a line of the form `# UC-001: ...`, or a numbered list or a `+` list that starts at the beginning of a line.
 - Any other line such as `# status` is read as a YAML comment. If there is nothing but comments, the lines are read as part of the text unless one of them is `# tags: ...`.
 
-A one-line note between `---` lines, such as `Note: draft`, cannot be told apart from front matter and is not shown. To show it, put a blank line after the first `---`.
+A one-line note between `---` lines, such as `Note: draft`, cannot be told apart from front matter and is not shown. To show it, put a blank line both before and after the note.
 
 ## Development
 
