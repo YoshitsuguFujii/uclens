@@ -119,7 +119,7 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
 function CategoryGroup({ category, indent, currentPath }: { category: DirectoryNode; indent: number; currentPath: string }) {
   const { directory, name, levels, documents, children } = category;
   return (
-    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<IconTile color="text-muted"><FolderIcon /></IconTile>}>
+    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} icon={<IconTile color="text-folder"><FolderIcon /></IconTile>}>
       <LevelGroups directory={directory} levels={levels} indent={indent + 1} currentPath={currentPath} />
       {children.map((child) => (
         <CategoryGroup key={child.directory} category={child} indent={indent + 1} currentPath={currentPath} />
@@ -146,7 +146,7 @@ function SupportingDocuments({ directory, documents, indent, currentPath }: Supp
   return (
     <Group id={groupId(directory, '補助資料')} label="補助資料" indent={indent}>
       {documents.map(({ path, title }) => (
-        <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<IconTile color="text-muted"><DocumentIcon /></IconTile>}>
+        <DocumentRow key={path} path={path} indent={indent + 1} isCurrent={path === currentPath} mark={<IconTile color="text-document"><DocumentIcon /></IconTile>}>
           {title}
         </DocumentRow>
       ))}

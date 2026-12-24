@@ -18,9 +18,11 @@
   --find-current: light-dark(#f59a3c, #f0a94a);
   --find-current-ink: #1b2227;
   --bad: light-dark(#a8402f, #e08572);
-  --summary: light-dark(#6c84a6, #9db2cf);
-  --user-goal: light-dark(#1c6c87, #64b3cd);
-  --subfunction: light-dark(#47508f, #9aa2e0);
+  --summary: light-dark(#3a62c4, #8fb0f5);
+  --user-goal: light-dark(#0f7f76, #5cc9bb);
+  --subfunction: light-dark(#7a47b8, #c3a0f0);
+  --folder: light-dark(#a06c00, #e3b84f);
+  --document: light-dark(#53657c, #a3b3c6);
   --gutter: 2.8em;
 }
 
@@ -42,6 +44,8 @@
   --color-summary: var(--summary);
   --color-user-goal: var(--user-goal);
   --color-subfunction: var(--subfunction);
+  --color-folder: var(--folder);
+  --color-document: var(--document);
 }
 
 @layer base {
