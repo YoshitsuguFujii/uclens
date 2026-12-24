@@ -70,7 +70,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
                 onClick={() => open(useCase)}
               >
                 <DocumentTile document={useCase} />
-                <span className="text-muted tabular-nums">{useCase.id}</span>
+                <span className="flex-none text-muted tabular-nums">{useCase.id}</span>
                 <span className="min-w-0 truncate">{useCase.title}</span>
                 <span className="ml-auto flex-none pl-3 text-xs text-faint">{useCase.scope.name}</span>
               </button>
