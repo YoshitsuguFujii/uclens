@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
 import { topOf, type SupportingDocument, type UseCase } from '../core/model';
-import { buildDirectoryTree, hasCategories, pruneDirectoryTree, type DirectoryNode, type LevelGroup } from '../core/tree';
+import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode } from '../core/tree';
 import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
@@ -80,15 +80,14 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
           {isCategorized ? (
             <CategorizedScopes scopes={scopes} currentPath={currentPath} />
           ) : (
-            scopes.map(({ directory, name, levels }) => (
+            scopes.map(({ directory, name, useCases }) => (
               <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
-                <LevelGroups directory={directory} levels={levels} currentPath={currentPath} />
+                <LevelGroups directory={directory} useCases={useCases} currentPath={currentPath} />
               </Group>
             ))
           )}
           <SupportingDocuments
             documents={isCategorized ? documents.filter(({ placement }) => placement === null) : documents}
-            indent={0}
             currentPath={currentPath}
           />
           {unreadable.length > 0 && (
@@ -108,13 +107,13 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
 }
 
 function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
-  return scopes.map(({ directory, name, levels, children }) => (
+  return scopes.map(({ directory, name, useCases, children }) => (
     <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
-      <DocumentRows documents={levels.flatMap(({ useCases }) => useCases)} indent={1} currentPath={currentPath} />
+      <DocumentRows documents={useCases} indent={1} currentPath={currentPath} />
       {children.map((category) => (
         <div key={category.directory} className="py-[3px] pl-[20px] [--arm:7px] [--joint:16px]">
           <div className="overflow-hidden rounded-lg bg-category">
-            <CategoryGroup category={category} indent={0} look="folder" currentPath={currentPath} />
+            <CategoryGroup category={category} indent={0} currentPath={currentPath} />
           </div>
         </div>
       ))}
@@ -122,19 +121,19 @@ function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; c
   ));
 }
 
-type CategoryGroupProps = { category: DirectoryNode; indent: number; look: 'folder' | 'subfolder'; currentPath: string };
+type CategoryGroupProps = { category: DirectoryNode; indent: number; currentPath: string };
 
 /**
  * レベルや補助資料の見出しは挟まない。並びとアイコンで見分けられ、1 件ごとに見出しが付くと、業務領域のまとまりが読み取れなくなる。
  * indent は、カテゴリを囲む面の左端から数える。
  */
-function CategoryGroup({ category, indent, look, currentPath }: CategoryGroupProps) {
-  const { directory, name, levels, documents, children } = category;
+function CategoryGroup({ category, indent, currentPath }: CategoryGroupProps) {
+  const { directory, name, useCases, documents, children } = category;
   return (
-    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} look={look} icon={<FolderTile />}>
-      <DocumentRows documents={[...levels.flatMap(({ useCases }) => useCases), ...documents]} indent={indent + 1} currentPath={currentPath} />
+    <Group id={directory} label={name} title={directoryTitle(directory)} indent={indent} look={indent === 0 ? 'folder' : 'subfolder'} icon={<FolderTile />}>
+      <DocumentRows documents={[...useCases, ...documents]} indent={indent + 1} currentPath={currentPath} />
       {children.map((child) => (
-        <CategoryGroup key={child.directory} category={child} indent={indent + 1} look="subfolder" currentPath={currentPath} />
+        <CategoryGroup key={child.directory} category={child} indent={indent + 1} currentPath={currentPath} />
       ))}
     </Group>
   );
@@ -152,19 +151,19 @@ function directoryTitle(directory: string): string | undefined {
 
 type DocumentRowsProps = { documents: (UseCase | SupportingDocument)[]; indent: number; currentPath: string };
 
-function SupportingDocuments({ documents, indent, currentPath }: DocumentRowsProps) {
+function SupportingDocuments({ documents, currentPath }: Omit<DocumentRowsProps, 'indent'>) {
   if (documents.length === 0) return null;
   return (
-    <Group id={groupId('', '補助資料')} label="補助資料" indent={indent}>
-      <DocumentRows documents={documents} indent={indent + 1} currentPath={currentPath} />
+    <Group id={groupId('', '補助資料')} label="補助資料" indent={0}>
+      <DocumentRows documents={documents} indent={1} currentPath={currentPath} />
     </Group>
   );
 }
 
-type LevelGroupsProps = { directory: string; levels: LevelGroup[]; currentPath: string };
+type LevelGroupsProps = { directory: string; useCases: UseCase[]; currentPath: string };
 
-function LevelGroups({ directory, levels, currentPath }: LevelGroupsProps) {
-  return levels.map(({ level, useCases }) => {
+function LevelGroups({ directory, useCases, currentPath }: LevelGroupsProps) {
+  return groupByLevel(useCases).map(({ level, useCases }) => {
     const label = level === null ? 'レベル不明' : LEVELS[level].label;
     return (
       <Group key={label} id={groupId(directory, label)} label={label} note={String(useCases.length)} indent={1}>

@@ -8,8 +8,8 @@ export function groupByLevel(useCases: UseCase[]): LevelGroup[] {
     .filter((group) => group.useCases.length > 0);
 }
 
-/** levels と documents は直下のもので、下のカテゴリの分は children に入る。 */
-export type DirectoryNode = NamedDirectory & { levels: LevelGroup[]; documents: SupportingDocument[]; children: DirectoryNode[] };
+/** useCases はレベルの高い順。useCases と documents は直下のもので、下のカテゴリの分は children に入る。 */
+export type DirectoryNode = NamedDirectory & { useCases: UseCase[]; documents: SupportingDocument[]; children: DirectoryNode[] };
 
 /** いちばん上はスコープ。documents のうち、カテゴリに置かれていないものは入れない。 */
 export function buildDirectoryTree(useCases: UseCase[], documents: SupportingDocument[]): DirectoryNode[] {
@@ -21,11 +21,11 @@ export function pruneDirectoryTree(nodes: DirectoryNode[], kept: ReadonlySet<Use
   return nodes
     .map((node) => ({
       ...node,
-      levels: groupByLevel(node.levels.flatMap(({ useCases }) => useCases).filter((useCase) => kept.has(useCase))),
+      useCases: node.useCases.filter((useCase) => kept.has(useCase)),
       documents: node.documents.filter((document) => kept.has(document)),
       children: pruneDirectoryTree(node.children, kept),
     }))
-    .filter(({ levels, documents, children }) => levels.length + documents.length + children.length > 0);
+    .filter(({ useCases, documents, children }) => useCases.length + documents.length + children.length > 0);
 }
 
 export function hasCategories(useCases: UseCase[]): boolean {
@@ -39,7 +39,7 @@ function nodesAt(depth: number, useCases: UseCase[], documents: SupportingDocume
     const isDirectlyInside = (document: UseCase | SupportingDocument) => isInside(document) && directoriesTo(document).length === depth + 1;
     return {
       ...directory,
-      levels: groupByLevel(useCases.filter(isDirectlyInside)),
+      useCases: groupByLevel(useCases.filter(isDirectlyInside)).flatMap((group) => group.useCases),
       documents: documents.filter(isDirectlyInside),
       children: nodesAt(depth + 1, useCases.filter(isInside), documents.filter(isInside)),
     };

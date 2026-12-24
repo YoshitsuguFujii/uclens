@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { UseCase } from './model';
 import type { MarkdownFile } from './snapshot';
-import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode, type LevelGroup } from './tree';
+import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode } from './tree';
 import { buildWorkspace } from './workspace';
 
 const build = (files: MarkdownFile[]) => buildWorkspace({ rootPath: '/work/use-cases', coverage: 'directory', files, unloaded: [] });
@@ -8,9 +9,10 @@ const useCase = (path: string, level?: string): MarkdownFile => {
   const id = /UC-\d+/.exec(path)?.[0] ?? '';
   return { path, text: `# ${id}: 名前\n\n${level ? `- レベル: ${level}\n\n` : ''}## 主成功シナリオ\n\n1. 頼む。` };
 };
-const idsByLevel = (levels: LevelGroup[]) => levels.map(({ level, useCases }) => [level, useCases.map(({ id }) => id)]);
+const idsOf = (useCases: UseCase[]) => useCases.map(({ id }) => id);
+const idsByLevel = (useCases: UseCase[]) => groupByLevel(useCases).map((group) => [group.level, idsOf(group.useCases)]);
 
-it('レベルの高い順に UC をまとめ、レベルの分からない UC を最後に置き、UC の無いレベルは出さない', () => {
+it('レベルの高い順に UC をまとめ、レベルの分からない UC を最後に置く', () => {
   const { useCases } = build([
     useCase('UC-1.md'),
     useCase('UC-2.md', 'サブ機能'),
@@ -20,7 +22,7 @@ it('レベルの高い順に UC をまとめ、レベルの分からない UC �
     useCase('UC-6.md', '雲'),
   ]);
 
-  expect(idsByLevel(groupByLevel(useCases))).toEqual([
+  expect(idsByLevel(useCases)).toEqual([
     ['highSummary', ['UC-6']],
     ['summary', ['UC-3']],
     ['subfunction', ['UC-2', 'UC-4']],
@@ -29,19 +31,26 @@ it('レベルの高い順に UC をまとめ、レベルの分からない UC �
   ]);
 });
 
-it('スコープごとに、その中の UC をレベルでまとめる', () => {
-  const { useCases } = build([useCase('hut/UC-1.md', '要約'), useCase('shop/UC-2.md', '要約'), useCase('hut/UC-3.md', 'サブ機能')]);
+it('UC の無いレベルは出さない', () => {
+  const { useCases } = build([useCase('UC-1.md', 'ユーザー目的')]);
 
-  expect(buildDirectoryTree(useCases, []).map(({ name, levels }) => [name, idsByLevel(levels)])).toEqual([
-    ['hut', [['summary', ['UC-1']], ['subfunction', ['UC-3']]]],
-    ['shop', [['summary', ['UC-2']]]],
+  expect(idsByLevel(useCases)).toEqual([['userGoal', ['UC-1']]]);
+});
+
+it('スコープを、番号の小さい UC を持つものから並べ、名前が同じでもディレクトリが違えば分けて、その中の UC をレベルの高い順に並べる', () => {
+  const { useCases } = build([useCase('b/hut/UC-3.md', '要約'), useCase('shop/UC-4.md', '要約'), useCase('a/hut/UC-2.md', '要約'), useCase('shop/UC-1.md', 'サブ機能')]);
+
+  expect(buildDirectoryTree(useCases, []).map((scope) => [scope.directory, scope.name, idsOf(scope.useCases)])).toEqual([
+    ['shop', 'shop', ['UC-4', 'UC-1']],
+    ['a/hut', 'hut', ['UC-2']],
+    ['b/hut', 'hut', ['UC-3']],
   ]);
 });
 
 describe('カテゴリでのまとめ方', () => {
-  const outline = ({ name, levels, documents, children }: DirectoryNode): unknown => ({
+  const outline = ({ name, useCases, documents, children }: DirectoryNode): unknown => ({
     name,
-    levels: idsByLevel(levels),
+    useCases: idsOf(useCases),
     documents: documents.map(({ path }) => path),
     children: children.map(outline),
   });
@@ -56,28 +65,28 @@ describe('カテゴリでのまとめ方', () => {
     { path: 'メモ.md', text: '# メモ' },
   ]);
 
-  it('スコープ、カテゴリ、レベルの順にまとめ、カテゴリに置かれた補助資料だけを、そのカテゴリに入れる', () => {
+  it('スコープ、カテゴリの順にまとめ、その中の UC をレベルの高い順に並べ、カテゴリに置かれた補助資料だけを、そのカテゴリに入れる', () => {
     expect(buildDirectoryTree(useCases, plainDocuments).map(outline)).toEqual([
       {
         name: 'hut',
-        levels: [['summary', ['UC-2']]],
+        useCases: ['UC-2'],
         documents: [],
         children: [
           {
             name: '予約',
-            levels: [['summary', ['UC-4']], ['userGoal', ['UC-3']]],
+            useCases: ['UC-4', 'UC-3'],
             documents: ['hut/予約/料金.md'],
-            children: [{ name: '空き状況', levels: [['subfunction', ['UC-1']]], documents: [], children: [] }],
+            children: [{ name: '空き状況', useCases: ['UC-1'], documents: [], children: [] }],
           },
         ],
       },
-      { name: 'shop', levels: [['summary', ['UC-5']]], documents: [], children: [] },
+      { name: 'shop', useCases: ['UC-5'], documents: [], children: [] },
     ]);
   });
 
   it('UC が 1 件も残っていないカテゴリも、補助資料が残っていれば出す', () => {
     expect(pruneDirectoryTree(buildDirectoryTree(useCases, plainDocuments), new Set(plainDocuments)).map(outline)).toEqual([
-      { name: 'hut', levels: [], documents: [], children: [{ name: '予約', levels: [], documents: ['hut/予約/料金.md'], children: [] }] },
+      { name: 'hut', useCases: [], documents: [], children: [{ name: '予約', useCases: [], documents: ['hut/予約/料金.md'], children: [] }] },
     ]);
   });
 

@@ -37,7 +37,7 @@ export function buildWorkspace(snapshot: WorkspaceSnapshot): Workspace {
   const parsed = snapshot.files.map(({ path, text }) => parseDocument({ path: normalizePath(path), text }));
   const index = buildIndex(snapshot, parsed);
   const parsedUseCases = parsed.filter((document) => document.kind === 'useCase');
-  const useCases = placeUseCases(parsedUseCases, index.rootPath, readmesOf(parsed));
+  const useCases = placeUseCases(parsedUseCases, index.rootPath, contentsByDirectory(parsed));
   const placementByDirectory = placementsByDirectory(useCases);
   const outlinks = parsed.map((document) => ({ document, links: collectLinks(document.source, { document, index }) }));
   return {
@@ -111,17 +111,13 @@ function buildIndex(snapshot: WorkspaceSnapshot, parsed: ParsedDocument[]): Docu
   };
 }
 
-type Readmes = {
-  byDirectory: ReadonlyMap<string, Root>;
-  /** 中に文書のあるディレクトリ。 */
-  directories: ReadonlySet<string>;
-};
+type DirectoryContents = { readmes: ReadonlyMap<string, Root>; directoriesWithDocuments: ReadonlySet<string> };
 
-function readmesOf(documents: ParsedDocument[]): Readmes {
+function contentsByDirectory(documents: ParsedDocument[]): DirectoryContents {
   const readmes = documents.filter(({ path }) => isReadme(path));
   return {
-    byDirectory: new Map(readmes.map(({ path, source }) => [directoryOf(path), parseMarkdown(source)])),
-    directories: new Set(documents.flatMap(({ path }) => withAncestors(directoryParts(path)).map((parts) => parts.join('/')))),
+    readmes: new Map(readmes.map(({ path, source }) => [directoryOf(path), parseMarkdown(source)])),
+    directoriesWithDocuments: new Set(documents.flatMap(({ path }) => withAncestors(directoryParts(path)).map((parts) => parts.join('/')))),
   };
 }
 
@@ -129,17 +125,17 @@ function readmesOf(documents: ParsedDocument[]): Readmes {
  * スコープにするのは、README に名前のあるディレクトリ（レベルのディレクトリを除く）のうち、いちばん外側のもの。
  * 無ければ、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。
  */
-function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, readmes: Readmes): UseCase[] {
+function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, contents: DirectoryContents): UseCase[] {
   const holders = new Set(useCases.map(({ path }) => directoryWithoutLevel(path).join('/')));
   return useCases.map((useCase) => {
     const directories = withAncestors(directoryWithoutLevel(useCase.path));
     const outermostHolder = directories.find((parts) => holders.has(parts.join('/')));
     const candidates = directories.filter((parts) => parts === outermostHolder || !isLevelDirectory(parts));
-    const named = candidates.find((parts) => scopeNameInReadme(parts, readmes) !== null);
+    const named = candidates.find((parts) => scopeNameInReadme(parts, contents) !== null);
     const [scope = [], ...category] = candidates.slice(candidates.findIndex((parts) => parts === (named ?? outermostHolder)));
     return {
       ...useCase,
-      scope: { directory: scope.join('/'), name: scopeName(scope, rootPath, readmes) },
+      scope: { directory: scope.join('/'), name: scopeName(scope, rootPath, contents) },
       category: category.map((parts) => ({ directory: parts.join('/'), name: parts.at(-1) ?? '' })),
     };
   });
@@ -177,19 +173,19 @@ function nearestPlacement(path: string, placements: ReadonlyMap<string, Placemen
   return (nearest && placements.get(nearest.join('/'))) ?? null;
 }
 
-function scopeName(parts: string[], rootPath: string | null, readmes: Readmes): string {
-  return scopeNameInReadme(parts, readmes) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? 'ユースケース';
+function scopeName(parts: string[], rootPath: string | null, contents: DirectoryContents): string {
+  return scopeNameInReadme(parts, contents) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? 'ユースケース';
 }
 
 /** README のすぐ下に、書かれた名前のディレクトリがあれば、その名前はそこだけを指す。 */
-function scopeNameInReadme(parts: string[], readmes: Readmes): string | null {
+function scopeNameInReadme(parts: string[], contents: DirectoryContents): string | null {
   const directoryName = parts.at(-1);
   if (directoryName === undefined) return null;
   for (let depth = parts.length; depth >= 0; depth--) {
     const readmeDirectory = parts.slice(0, depth);
     const child = [...readmeDirectory, directoryName].join('/');
-    if (child !== parts.join('/') && readmes.directories.has(child)) continue;
-    const readme = readmes.byDirectory.get(readmeDirectory.join('/'));
+    if (child !== parts.join('/') && contents.directoriesWithDocuments.has(child)) continue;
+    const readme = contents.readmes.get(readmeDirectory.join('/'));
     const name = readme && describedName(readme, directoryName);
     if (name) return name;
   }
