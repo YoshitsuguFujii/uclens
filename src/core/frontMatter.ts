@@ -14,10 +14,11 @@ export function readFrontMatter(source: string): FrontMatter {
   const items = readItems(yaml);
   const tags = items && readTags(items);
   const [fromTags] = FROM_TAGS.exec(yaml) ?? [];
-  const containsBody = BODY_LINE.test(fromTags ?? yaml);
-  if (tags && (items.has('tags') || !containsBody)) return { kind: 'read', text, tags };
+  const searched = fromTags ?? yaml;
+  if (BODY_HEADING.test(searched) || BODY_LIST.test(searched)) return { kind: 'absent' };
+  if (tags) return { kind: 'read', text, tags };
   const isMeantAsItems = items !== null || fromTags !== undefined || STARTS_WITH_KEY.test(yaml);
-  return isMeantAsItems && !containsBody ? { kind: 'unreadable', text } : { kind: 'absent' };
+  return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
 }
 
 /** 本文の行番号が変わらないように、Front Matter の行数を保つ。 */
@@ -36,8 +37,12 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
 const BLOCK = /^---[ \t]*\n(?![ \t]*\n|---)(.*?)\n---[ \t]*(?=\n|$)/s;
 /** YAML として読めなくても、タグを書こうとした行は分かる。tags より前にある # の行は、見出しではなくコメントとみなす。 */
 const FROM_TAGS = /^tags[ \t]*[:：].*/ms;
-/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、見出しをコメントに、「1. 注意: 下書き」を項目に読む。 */
-const BODY_LINE = /^(?:#{1,6}|\+|\d+[.)])[ \t]/m;
+/**
+ * 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、見出しをコメントに、「1. 注意: 下書き」を項目に読む。
+ * 前後が空いている # の行だけを見出しとみなす。すぐ後ろに項目が続く # の行は、YAML のコメント。
+ */
+const BODY_HEADING = /(?:^|\n[ \t]*\n)#{1,6}[ \t][^\n]*(?:\n[ \t]*\n|\n?$)/;
+const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
 const STARTS_WITH_KEY = /^[^\s#\->|*`[{].*?:(?:\s|$)/;
 
 function readTags(items: ReadonlyMap<string, unknown>): TagPath[] | null {
