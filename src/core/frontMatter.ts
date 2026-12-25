@@ -18,7 +18,7 @@ export function readFrontMatter(source: string): FrontMatter {
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
 }
 
-/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、その見出しをコメントとして読むので、本文が画面から消える。 */
+/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、本文の見出しをコメントとして読むので、画面から消える。 */
 function includesBody(yaml: string): boolean {
   return BLANK_LINE.test(yaml) || USE_CASE_TITLE.test(yaml) || BODY_LIST.test(yaml);
 }
@@ -31,18 +31,18 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
     case 'read':
       return frontMatter.text.replace(/.+/g, '') + source.slice(frontMatter.text.length);
     case 'unreadable':
-      // Markdown のままだと、--- が区切り線や見出しの下線に、# のコメントが題名になる。字下げして、書かれた文字のまま出るコードにする
+      // Markdown のままだと、--- が区切り線や見出しの下線に、# のコメントが題名になるので、コードブロックにする
       return frontMatter.text.replace(/^/gm, '    ') + source.slice(frontMatter.text.length);
   }
 }
 
-const BLOCK = /^---[ \t]*\n(?!---)(.*?)\n---[ \t]*(?=\n|$)/s;
+const BLOCK = /^---[ \t]*\n(?!---[ \t]*\n)(.*?)\n---[ \t]*(?=\n|$)/s;
 const BLANK_LINE = /^[ \t]*$/m;
 const USE_CASE_TITLE = /^ {0,3}#[ \t]+UC-?\d+[ \t]*[:：]/im;
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
 /** YAML として読めなくても、タグを書こうとした行は分かる。 */
-const TAGS_KEY = /^tags[ \t]*[:：]/m;
+const TAGS_KEY = /^[ \t]*tags[ \t]*[:：]/m;
 const STARTS_WITH_KEY = /^(?:[ \t]*#[^\n]*\n)*\{?\s*[^\s#\->|*`[].*?:(?:\s|$)/;
 /** コメントだけの中身は、区切り線に挟まれた見出しと見分けられないので、tags の行があるときだけ Front Matter とみなす。 */
 const COMMENTED_OUT_TAGS = /^(?:#.*\n)*#[ \t]*tags[ \t]*:.*(?:\n#.*)*$/;
