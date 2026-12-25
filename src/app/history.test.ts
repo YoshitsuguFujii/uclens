@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Destination } from '../core/model';
-import { arrivalOf, goBack, goForward, startHistory, visit } from './history';
+import { arrivalOf, goBack, goForward, startHistory, travelTo, visit } from './history';
 
 const page = (path: string): Destination => ({ kind: 'document', path, fragment: null });
 
@@ -25,6 +25,19 @@ it('最初の文書より前へは戻らない', () => {
   const history = startHistory(page('a.md'));
 
   expect(goBack(history, 50)).toEqual(history);
+});
+
+it('離れた位置へ一度に移っても、途中の文書のスクロール位置を残す', () => {
+  const visited = visit(visit(startHistory(page('a.md')), page('b.md'), 120), page('c.md'), 300);
+
+  const first = travelTo(visited, 0, 40);
+  expect(first?.current).toEqual({ destination: page('a.md'), scrollTop: 120 });
+  expect(first && goForward(first, 0).current).toEqual({ destination: page('b.md'), scrollTop: 300 });
+  expect(first && travelTo(first, 2, 0)?.current).toEqual({ destination: page('c.md'), scrollTop: 40 });
+});
+
+it('履歴に無い位置へは移らない', () => {
+  expect(travelTo(startHistory(page('a.md')), 1, 0)).toBeNull();
 });
 
 describe('移った先で見せる位置', () => {

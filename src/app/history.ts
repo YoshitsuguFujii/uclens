@@ -19,23 +19,19 @@ export function visit(history: History, destination: Destination, leavingScrollT
 }
 
 export function goBack(history: History, leavingScrollTop: number): History {
-  const previous = history.back.at(-1);
-  if (!previous) return history;
-  return {
-    back: history.back.slice(0, -1),
-    current: previous,
-    forward: [...history.forward, { ...history.current, scrollTop: leavingScrollTop }],
-  };
+  return travelTo(history, history.back.length - 1, leavingScrollTop) ?? history;
 }
 
 export function goForward(history: History, leavingScrollTop: number): History {
-  const next = history.forward.at(-1);
-  if (!next) return history;
-  return {
-    back: [...history.back, { ...history.current, scrollTop: leavingScrollTop }],
-    current: next,
-    forward: history.forward.slice(0, -1),
-  };
+  return travelTo(history, history.back.length + 1, leavingScrollTop) ?? history;
+}
+
+/** position は、最初の文書を 0 として数えた、履歴の中の位置。履歴に無い位置なら null。 */
+export function travelTo(history: History, position: number, leavingScrollTop: number): History | null {
+  const entries = [...history.back, { ...history.current, scrollTop: leavingScrollTop }, ...history.forward.toReversed()];
+  const current = entries[position];
+  if (!current) return null;
+  return { back: entries.slice(0, position), current, forward: entries.slice(position + 1).reverse() };
 }
 
 export type Arrival =
