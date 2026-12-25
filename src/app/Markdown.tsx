@@ -18,10 +18,11 @@ export function InlineMarkdown({ source, document }: MarkdownProps) {
 
 function useRendered(render: typeof renderMarkdown, source: string, document: ParsedDocument): ReactNode {
   const { index } = useReader().workspace;
-  return useMemo(() => {
-    const { tree, links }: RenderedMarkdown = render(source, { document, index });
-    return <LinksContext value={links}>{toJsxRuntime(withItemTextApartFromBlocks(tree), { Fragment, jsx, jsxs, components: COMPONENTS })}</LinksContext>;
-  }, [render, source, document, index]);
+  return useMemo(() => toContent(render(source, { document, index })), [render, source, document, index]);
+}
+
+function toContent({ tree, links }: RenderedMarkdown): ReactNode {
+  return <LinksContext value={links}>{toJsxRuntime(withItemTextApartFromBlocks(tree), { Fragment, jsx, jsxs, components: COMPONENTS })}</LinksContext>;
 }
 
 // 項目の文を、下の箇条書きやコードと同じ要素の直下に並べると、WebKit は、その文に検索の色を付けない
