@@ -149,15 +149,15 @@ Headings may be numbered, as in `## 3. Main Success Scenario`. A section that ca
 
 ### Goal levels
 
-UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table. If the field is missing or names no level, the level comes from a directory name such as `user-goal/`. A field that has two metaphors side by side, as in `Cloud, kite`, or that joins two levels with `or`, `/`, or the like, as in `Summary or user goal`, is left undecided and shown as an unknown level. The metaphors are not read from directory names, because they can also be the name of a business area.
+UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table, at the start of the field. A metaphor can follow the name, as in `Summary (cloud)`. The rest of the field is read as an explanation, from the first phrase that contains any other word. If the field is missing or names no level, the level comes from a directory name such as `user-goal/`. A field that lists different levels, such as `Cloud, kite` or `Summary / User goal`, is left undecided and shown as an unknown level. The metaphors are not read from directory names, because they can also be the name of a business area.
 
 | Level | Japanese | Metaphor |
 |---|---|---|
-| Very high summary | 非常に粗い要約 | Cloud, 雲 |
-| Summary | 要約 | Kite, 凧 |
-| User goal | ユーザー目的 | Sea level, 海面 |
-| Subfunction | サブ機能 | Fish, 魚 |
-| Lower subfunction, Too low | 下位のサブ機能 | Clam, 貝 |
+| Very high summary | 非常に粗い要約 | Cloud, 雲, ☁️ |
+| Summary | 要約 | Kite, 凧, 🪁 |
+| User goal | ユーザー目的 | Sea level, 海面, 🌊 |
+| Subfunction | サブ機能 | Fish, 魚, 🐟 |
+| Lower subfunction, Too low | 下位のサブ機能 | Clam, 貝, 🐚 |
 
 ### Categories
 

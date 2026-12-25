@@ -1,5 +1,6 @@
-import type { Heading, Root } from 'mdast';
+import type { Heading, Nodes, Root } from 'mdast';
 import { readFrontMatter, bodySource } from './frontMatter';
+import { readLevelField } from './levelField';
 import { directoryOf } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { fieldsOf, type Field, type Level, type ParsedDocument, type Section } from './model';
@@ -15,7 +16,7 @@ import {
   trimBlankLines,
 } from './numberedLines';
 import type { MarkdownFile } from './snapshot';
-import { fieldRole, headingRole, levelFromDirectory, levelFromTexts } from './vocabulary';
+import { fieldRole, headingRole, levelFromDirectory } from './vocabulary';
 
 export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
   const written = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -110,14 +111,15 @@ function hasUseCaseStructure(sections: Section[]): boolean {
 function readLevel(sections: Section[], path: string): Level | null {
   const written = fieldsOf(sections)
     .filter(({ role }) => role === 'level')
-    .map(({ text, detail }) => levelFromTexts([plainText(parseInlineMarkdown(text)), ...plainLines(detail)].filter((line) => line.trim() !== '')));
+    .map(({ text, detail }) => readLevelField([plainText(parseInlineMarkdown(text)), ...paragraphsOf(parseMarkdown(detail))].filter((paragraph) => paragraph.trim() !== '')));
   const inPath = directoryOf(path).split('/').reverse().map(levelFromDirectory);
   const level = [...written, ...inPath].find((found) => found !== null) ?? null;
   return level === 'undecided' ? null : level;
 }
 
-function plainLines(markdown: string): string[] {
-  return markdown.split('\n').map((line) => plainText(parseMarkdown(line)));
+function paragraphsOf(node: Nodes): string[] {
+  if (node.type === 'paragraph') return [plainText(node)];
+  return 'children' in node ? node.children.flatMap(paragraphsOf) : [];
 }
 
 function parseSection(part: OutlinePart, index: number, parts: OutlinePart[]): Section[] {

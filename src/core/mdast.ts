@@ -42,6 +42,7 @@ export function parseInlineMarkdown(source: string, textLength = source.length):
 
 export function plainText(node: Nodes): string {
   if ('value' in node) return node.value;
+  if (node.type === 'break') return '\n';
   return 'children' in node ? node.children.map(plainText).join('') : '';
 }
 
