@@ -6,7 +6,7 @@ import { findDocument, type Workspace } from '../core/workspace';
 import { branchKey, branchToOpen } from './branches';
 import { DocumentView } from './DocumentView';
 import { FindBar } from './FindBar';
-import { arrivalOf, goBack, goForward, startHistory, visit } from './history';
+import { arrivalOf, goBack, goForward, startHistory, visit, type History } from './history';
 import type { Host } from './host';
 import { QuickOpen } from './QuickOpen';
 import { ReaderContext } from './ReaderContext';
@@ -17,6 +17,7 @@ import { shortcutOf, type KeyEnvironment, type Shortcut } from './shortcuts';
 import { Sidebar } from './Sidebar';
 import { toggled } from './toggled';
 import { TopBar } from './TopBar';
+import { destinationInBrowser, useBrowserHistory } from './useBrowserHistory';
 import { UseCasePage } from './UseCasePage';
 import { useFindInPage } from './useFindInPage';
 import { useReadingSettings } from './useReadingSettings';
@@ -27,9 +28,10 @@ const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 're
 type ReaderProps = { workspace: Workspace; firstPath: string; host: Host; onExport: (() => void) | null; children: ReactNode };
 
 export function Reader({ workspace, firstPath, host, onExport, children }: ReaderProps) {
-  const [history, setHistory] = useState(() => startHistory(topOf(firstPath)));
+  const followsAddress = host === 'exportedHtml';
+  const [history, setHistory] = useState(() => startHistory((followsAddress ? destinationInBrowser() : null) ?? topOf(firstPath)));
   const [view, setView] = useState<ScenarioView>('flow');
-  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
+  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(() => new Set(branchesToOpen(history.current.destination)));
   const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState(NO_FILTER);
   const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
@@ -54,8 +56,7 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
 
   const context = useMemo(() => {
     const navigate = (destination: Destination) => {
-      const branch = branchToOpen(destination);
-      if (branch !== null) openBranch(branch);
+      branchesToOpen(destination).forEach(openBranch);
       const leavingScrollTop = main.current?.scrollTop ?? 0;
       const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
       setHistory((current) => visit(current, visible, leavingScrollTop));
@@ -68,7 +69,14 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
     main.current?.focus({ preventScroll: true });
   }, []);
 
+  useBrowserHistory(followsAddress, history, topOf(firstPath), main, (arrived: History) => {
+    branchesToOpen(arrived.current.destination).forEach(openBranch);
+    setHistory(arrived);
+  });
+
   const travel = (move: typeof goBack) => {
+    // ブラウザの履歴を動かすと、その知らせを受けて、こちらの履歴も同じ位置へ移る
+    if (followsAddress) return window.history.go(move === goBack ? -1 : 1);
     const leavingScrollTop = main.current?.scrollTop ?? 0;
     setHistory((current) => move(current, leavingScrollTop));
   };
@@ -147,6 +155,11 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
       {openPanel === 'quickOpen' && <QuickOpen onClose={closePanel} />}
     </ReaderContext>
   );
+}
+
+function branchesToOpen(destination: Destination): string[] {
+  const branch = branchToOpen(destination);
+  return branch === null ? [] : [branch];
 }
 
 function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => void) {

@@ -69,6 +69,8 @@ Directories that start with `.` and `node_modules` are skipped. Links that point
 
 Click the export button at the top of the window, or choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar, to export the location that is open as a single HTML file.
 
+In an exported HTML file, the document that is open appears after the `#` in the URL. Share that URL and the reader starts from the same document. The browser's back and forward buttons retrace the documents you visited.
+
 The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 128 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
 
 If you use Claude Code, you can turn the exported HTML into an artifact to share it with other people.
