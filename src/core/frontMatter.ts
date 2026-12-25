@@ -38,7 +38,8 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
 
 const BLOCK = /^---[ \t]*\n(?!---[ \t]*\n)(.*?)\n---[ \t]*(?=\n|$)/s;
 const BLANK_LINE = /^[ \t]*$/m;
-const USE_CASE_TITLE = /^ {0,3}#[ \t]+UC-?\d+[ \t]*[:：]/im;
+/** 「# v2: 追加」のようなコメントに当てないように、UC のほかの番号は、ハイフンのあるものだけを題名とみなす。 */
+const USE_CASE_TITLE = /^ {0,3}#[ \t]+(?:UC|[a-z][a-z_]*-)-?\d+[ \t]*[:：]/im;
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
 /** YAML として読めなくても、タグを書こうとした行は分かる。 */
