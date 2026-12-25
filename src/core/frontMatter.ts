@@ -12,7 +12,7 @@ export function readFrontMatter(source: string): FrontMatter {
   const [text, yaml] = BLOCK.exec(source) ?? [];
   if (text === undefined || yaml === undefined || includesBody(yaml)) return { kind: 'absent' };
   const items = readItems(yaml);
-  const tags = items && readTags(items);
+  const tags = items && !COMMENTED_TAG.test(yaml) ? readTags(items) : null;
   if (tags) return { kind: 'read', text, tags };
   const isMeantAsItems = items !== null || TAGS_KEY.test(yaml) || STARTS_WITH_KEY.test(yaml);
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
@@ -39,9 +39,11 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
 const BLOCK = /^---[ \t]*\n(?!---[ \t]*\n)(.*?)\n---[ \t]*(?=\n|$)/s;
 const BLANK_LINE = /^[ \t]*$/m;
 /** 「# v2: 追加」のようなコメントに当てないように、UC のほかの番号は、ハイフンのあるものだけを題名とみなす。 */
-const USE_CASE_TITLE = /^ {0,3}#[ \t]+(?:UC|[a-z][a-z_]*-)-?\d+[ \t]*[:：]/im;
+const USE_CASE_TITLE = /^ {0,3}#[ \t]+(?:UC-?|[a-z][a-z_]*-)\d+[ \t]*[:：.．]/im;
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
+/** 「tags: #貸出」は、# から後ろが YAML のコメントになり、タグが消える。 */
+const COMMENTED_TAG = /^[ \t]*tags:\s+#[^\s#]/m;
 /** YAML として読めなくても、タグを書こうとした行は分かる。 */
 const TAGS_KEY = /^[ \t]*tags[ \t]*[:：]/m;
 const STARTS_WITH_KEY = /^(?:[ \t]*#[^\n]*\n)*\{?\s*[^\s#\->|*`[].*?:(?:\s|$)/;
