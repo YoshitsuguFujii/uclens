@@ -19,12 +19,12 @@ export const LEVEL_WORDS: Record<Level, string[]> = {
 };
 
 /** レベルの欄でだけ読む。ディレクトリでは、「魚」や cloud が業務領域の名前のことがある。 */
-export const LEVEL_METAPHORS: Record<Level, { names: string[]; emoji: string }> = {
-  highSummary: { names: ['雲', 'cloud'], emoji: '☁' },
-  summary: { names: ['凧', 'kite'], emoji: '🪁' },
-  userGoal: { names: ['海面', 'sea level'], emoji: '🌊' },
-  subfunction: { names: ['魚', 'fish'], emoji: '🐟' },
-  lowSubfunction: { names: ['貝', 'clam'], emoji: '🐚' },
+export const LEVEL_METAPHORS: Record<Level, { words: string[]; emoji: string }> = {
+  highSummary: { words: ['雲', 'cloud'], emoji: '☁' },
+  summary: { words: ['凧', 'kite'], emoji: '🪁' },
+  userGoal: { words: ['海面', 'sea level'], emoji: '🌊' },
+  subfunction: { words: ['魚', 'fish'], emoji: '🐟' },
+  lowSubfunction: { words: ['貝', 'clam'], emoji: '🐚' },
 };
 
 const HEADINGS = {
