@@ -1,5 +1,7 @@
 import { isMap, isNode, isScalar, isSeq, parseDocument, visit, type Node } from 'yaml';
+import { parseMarkdown, plainText } from './mdast';
 import type { TagPath } from './model';
+import { END_OF_USE_CASE_ID } from './numbering';
 import { readTag, withoutSameTags } from './tags';
 
 /** text は、開きと閉じの --- を含む、書かれたままの行。 */
@@ -10,17 +12,21 @@ export type FrontMatter =
 
 export function readFrontMatter(source: string): FrontMatter {
   const [text, yaml] = BLOCK.exec(source) ?? [];
-  if (text === undefined || yaml === undefined || includesBody(yaml)) return { kind: 'absent' };
+  if (text === undefined || yaml === undefined || BLANK_LINE.test(yaml) || BODY_LIST.test(yaml)) return { kind: 'absent' };
   const items = readItems(yaml);
+  if (includesUseCaseTitle(yaml)) {
+    // 後ろにも UC の題名があれば、中の行はコメントかもしれない。本文にすると、その行が文書の番号と名前になる
+    return items && includesUseCaseTitle(source.slice(text.length)) ? { kind: 'unreadable', text } : { kind: 'absent' };
+  }
   const tags = items && readTags(items);
   if (tags) return { kind: 'read', text, tags };
   const isMeantAsItems = items !== null || TAGS_KEY.test(yaml) || STARTS_WITH_KEY.test(yaml);
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
 }
 
-/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、本文の見出しをコメントとして読むので、Front Matter とみなすと画面から消える。 */
-function includesBody(yaml: string): boolean {
-  return BLANK_LINE.test(yaml) || USE_CASE_TITLE.test(yaml) || BODY_LIST.test(yaml);
+/** 閉じの --- を忘れた文書では、次の区切り線までに題名が入る。YAML は見出しをコメントとして読むので、Front Matter とみなすと画面から消える。 */
+function includesUseCaseTitle(markdown: string): boolean {
+  return parseMarkdown(markdown).children.some((node) => node.type === 'heading' && node.depth === 1 && USE_CASE_TITLE.test(plainText(node)));
 }
 
 /** 本文の行番号が変わらないように、Front Matter の行数を保つ。 */
@@ -37,9 +43,10 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
 }
 
 const BLOCK = /^---[ \t]*\n(?!---[ \t]*\n)(.*?)\n---[ \t]*(?=\n|$)/s;
+/** 閉じの --- を忘れた文書では、空行で区切った本文が中に入る。 */
 const BLANK_LINE = /^[ \t]*$/m;
 /** 「# v2: 追加」のようなコメントに当てないように、UC で始まらない番号は、ハイフンのあるものだけを題名とみなす。 */
-const USE_CASE_TITLE = /^ {0,3}#[ \t]+(?:UC-?|[a-z][a-z_]*-)\d+[ \t]*[:：.．]/im;
+const USE_CASE_TITLE = new RegExp(String.raw`^(?:UC-?|[a-z][a-z_]*-)\d+${END_OF_USE_CASE_ID}`, 'i');
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
 /** YAML として読めなくても、タグを書こうとした行は分かる。 */

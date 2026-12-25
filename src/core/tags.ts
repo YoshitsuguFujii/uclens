@@ -13,9 +13,9 @@ export function tagName(tag: TagPath): string {
   return tag.join('/');
 }
 
-/** 「℅」は、そろえると c/o になる。部分の区切りと見分けられるように、改行でつなぐ。 */
+/** 部分には、/ も（「℅」は、そろえると c/o になる）改行も入ることがあり、どの文字でつないでも区切りと見分けられない。 */
 export function tagKey(tag: TagPath): string {
-  return tag.map(foldWidthAndCase).join('\n');
+  return JSON.stringify(tag.map(foldWidthAndCase));
 }
 
 export function isSameTag(a: TagPath, b: TagPath): boolean {
@@ -65,12 +65,16 @@ function sortTagTree(nodes: TagNode[]): TagNode[] {
     .sort((a, b) => b.count - a.count || byNaturalOrder(tagName(a.tag), tagName(b.tag)));
 }
 
-/** 名前が当てはまるタグと、その上と下のタグを残す。 */
 export function searchTagTree(nodes: TagNode[], query: string): TagNode[] {
+  const wanted = searchableText(readTag(query));
   return nodes.flatMap((node) => {
     const children = searchTagTree(node.children, query);
-    return children.length > 0 || tagKey(node.tag).includes(tagKey(readTag(query))) ? [{ ...node, children }] : [];
+    return children.length > 0 || searchableText(node.tag).includes(wanted) ? [{ ...node, children }] : [];
   });
+}
+
+function searchableText(tag: TagPath): string {
+  return tag.map(foldWidthAndCase).join('\n');
 }
 
 export function flattenTagTree(nodes: TagNode[]): TagNode[] {

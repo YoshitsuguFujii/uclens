@@ -15,7 +15,7 @@ type Term = { kind: 'name' | 'metaphor'; level: Level } | { kind: 'conjunction' 
 /** かっこの記号は、外側の深さとする。 */
 type Token = Term & { word: string; parenthesisDepth: number };
 /** 「要約（雲）」は、名前の「要約」とたとえの「雲」で 1 つ。 */
-type LevelPhrase = { names: Level[]; metaphors: Level[] };
+type LevelPhrase = { names: Level[]; nameWords: string[]; metaphors: Level[] };
 
 /** 説明には、ほかの UC のレベルや、業務の言葉の cloud が出てくることがある。 */
 function beforeExplanation(tokens: Token[], isStartOfField: boolean): Token[] {
@@ -44,13 +44,21 @@ function levelPhrasesIn(tokens: Token[]): LevelPhrase[] {
   const phrases: LevelPhrase[] = [];
   for (const group of splitBefore(tokens, ({ kind, parenthesisDepth }) => kind === 'conjunction' || (kind === 'delimiter' && parenthesisDepth === 0))) {
     const names = levelsIn(group, 'name');
+    const nameWords = group.flatMap(({ kind, word }) => (kind === 'name' ? [word] : []));
     const metaphors = levelsIn(group, 'metaphor');
     const previous = phrases.at(-1);
-    // 「要約 / Summary（雲）」は、1 つのレベルを 2 つの言葉で書いている
-    if (previous && group[0]?.word === '/' && String(previous.names) === String(names)) previous.metaphors.push(...metaphors);
-    else phrases.push({ names, metaphors });
+    // 「要約 / Summary（雲）」は、1 つのレベルを日本語と英語で書いている。「要約 / 要約（雲）」は、違うレベルを並べている
+    if (previous && group[0]?.word === '/' && String(previous.names) === String(names) && !sharesLanguage(previous.nameWords, nameWords)) {
+      previous.nameWords.push(...nameWords);
+      previous.metaphors.push(...metaphors);
+    } else phrases.push({ names, nameWords, metaphors });
   }
   return phrases;
+}
+
+function sharesLanguage(words: string[], others: string[]): boolean {
+  const isEnglish = (word: string) => /[a-z]/.test(word);
+  return words.some((word) => others.some((other) => isEnglish(word) === isEnglish(other)));
 }
 
 function levelsOf({ names, metaphors }: LevelPhrase): Level[] {

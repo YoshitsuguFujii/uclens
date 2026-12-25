@@ -133,7 +133,7 @@ describe('絞り込み', () => {
     expect(textsOf('main h1')).toEqual(['小屋を営む']);
   });
 
-  it('選んだタグを、一覧の上に経路を付けて並べ、押すと 1 つずつ外れる', async () => {
+  it('選んだタグを、経路を付けて並べ、押すと 1 つずつ外れる', async () => {
     await openApp([useCase('UC-1.md', '小屋を営む', ['関心事/安全', '電話'])]);
     await click(TAGS, '安全');
     await click(TAGS, '電話');

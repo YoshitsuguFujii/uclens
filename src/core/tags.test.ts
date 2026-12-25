@@ -24,6 +24,13 @@ describe('タグの木', () => {
     expect(isSameTag(['℅'], ['c', 'o'])).toBe(false);
   });
 
+  it('改行を含むタグを、/ で区切ったタグと混ぜない', () => {
+    expect(treeOf('"機能\\n予約"', '機能/予約')).toEqual([
+      { tag: ['機能'], count: 1, children: [{ tag: ['機能', '予約'], count: 1, children: [] }] },
+      { tag: ['機能\n予約'], count: 1, children: [] },
+    ]);
+  });
+
   it('/ で区切ったタグを親の下に入れ、どの階層でも UC の多い順に並べる', () => {
     expect(treeOf('機能/受付', '機能/予約/変更', '機能／予約/取消, 電話', '機能/予約/取消', '機能性')).toEqual([
       {
