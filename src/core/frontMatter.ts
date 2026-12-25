@@ -18,7 +18,7 @@ export function readFrontMatter(source: string): FrontMatter {
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
 }
 
-/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、本文の見出しをコメントとして読むので、画面から消える。 */
+/** 区切り線で始まる文書や、閉じの --- を忘れた文書では、次の区切り線までに本文が入る。YAML は、本文の見出しをコメントとして読むので、Front Matter とみなすと画面から消える。 */
 function includesBody(yaml: string): boolean {
   return BLANK_LINE.test(yaml) || USE_CASE_TITLE.test(yaml) || BODY_LIST.test(yaml);
 }
@@ -51,7 +51,8 @@ function readTags(items: ReadonlyMap<string, unknown>): TagPath[] | null {
   // 値を書かずに「tags:」とだけある行は、空の文字列になる
   const tags = items.get('tags') ?? '';
   if (tags === '') return [];
-  if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string')) return null;
+  // 「- #貸出」は、# から後ろがコメントになり、空の文字列になる
+  if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string' && tag !== '')) return null;
   return withoutSameTags(tags.map(readTag).filter((tag) => tag.length > 0));
 }
 

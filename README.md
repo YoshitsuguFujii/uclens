@@ -199,7 +199,7 @@ A `/` in a tag name makes a parent and a child. `front desk/lending` is a tag un
 The lines between `---` on the first line of the file and the next `---` are front matter if they are YAML in the form `key: value`. Keys other than `tags` are not used, and links in them do not count as references.
 
 - Front matter that can be read is not shown in the text.
-- If it is not valid YAML, or if `tags` has a value that is not a list of strings (an empty string counts as no value), it is shown as written at the top of the text and the file has no tags. This includes a missing space after the colon, as in `tags:[overdue]`.
+- If it is not valid YAML, or if `tags` has a value that is not a list of strings (an empty string counts as no value) or its list has an empty item, it is shown as written at the top of the text and the file has no tags. This includes a missing space after `tags:`, as in `tags:[overdue]`, and an item that starts with `#`, as in `- #overdue`, because YAML reads it as a comment.
 - If there is a blank line between the `---` lines, they are not front matter and are read as part of the text. This keeps the text visible when the closing `---` is missing.
 - Even without a blank line, the same applies if there is a line of the form `# UC-001: ...`, or a numbered list or a `+` list that starts at the beginning of a line.
 - Any other line such as `# status` is read as a YAML comment. If there is nothing but comments, the lines are read as part of the text unless one of them is `# tags: ...`.
