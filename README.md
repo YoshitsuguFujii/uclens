@@ -9,6 +9,7 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 - Shows each extension as a branch under the step it belongs to, and opens it in place
 - Follows references in the text such as "Return to step 2" or "2b2", and links between documents
 - Shows the parent and child use cases, and the documents that refer to the current one
+- Groups use cases by business area, based on directories, and filters them by tag or text
 - Updates the view when a file changes
 
 It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese, but its own buttons and labels are in Japanese only.
@@ -60,7 +61,7 @@ If the app is already running, the same window switches to the new location.
 
 | Key | Action |
 |---|---|
-| ⌘P | Find a use case by number or name |
+| ⌘P | Find a use case by number, name, or tag |
 | ⌘F | Find text in the current document (Ctrl+F when an exported HTML file is opened on Windows or Linux) |
 | ⌘[ / ⌘] | Back / forward |
 | ⌘+ / ⌘− / ⌘0 | Larger / smaller / default text |
@@ -85,7 +86,7 @@ If some Markdown files or directories cannot be read because of their encoding o
 
 Targets of symbolic links that point outside the exported location are not read and are not in the HTML. `uclens export` prints the relative paths of such links to standard error when they are Markdown files or directories. The app lists them in a dialog after the export. When there are many, the dialog shows only the number of the rest; `uclens export` prints all of them. Links to a directory that cannot be found and links that point into a skipped directory are left out of the HTML without a message.
 
-The file contains the full text of every Markdown file that was read, including files whose names start with `.`, so export only a location you are willing to share. The only location information the app adds is the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac, no name of the opened directory, and no names of files that were not read. There is one exception: if you open a symbolic link to a Markdown file in the app and export it, the HTML contains the name of the file the link points to. Use `uclens export` to keep the name of the link instead. Use cases directly under the opened directory get the scope name 「ユースケース」 (use cases). Later changes to the Markdown are not reflected.
+The file contains the full text of every Markdown file that was read, including front matter that is not shown on the page and files whose names start with `.`, so export only a location you are willing to share. The only location information the app adds is the relative paths of the Markdown files that were read. It adds no absolute paths from your Mac, no name of the opened directory, and no names of files that were not read. There is one exception: if you open a symbolic link to a Markdown file in the app and export it, the HTML contains the name of the file the link points to. Use `uclens export` to keep the name of the link instead. Use cases directly under the opened directory get the scope name 「ユースケース」 (use cases). Later changes to the Markdown are not reflected.
 
 In the exported HTML, relative links that point to a file inside the exported location that is not in the HTML, and links written as absolute paths starting with `/`, are marked 「未収録」 (not included) and do not open. Absolute-path links do not open even when their target is in the HTML, and they are left out of the parent/child diagram and the list of referring documents. When a single file is exported, relative links to other files are marked 「範囲外」 (out of range). Relative links that leave the exported location and come back, such as `../use-cases/a.md` when `docs/use-cases` is exported, are also marked 「範囲外」 and do not open.
 
@@ -115,9 +116,13 @@ Markdown files that are not use cases open in the same window.
 
 ### Find a use case
 
-Press ⌘P and type a number or part of a name.
+Press ⌘P and type a number or part of a name or tag. Matches by number and name alone come before matches that need a tag.
 
 ![Finding a use case by name](docs/images/en/quick-open.png)
+
+### Filter the list
+
+Type a number, a name, or a tag in the field above the list on the left to filter it. A colored button below the field keeps only one goal level, or only the supporting documents. Click it again to clear that filter. Click a tag below the list, or below the title of a use case or a supporting document, to keep only the items that have it. If you select more than one tag, only the items that have all of them remain. The number next to a tag counts use cases, so it is 0 for a tag that only supporting documents have.
 
 ### Dark mode
 
@@ -137,8 +142,69 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 | Extensions | Lines under `## Extensions` that start with `2a.`, `2a1.`, `2a1a.`, or `*a.` |
 | Parent and child | `- Parent use case: [UC-001](…) step 2`. If it is missing, the relation is inferred from links in the parent's steps |
 | Scope name | `` - `directory-name`: Name `` in the README. If it is missing, the directory name is used |
+| Category | A directory below the scope directory that contains use cases, other than a level directory. Its directory name is shown as is |
+| Tags | `tags` in the front matter at the top of the file |
 
 Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary.ts`.
+
+### Goal levels
+
+UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table, at the start of the field. You can add a metaphor to the name: `Summary (cloud)` is a very high summary, and `Subfunction (clam)` is a lower subfunction. If the metaphor belongs to any other level, the name is used. Each paragraph or list item of the field is split at punctuation, colons, parentheses, and line breaks, and everything from the first part that contains another word is an explanation and is not read. After a punctuation mark, a colon, or a line break, if the text up to the next one contains another word outside parentheses, reading stops before that text. If the very first part of the field contains another word, only the first name is read; if a metaphor comes before the name, or there is no name, only the metaphors are read. If the field is missing or names no level, the level comes from a directory name such as `user-goal/`. A field that lists different levels, such as `Cloud, kite`, `Summary / User goal`, or `Summary / Summary (cloud)`, is left undecided and shown as an unknown level. The same applies if a use case has two level fields with different levels. The metaphors are not read from directory names, because they can also be the name of a business area.
+
+| Level | Japanese | Metaphor |
+|---|---|---|
+| Very high summary | 非常に粗い要約 | Cloud, 雲, ☁️ |
+| Summary | 要約 | Kite, 凧, 🪁 |
+| User goal | ユーザー目的 | Sea level, 海面, 🌊 |
+| Subfunction | サブ機能 | Fish, 魚, 🐟 |
+| Lower subfunction, Too low | 下位のサブ機能, 細かすぎる | Clam, 貝, 🐚 |
+
+### Categories
+
+As the number of use cases grows, divide the scope directory into directories for business areas or features. Categories can be nested, and their names can be in any language.
+
+```text
+library/                    Scope
+  summary/                  Level
+  lending/                  Category
+    user-goal/              Level
+    overdue/                Category inside a category
+      user-goal/
+```
+
+If there are categories, the list is grouped by them. A supporting document in a category directory appears inside that category. There are no level headings in this list. Use cases are ordered from the highest goal level down, and an icon shows the level.
+
+The scope is the outermost directory, other than a level directory, that a README names. If none is named, it is the outermost directory that has use cases directly in it or in its level directories. So if no README names `library/` and it has no use cases in either place, directories below it, such as `lending/`, become separate scopes.
+
+A README cannot change the name of the directory you open. If the directory that contains the README has a direct subdirectory with the given name, and there are Markdown files in it, the name applies only to that subdirectory. Otherwise, it applies to a directory with that name at a deeper level, or to the directory that contains the README.
+
+### Tags
+
+Use tags for words that cut across categories, or to group use cases that are not divided into directories. Write them in YAML at the top of a use case or a supporting document.
+
+```markdown
+---
+tags:
+  - front desk/lending
+  - overdue
+---
+
+# UC-002: Borrow books
+```
+
+You can also write `tags: [front desk/lending, overdue]`. Tags that differ only in letter case or in full-width and half-width characters are treated as the same tag.
+
+A `/` in a tag name makes a parent and a child. `front desk/lending` is a tag under `front desk`, and you can nest further, as in `a/b/c`. In the tag list, a child appears under its parent; click the parent to keep the items that have that tag or any tag under it. A full-width `／` also works as the separator. Spaces around each part and extra `/` characters are ignored.
+
+The lines between `---` on the first line of the file and the next `---` are front matter if they are YAML in the form `key: value`. Keys other than `tags` are not used, and links in them do not count as references.
+
+- Front matter that can be read is not shown in the text.
+- If it is not valid YAML, or if `tags` has a value that is not a list of strings (an empty string counts as no value) or its list has an empty item, it is shown as written at the top of the text and the file has no tags. This includes a missing space after `tags:`, as in `tags:[overdue]`, and a word written right after `#`, as in `- #overdue` or `[overdue] #summer`, because YAML reads it as a comment. It also includes a value with a YAML tag (`!`) or anchor (`&`).
+- If there is a blank line between the `---` lines, they are not front matter and are read as part of the text. This keeps the text visible when the closing `---` is missing.
+- Even without a blank line, the same applies if there is a line of the form `# UC-001: ...` or `# BK-001 ...` (letters, a hyphen, a number, and then a colon, a period, or a space and a name; the hyphen is optional for `UC`), even when it was meant as a comment, such as `# TASK-12: ...` or `# UTF-8 only`, or a numbered list or a `+` list that starts at the beginning of a line. However, if a line in the form of a title is the only reason, the rest is valid `key: value` YAML, and a title of the same form also follows the closing `---`, the lines are shown as written at the top of the text, and the file is read as the use case with that later title.
+- Any other line such as `# status` is read as a YAML comment. If there is nothing but comments, the lines are read as part of the text unless one of them is `# tags: ...`.
+
+A one-line note between `---` lines, such as `Note: draft`, cannot be told apart from front matter and is not shown. To show it, put a blank line both before and after the note.
 
 ## Development
 

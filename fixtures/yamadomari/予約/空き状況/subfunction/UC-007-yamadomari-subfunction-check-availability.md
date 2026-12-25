@@ -18,4 +18,4 @@
 
 ## 関連情報
 
-- 上位の UC: [UC-003](../user-goal/UC-003-yamadomari-user-goal-book-a-stay.md) ステップ 2、[UC-004](../user-goal/UC-004-yamadomari-user-goal-change-or-cancel-a-booking.md) ステップ 2
+- 上位の UC: [UC-003](../../user-goal/UC-003-yamadomari-user-goal-book-a-stay.md) ステップ 2、[UC-004](../../user-goal/UC-004-yamadomari-user-goal-change-or-cancel-a-booking.md) ステップ 2

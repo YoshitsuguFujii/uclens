@@ -2,6 +2,9 @@ import type { ExtensionLine } from './model';
 
 export const USE_CASE_ID = String.raw`[A-Za-z][A-Za-z_]*-?\d+`;
 
+/** 題名の中の、UC の番号と名前の区切り。 */
+export const END_OF_USE_CASE_ID = String.raw`(?:\s*[:：.．]\s*|\s+)`;
+
 /** UC の番号から数字を除いた、番号の付け方（UC-012 なら UC）。 */
 export function useCasePrefix(id: string): string {
   return id.replace(/-?\d+$/, '').toUpperCase();

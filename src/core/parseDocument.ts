@@ -1,8 +1,10 @@
-import type { Heading, Root } from 'mdast';
+import type { Heading, Nodes, Root } from 'mdast';
+import { readFrontMatter, bodySource } from './frontMatter';
+import { readLevelField } from './levelField';
 import { directoryOf } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { fieldsOf, type Field, type Level, type ParsedDocument, type Section } from './model';
-import { describeExtensionId, endOfNumber, EXTENSION_ID, isAutoNumbered, unreadableNumber, USE_CASE_ID } from './numbering';
+import { describeExtensionId, END_OF_USE_CASE_ID, endOfNumber, EXTENSION_ID, isAutoNumbered, unreadableNumber, USE_CASE_ID } from './numbering';
 import {
   dedent,
   isCodeFence,
@@ -14,10 +16,13 @@ import {
   trimBlankLines,
 } from './numberedLines';
 import type { MarkdownFile } from './snapshot';
-import { fieldRole, headingRole, levelFromDirectory, levelFromText } from './vocabulary';
+import { fieldRole, headingRole, levelFromDirectory } from './vocabulary';
 
 export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
-  const source = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const written = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const frontMatter = readFrontMatter(written);
+  const tags = frontMatter.kind === 'read' ? frontMatter.tags : [];
+  const source = bodySource(written, frontMatter);
   const outline = readOutline(source);
   const fileName = path.split('/').at(-1) ?? path;
   const title = outline.title || fileName;
@@ -25,12 +30,13 @@ export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
 
   const identity = readIdentity(outline.title, fileName);
   const sections = identity ? outline.parts.flatMap(parseSection) : [];
-  if (!identity || !hasUseCaseStructure(sections)) return { kind: 'document', path, title, source, linkDefinitions };
+  if (!identity || !hasUseCaseStructure(sections)) return { kind: 'document', path, title, tags, source, linkDefinitions };
 
   return {
     kind: 'useCase',
     path,
     title: identity.title,
+    tags,
     source,
     linkDefinitions,
     id: identity.id,
@@ -87,7 +93,7 @@ function definitionSource(root: Root, source: string): string {
 }
 
 function readIdentity(title: string, fileName: string): { id: string; title: string } | null {
-  const inTitle = new RegExp(String.raw`^(${USE_CASE_ID})(?:\s*[:：.．]\s*|\s+)(.+)$`, 's').exec(title);
+  const inTitle = new RegExp(String.raw`^(${USE_CASE_ID})${END_OF_USE_CASE_ID}(.+)$`, 's').exec(title);
   if (inTitle?.[1] && inTitle[2]) return { id: inTitle[1], title: inTitle[2] };
   const inFileName = /^(UC-?\d+)/i.exec(fileName);
   return inFileName?.[1] ? { id: inFileName[1], title: title || fileName } : null;
@@ -105,9 +111,16 @@ function hasUseCaseStructure(sections: Section[]): boolean {
 function readLevel(sections: Section[], path: string): Level | null {
   const written = fieldsOf(sections)
     .filter(({ role }) => role === 'level')
-    .map(({ text, detail }) => levelFromText(plainText(parseInlineMarkdown(text)) + plainText(parseMarkdown(detail))));
+    .map(({ text, detail }) => readLevelField([plainText(parseInlineMarkdown(text)), ...paragraphsOf(parseMarkdown(detail))].filter((paragraph) => paragraph.trim() !== '')));
+  const inFields = new Set(written.filter((level) => level !== null));
+  if (inFields.size > 1 || inFields.has('undecided')) return null;
   const inPath = directoryOf(path).split('/').reverse().map(levelFromDirectory);
-  return [...written, ...inPath].find((level) => level !== null) ?? null;
+  return [...written, ...inPath].find((level) => level !== null && level !== 'undecided') ?? null;
+}
+
+function paragraphsOf(node: Nodes): string[] {
+  if (node.type === 'paragraph') return [plainText(node)];
+  return 'children' in node ? node.children.flatMap(paragraphsOf) : [];
 }
 
 function parseSection(part: OutlinePart, index: number, parts: OutlinePart[]): Section[] {

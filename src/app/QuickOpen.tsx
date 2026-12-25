@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { topOf, type UseCase } from '../core/model';
-import { searchUseCases } from '../core/search';
+import { searchNamesFirst } from '../core/search';
 import { isHandledByInputMethod } from './inputMethod';
-import { LevelMark } from './level';
+import { DocumentTile } from './IconTile';
 import { quickOpenActionOf } from './quickOpenKeys';
 import { useReader } from './ReaderContext';
 
@@ -10,7 +10,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
   const { workspace, navigate } = useReader();
   const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState(0);
-  const found = searchUseCases(workspace.useCases, query);
+  const found = searchNamesFirst(workspace.useCases, query);
 
   const open = (useCase: UseCase) => {
     onClose();
@@ -50,7 +50,7 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
         <input
           autoFocus
           value={query}
-          placeholder="番号か名前でユースケースを探す"
+          placeholder="番号・名前・タグでユースケースを探す"
           className="w-full border-b border-line px-3.5 py-3 text-[15px] outline-none"
           onChange={(event) => {
             setQuery(event.target.value);
@@ -69,8 +69,8 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
                 className={`flex w-full items-center gap-2 rounded-md px-2 py-1 ${index === highlighted ? 'bg-selected' : 'hover:bg-hover'}`}
                 onClick={() => open(useCase)}
               >
-                <LevelMark level={useCase.level} />
-                <span className="text-muted tabular-nums">{useCase.id}</span>
+                <DocumentTile document={useCase} />
+                <span className="flex-none text-muted tabular-nums">{useCase.id}</span>
                 <span className="min-w-0 truncate">{useCase.title}</span>
                 <span className="ml-auto flex-none pl-3 text-xs text-faint">{useCase.scope.name}</span>
               </button>

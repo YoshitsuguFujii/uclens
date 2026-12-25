@@ -1,3 +1,7 @@
+---
+tags: [関心事/お金, 関心事/天候]
+---
+
 # UC-004: 予約を変更・取り消す
 
 - スコープ: やまどまり（予約のアプリと、小屋の受付の画面）
@@ -11,7 +15,7 @@
 ## 主成功シナリオ
 
 1. 登山者は、変えたい予約を選び、新しい日・人数か、取り消しを伝える。
-2. システムは、[空きを確かめ](../subfunction/UC-007-yamadomari-subfunction-check-availability.md)、差額か返金の額を示す。
+2. システムは、[空きを確かめ](../空き状況/subfunction/UC-007-yamadomari-subfunction-check-availability.md)、差額か返金の額を示す。
 3. 登山者は、示された内容を確かめて決める。
 4. システムは、差額があれば[支払いを受け付け](../subfunction/UC-008-yamadomari-subfunction-take-a-payment.md)、予約を改めて、小屋番に知らせる。
 
@@ -28,6 +32,6 @@
 
 ## 関連情報
 
-- 上位の UC: [UC-001](../summary/UC-001-yamadomari-summary-secure-a-stay-and-return-safely.md) ステップ 3
+- 上位の UC: [UC-001](../../summary/UC-001-yamadomari-summary-secure-a-stay-and-return-safely.md) ステップ 3
 - 関連する UC: [UC-003 宿泊を予約する](./UC-003-yamadomari-user-goal-book-a-stay.md)
-- 取り消しの料金: [取り消しの料金の決まり](../../policies/cancel-fee.md)
+- 取り消しの料金: [取り消しの料金の決まり](../../../policies/cancel-fee.md)

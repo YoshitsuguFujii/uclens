@@ -1,3 +1,10 @@
+---
+tags:
+  - front desk/lending
+  - overdue
+  - identity
+---
+
 # UC-002: Borrow books
 
 - Scope: Komorebi Library lending system
@@ -16,7 +23,7 @@
 
 ## Main Success Scenario
 
-1. The system [identifies the member](../subfunction/UC-005-identify-the-member.md).
+1. The system [identifies the member](../../subfunction/UC-005-identify-the-member.md).
 2. The member presents the books to borrow.
 3. The system confirms that every book can be lent and shows when each one is due.
 4. The member decides to borrow them.
@@ -39,7 +46,7 @@
   3a1. The system says that the book cannot be lent, and shows the member's place in line if it is reserved now.
   3a2. The member leaves the book out. Return to step 3.
   3a2a. The member wants to reserve that book:
-    3a2a1. The member [reserves the book](./UC-003-reserve-a-book.md). Return to 3a2.
+    3a2a1. The member [reserves the book](../../reservation/user-goal/UC-003-reserve-a-book.md). Return to 3a2.
   3a2b. No books are left to borrow:
     3a2b1. The system says that nothing was lent. The use case fails.
 
@@ -61,7 +68,7 @@
 ## Related information
 
 - Secondary actors: Librarian
-- Parent use case: [UC-001](../summary/UC-001-read-a-book.md) step 2
-- Rules: Limits and due dates follow the [lending rules](../../supporting/lending-rules.md)
+- Parent use case: [UC-001](../../summary/UC-001-read-a-book.md) step 2
+- Rules: Limits and due dates follow the [lending rules](../lending-rules.md)
 - Open issues:
   - Should one person be able to borrow for the whole family?

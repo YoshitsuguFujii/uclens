@@ -9,10 +9,10 @@ import {
   type LinkTarget,
   type ParsedDocument,
   type ParsedUseCase,
-  type PlainDocument,
+  type Placement,
   type Problem,
   type Relation,
-  type Scope,
+  type SupportingDocument,
   type UseCase,
 } from './model';
 import { byNaturalOrder } from './naturalOrder';
@@ -27,7 +27,7 @@ export type Workspace = {
   /** 番号の順。 */
   useCases: UseCase[];
   /** UC の形をしていない文書。README が先頭で、残りはパスの順。 */
-  plainDocuments: PlainDocument[];
+  plainDocuments: SupportingDocument[];
   relations: Relation[];
   problems: Problem[];
   index: DocumentIndex;
@@ -36,16 +36,16 @@ export type Workspace = {
 export function buildWorkspace(snapshot: WorkspaceSnapshot): Workspace {
   const parsed = snapshot.files.map(({ path, text }) => parseDocument({ path: normalizePath(path), text }));
   const index = buildIndex(snapshot, parsed);
-  const readmes = readmesByDirectory(parsed);
   const parsedUseCases = parsed.filter((document) => document.kind === 'useCase');
+  const useCases = placeUseCases(parsedUseCases, index.rootPath, contentsByDirectory(parsed));
+  const placementByDirectory = placementsByDirectory(useCases);
   const outlinks = parsed.map((document) => ({ document, links: collectLinks(document.source, { document, index }) }));
   return {
     rootPath: index.rootPath,
-    useCases: parsedUseCases
-      .map((useCase) => ({ ...useCase, scope: scopeOf(useCase.path, index.rootPath, readmes) }))
-      .sort((a, b) => byNaturalOrder(a.id, b.id) || byNaturalOrder(a.path, b.path)),
+    useCases: useCases.toSorted((a, b) => byNaturalOrder(a.id, b.id) || byNaturalOrder(a.path, b.path)),
     plainDocuments: parsed
       .filter((document) => document.kind === 'document')
+      .map((document) => ({ ...document, placement: nearestPlacement(document.path, placementByDirectory) }))
       .sort((a, b) => Number(isReadme(b.path)) - Number(isReadme(a.path)) || byNaturalOrder(a.path, b.path)),
     relations: [...hierarchyOf(parsedUseCases, index), ...outlinks.flatMap(referencesOf)],
     problems: outlinks.flatMap(problemsOf),
@@ -53,7 +53,7 @@ export function buildWorkspace(snapshot: WorkspaceSnapshot): Workspace {
   };
 }
 
-export function entryDocument({ plainDocuments, useCases }: Workspace): UseCase | PlainDocument | undefined {
+export function entryDocument({ plainDocuments, useCases }: Workspace): UseCase | SupportingDocument | undefined {
   const rootReadme = plainDocuments.find(({ path }) => isReadme(path) && directoryOf(path) === '');
   return rootReadme ?? useCases[0] ?? plainDocuments[0];
 }
@@ -66,7 +66,7 @@ export function findUseCase(workspace: Workspace, path: string): UseCase | undef
   return workspace.useCases.find((useCase) => useCase.path === path);
 }
 
-export function findDocument(workspace: Workspace, path: string): UseCase | PlainDocument | undefined {
+export function findDocument(workspace: Workspace, path: string): UseCase | SupportingDocument | undefined {
   return findUseCase(workspace, path) ?? workspace.plainDocuments.find((document) => document.path === path);
 }
 
@@ -74,7 +74,7 @@ export function findDocument(workspace: Workspace, path: string): UseCase | Plai
 export type Surroundings = {
   uppers: HierarchyRelation[];
   lowers: HierarchyRelation[];
-  referrers: (UseCase | PlainDocument)[];
+  referrers: (UseCase | SupportingDocument)[];
 };
 
 export function surroundingsOf(workspace: Workspace, path: string): Surroundings {
@@ -111,27 +111,82 @@ function buildIndex(snapshot: WorkspaceSnapshot, parsed: ParsedDocument[]): Docu
   };
 }
 
-type Readmes = ReadonlyMap<string, Root>;
+type DirectoryContents = { readmes: ReadonlyMap<string, Root>; directoriesWithDocuments: ReadonlySet<string> };
 
-function readmesByDirectory(documents: ParsedDocument[]): Readmes {
+function contentsByDirectory(documents: ParsedDocument[]): DirectoryContents {
   const readmes = documents.filter(({ path }) => isReadme(path));
-  return new Map(readmes.map(({ path, source }) => [directoryOf(path), parseMarkdown(source)]));
+  return {
+    readmes: new Map(readmes.map(({ path, source }) => [directoryOf(path), parseMarkdown(source)])),
+    directoriesWithDocuments: new Set(documents.flatMap(({ path }) => withAncestors(directoryParts(path)).map((parts) => parts.join('/')))),
+  };
 }
 
-function scopeOf(path: string, rootPath: string | null, readmes: Readmes): Scope {
-  const parts = directoryOf(path).split('/').filter((part) => part !== '');
-  const last = parts.at(-1);
-  if (last !== undefined && levelFromDirectory(last)) parts.pop();
-  const directory = parts.join('/');
-  const directoryName = parts.at(-1) ?? rootPath?.split('/').at(-1);
-  return { directory, name: scopeNameInReadme(parts, readmes) ?? directoryName ?? 'ユースケース' };
+/**
+ * スコープにするのは、README に名前のあるディレクトリ（レベルのディレクトリを除く）のうち、いちばん外側のもの。
+ * 無ければ、UC を直下かレベルのディレクトリに持つディレクトリのうち、いちばん外側のもの。
+ */
+function placeUseCases(useCases: ParsedUseCase[], rootPath: string | null, contents: DirectoryContents): UseCase[] {
+  const holders = new Set(useCases.map(({ path }) => directoryWithoutLevel(path).join('/')));
+  return useCases.map((useCase) => {
+    const directories = withAncestors(directoryWithoutLevel(useCase.path));
+    const outermostHolder = directories.find((parts) => holders.has(parts.join('/')));
+    const withoutLevels = directories.filter((parts) => !isLevelDirectory(parts));
+    const named = withoutLevels.find((parts) => scopeNameInReadme(parts, contents) !== null);
+    const scope = named ?? outermostHolder ?? [];
+    const category = withoutLevels.filter((parts) => parts.length > scope.length);
+    return {
+      ...useCase,
+      scope: { directory: scope.join('/'), name: scopeName(scope, rootPath, contents) },
+      category: category.map((parts) => ({ directory: parts.join('/'), name: parts.at(-1) ?? '' })),
+    };
+  });
 }
 
-function scopeNameInReadme(parts: string[], readmes: Readmes): string | null {
+function directoryWithoutLevel(path: string): string[] {
+  const parts = directoryParts(path);
+  return isLevelDirectory(parts) ? parts.slice(0, -1) : parts;
+}
+
+function isLevelDirectory(parts: string[]): boolean {
+  return levelFromDirectory(parts.at(-1) ?? '') !== null;
+}
+
+function directoryParts(path: string): string[] {
+  return directoryOf(path).split('/').filter((part) => part !== '');
+}
+
+function withAncestors(parts: string[]): string[][] {
+  return [[], ...parts.map((_, index) => parts.slice(0, index + 1))];
+}
+
+/** 補助資料の置き場所をさかのぼって探すときに、別のスコープの中へ出ないように、スコープのディレクトリも null で入れる。 */
+function placementsByDirectory(useCases: UseCase[]): ReadonlyMap<string, Placement | null> {
+  return new Map(
+    useCases.flatMap(({ scope, category }) => [
+      [scope.directory, null] as const,
+      ...category.map(({ directory }, index) => [directory, { scope, category: category.slice(0, index + 1) }] as const),
+    ]),
+  );
+}
+
+function nearestPlacement(path: string, placements: ReadonlyMap<string, Placement | null>): Placement | null {
+  const nearest = withAncestors(directoryParts(path)).findLast((parts) => placements.has(parts.join('/')));
+  return (nearest && placements.get(nearest.join('/'))) ?? null;
+}
+
+function scopeName(parts: string[], rootPath: string | null, contents: DirectoryContents): string {
+  return scopeNameInReadme(parts, contents) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? 'ユースケース';
+}
+
+/** README のすぐ下に、書かれた名前のディレクトリがあれば、その名前はそこだけを指す。 */
+function scopeNameInReadme(parts: string[], contents: DirectoryContents): string | null {
   const directoryName = parts.at(-1);
   if (directoryName === undefined) return null;
   for (let depth = parts.length; depth >= 0; depth--) {
-    const readme = readmes.get(parts.slice(0, depth).join('/'));
+    const readmeDirectory = parts.slice(0, depth);
+    const child = [...readmeDirectory, directoryName].join('/');
+    if (child !== parts.join('/') && contents.directoriesWithDocuments.has(child)) continue;
+    const readme = contents.readmes.get(readmeDirectory.join('/'));
     const name = readme && describedName(readme, directoryName);
     if (name) return name;
   }

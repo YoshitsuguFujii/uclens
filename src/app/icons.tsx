@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-function Icon({ width, children }: { width: number; children: ReactNode }) {
+function Icon({ width, scale = 1, children }: { width: number; scale?: number; children: ReactNode }) {
   return (
     <svg
       className="flex-none"
-      width={width}
-      height="12"
+      width={width * scale}
+      height={12 * scale}
       viewBox={`0 0 ${width} 12`}
       fill="none"
       stroke="currentColor"
@@ -29,9 +29,15 @@ export const ForwardIcon = () => (
   </Icon>
 );
 
-export const DocumentIcon = () => (
+export const DocumentIcon = ({ scale }: { scale?: number }) => (
+  <Icon width={12} scale={scale}>
+    <path strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" d="M3.5 1h4l2 2v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1ZM4.5 5h3M4.5 7.5h3" />
+  </Icon>
+);
+
+export const TagIcon = () => (
   <Icon width={12}>
-    <path strokeWidth="1.1" d="M2.5 1h5l2 2v8h-7ZM4.5 5h3M4.5 7.5h3" />
+    <path strokeWidth="1.1" strokeLinejoin="round" d="M1.5 1.5H6L10.8 6.3 6.3 10.8 1.5 6ZM4 4h.01" />
   </Icon>
 );
 
@@ -62,6 +68,12 @@ export const PreviousMatchIcon = () => (
 export const NextMatchIcon = () => (
   <Icon width={12}>
     <path d="M2 4l4 4 4-4" />
+  </Icon>
+);
+
+export const RemoveIcon = () => (
+  <Icon width={8}>
+    <path strokeWidth="1.2" d="M1.5 3.5l5 5M6.5 3.5l-5 5" />
   </Icon>
 );
 
