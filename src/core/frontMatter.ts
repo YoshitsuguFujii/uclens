@@ -1,4 +1,4 @@
-import { parse } from 'yaml';
+import { isMap, isNode, isScalar, isSeq, parseDocument, visit, type Node } from 'yaml';
 import type { TagPath } from './model';
 import { readTag, withoutSameTags } from './tags';
 
@@ -12,7 +12,7 @@ export function readFrontMatter(source: string): FrontMatter {
   const [text, yaml] = BLOCK.exec(source) ?? [];
   if (text === undefined || yaml === undefined || includesBody(yaml)) return { kind: 'absent' };
   const items = readItems(yaml);
-  const tags = items && readTags(items, yaml);
+  const tags = items && readTags(items);
   if (tags) return { kind: 'read', text, tags };
   const isMeantAsItems = items !== null || TAGS_KEY.test(yaml) || STARTS_WITH_KEY.test(yaml);
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
@@ -38,42 +38,51 @@ export function bodySource(source: string, frontMatter: FrontMatter): string {
 
 const BLOCK = /^---[ \t]*\n(?!---[ \t]*\n)(.*?)\n---[ \t]*(?=\n|$)/s;
 const BLANK_LINE = /^[ \t]*$/m;
-/** 「# v2: 追加」のようなコメントに当てないように、UC のほかの番号は、ハイフンのあるものだけを題名とみなす。 */
+/** 「# v2: 追加」のようなコメントに当てないように、UC で始まらない番号は、ハイフンのあるものだけを題名とみなす。 */
 const USE_CASE_TITLE = /^ {0,3}#[ \t]+(?:UC-?|[a-z][a-z_]*-)\d+[ \t]*[:：.．]/im;
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
 /** YAML として読めなくても、タグを書こうとした行は分かる。 */
-const TAGS_KEY = /^[ \t]*tags[ \t]*[:：]/m;
+const TAGS_KEY = /^[ \t]*(["']?)tags\1[ \t]*[:：]/m;
 const STARTS_WITH_KEY = /^(?:[ \t]*#[^\n]*\n)*\{?\s*[^\s#\->|*`[].*?:(?:\s|$)/;
 /** コメントだけの中身は、区切り線に挟まれた見出しと見分けられないので、tags の行があるときだけ Front Matter とみなす。 */
 const COMMENTED_OUT_TAGS = /^(?:#.*\n)*#[ \t]*tags[ \t]*:.*(?:\n#.*)*$/;
 
-/** 「tags: #貸出」は # から後ろがコメントに、「tags: !food」は !food が値の型の指定になり、どちらも値が無くなる。 */
-const TAG_READ_AS_SYNTAX = /^[ \t]*(["']?)tags\1[ \t]*:(?:\s|#[ \t].*\n)*(?:#\S|!\S)/m;
-
-function readTags(items: ReadonlyMap<string, unknown>, yaml: string): TagPath[] | null {
+function readTags(items: ReadonlyMap<string, Node | null>): TagPath[] | null {
   // 「tags:["荷上げ: 夏"]」は、「tags:["荷上げ」という名前の項目になる
-  if ([...items.keys()].some((key) => /^tags[:：]/.test(key))) return null;
-  // 値を書かずに「tags:」とだけある行は、空の文字列になる
-  const tags = items.get('tags') ?? '';
-  if (tags === '') return TAG_READ_AS_SYNTAX.test(yaml) ? null : [];
-  // 「- #貸出」は、# から後ろがコメントになり、空の文字列になる
-  if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string' && tag !== '')) return null;
+  if ([...items.keys()].some((key) => key !== 'tags' && /^\s*tags\s*(?:[:：]|$)/.test(key))) return null;
+  const node = items.get('tags');
+  if (!node) return [];
+  if (hasLostText(node)) return null;
+  if (isScalar(node) && !node.value) return [];
+  if (!isSeq(node)) return null;
+  const tags = node.items.flatMap((item) => (isScalar(item) && typeof item.value === 'string' && item.value !== '' ? [item.value] : []));
+  if (tags.length < node.items.length) return null;
   return withoutSameTags(tags.map(readTag).filter((tag) => tag.length > 0));
 }
 
-/** リンクの定義の「[guide]: ./guide.md」は、リストをキーにした項目として読めるので、文字列のキーだけを認める。 */
-function readItems(yaml: string): ReadonlyMap<string, unknown> | null {
-  if (COMMENTED_OUT_TAGS.test(yaml)) return new Map();
-  const content = parseYaml(yaml);
-  return content instanceof Map && [...content.keys()].every((key) => typeof key === 'string') ? content : null;
+/** 「#貸出」はコメントに、「!food」は型の指定に、「&food」は別名の指定になり、値から消える。「# まだ無い」「#- 貸出」は、書いた人がコメントにしている。 */
+function hasLostText(node: Node): boolean {
+  let isLost = false;
+  visit(node, {
+    Node: (_, part) => {
+      const isTagInComment = [part.comment, part.commentBefore].some((text) => /^[^\s-]/m.test(text ?? ''));
+      if (isTagInComment || part.tag !== undefined || ('anchor' in part && part.anchor !== undefined)) isLost = true;
+    },
+  });
+  return isLost;
 }
 
-function parseYaml(yaml: string): unknown {
-  try {
-    // failsafe は、どの値も書かれた文字のまま読む。ほかの読み方では、2026 や 1.10 というタグが数になり、書き方が変わる
-    return parse(yaml, { schema: 'failsafe', mapAsMap: true, logLevel: 'error' });
-  } catch {
-    return null;
+/** リンクの定義の「[guide]: ./guide.md」は、リストをキーにした項目として読めるので、文字列のキーだけを認める。 */
+function readItems(yaml: string): ReadonlyMap<string, Node | null> | null {
+  if (COMMENTED_OUT_TAGS.test(yaml)) return new Map();
+  // failsafe は、どの値も書かれた文字のまま読む。ほかの読み方では、2026 や 1.10 というタグが数になり、書き方が変わる
+  const { contents, errors } = parseDocument(yaml, { schema: 'failsafe' });
+  if (errors.length > 0 || !isMap(contents)) return null;
+  const items = new Map<string, Node | null>();
+  for (const { key, value } of contents.items) {
+    if (!isScalar(key) || typeof key.value !== 'string') return null;
+    items.set(key.value, isNode(value) ? value : null);
   }
+  return items;
 }
