@@ -149,7 +149,7 @@ Headings may be numbered, as in `## 3. Main Success Scenario`. A section that ca
 
 ### Goal levels
 
-UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table, at the start of the field. A metaphor can follow the name, as in `Summary (cloud)`. The rest of the field is read as an explanation, from the first phrase that contains any other word. If the field is missing or names no level, the level comes from a directory name such as `user-goal/`. A field that lists different levels, such as `Cloud, kite` or `Summary / User goal`, is left undecided and shown as an unknown level. The metaphors are not read from directory names, because they can also be the name of a business area.
+UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any name in this table, at the start of the field. You can add a metaphor to the name: `Summary (cloud)` is a very high summary, and `Subfunction (clam)` is a lower subfunction. If the metaphor belongs to any other level, the name is used. The field is split at punctuation, colons, parentheses, and line breaks, and everything from the first part that contains another word is an explanation and is not read. If the first part itself contains another word, only the name at its start, or the metaphors if there is no name, is read. If the field is missing or names no level, the level comes from a directory name such as `user-goal/`. A field that lists different levels, such as `Cloud, kite` or `Summary / User goal`, is left undecided and shown as an unknown level. The metaphors are not read from directory names, because they can also be the name of a business area.
 
 | Level | Japanese | Metaphor |
 |---|---|---|
@@ -157,7 +157,7 @@ UC Lens recognizes Cockburn's five goal levels. The `- Level:` field accepts any
 | Summary | 要約 | Kite, 凧, 🪁 |
 | User goal | ユーザー目的 | Sea level, 海面, 🌊 |
 | Subfunction | サブ機能 | Fish, 魚, 🐟 |
-| Lower subfunction, Too low | 下位のサブ機能 | Clam, 貝, 🐚 |
+| Lower subfunction, Too low | 下位のサブ機能, 細かすぎる | Clam, 貝, 🐚 |
 
 ### Categories
 

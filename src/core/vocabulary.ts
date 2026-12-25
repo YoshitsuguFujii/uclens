@@ -18,16 +18,13 @@ export const LEVEL_WORDS: Record<Level, string[]> = {
   lowSubfunction: ['下位のサブ機能', 'さらに下位のサブ機能', '細かすぎる', 'lower subfunction', 'too low'],
 };
 
-/**
- * レベルの欄でだけ読む。ディレクトリでは、「魚」や cloud が業務領域の名前のことがある。
- * 「細かすぎる」は、レベルの名前のほかに、たとえと同じく「サブ機能（細かすぎる）」とも書く。
- */
+/** レベルの欄でだけ読む。ディレクトリでは、「魚」や cloud が業務領域の名前のことがある。 */
 export const LEVEL_METAPHORS: Record<Level, { names: string[]; emoji: string }> = {
   highSummary: { names: ['雲', 'cloud'], emoji: '☁' },
   summary: { names: ['凧', 'kite'], emoji: '🪁' },
   userGoal: { names: ['海面', 'sea level'], emoji: '🌊' },
   subfunction: { names: ['魚', 'fish'], emoji: '🐟' },
-  lowSubfunction: { names: ['貝', 'clam', '細かすぎる', 'too low'], emoji: '🐚' },
+  lowSubfunction: { names: ['貝', 'clam'], emoji: '🐚' },
 };
 
 const HEADINGS = {
