@@ -10,8 +10,8 @@ export function UseCasePage(props: UseCaseViewProps) {
   const surroundings = useMemo(() => surroundingsOf(workspace, path), [workspace, path]);
   const hasRelations = Object.values(surroundings).some((relations) => relations.length > 0);
   return (
-    <div className="flex justify-center gap-8 max-xl:flex-col max-xl:items-center">
-      <div className="reading reading-use-case">
+    <div className="flex gap-8 max-xl:flex-col max-xl:items-center">
+      <div className="reading reading-use-case xl:mx-auto">
         <UseCaseView {...props} />
       </div>
       {hasRelations && <RelationsRail useCase={props.useCase} surroundings={surroundings} />}
