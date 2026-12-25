@@ -1,3 +1,7 @@
+---
+tags: [front desk, identity]
+---
+
 # UC-005: Identify the member
 
 - Scope: Komorebi Library lending system
@@ -30,4 +34,4 @@
 ## Related information
 
 - Secondary actors: Librarian
-- Parent use case: [UC-002](../user-goal/UC-002-borrow-books.md) step 1, [UC-003](../user-goal/UC-003-reserve-a-book.md) step 4
+- Parent use case: [UC-002](../lending/user-goal/UC-002-borrow-books.md) step 1, [UC-003](../reservation/user-goal/UC-003-reserve-a-book.md) step 4

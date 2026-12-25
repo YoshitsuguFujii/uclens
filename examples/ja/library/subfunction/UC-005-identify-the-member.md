@@ -1,3 +1,7 @@
+---
+tags: [窓口, 本人確認]
+---
+
 # UC-005: 利用者を確かめる
 
 - スコープ: こもれび図書館の貸出システム
@@ -30,4 +34,4 @@
 ## 関連情報
 
 - 二次アクター: 司書
-- 上位の UC: [UC-002](../user-goal/UC-002-borrow-books.md) ステップ 1、[UC-003](../user-goal/UC-003-reserve-a-book.md) ステップ 4
+- 上位の UC: [UC-002](../lending/user-goal/UC-002-borrow-books.md) ステップ 1、[UC-003](../reservation/user-goal/UC-003-reserve-a-book.md) ステップ 4

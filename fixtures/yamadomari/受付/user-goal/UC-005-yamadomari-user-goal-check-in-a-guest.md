@@ -1,3 +1,7 @@
+---
+tags: [関心事/安全, 関心事/食事]
+---
+
 # UC-005: 到着を受け付ける
 
 - スコープ: やまどまり（予約のアプリと、小屋の受付の画面）
@@ -29,4 +33,4 @@
 
 ## 関連情報
 
-- 上位の UC: [UC-001](../summary/UC-001-yamadomari-summary-secure-a-stay-and-return-safely.md) ステップ 4
+- 上位の UC: [UC-001](../../summary/UC-001-yamadomari-summary-secure-a-stay-and-return-safely.md) ステップ 4

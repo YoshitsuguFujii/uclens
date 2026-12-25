@@ -1,6 +1,6 @@
 # UC-003 の実装で足りないこと
 
-[宿泊を予約する](../yamadomari/user-goal/UC-003-yamadomari-user-goal-book-a-stay.md)のうち、まだ作っていないか、小屋番が手で補っているもの。
+[宿泊を予約する](./user-goal/UC-003-yamadomari-user-goal-book-a-stay.md)のうち、まだ作っていないか、小屋番が手で補っているもの。
 
 | UC-003 の番号 | いまの動き | 直す時期 |
 |---|---|---|

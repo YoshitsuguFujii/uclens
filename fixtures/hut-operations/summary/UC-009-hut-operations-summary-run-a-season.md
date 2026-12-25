@@ -1,3 +1,7 @@
+---
+tags: [関心事/食事, 電話]
+---
+
 # UC-009: 小屋を一シーズン営む
 
 - スコープ: 山小屋の運営（電話・無線・帳簿など、人の仕事も含む）
@@ -19,4 +23,4 @@
 
 ## 関連情報
 
-- 関連する UC: ステップ 1 で決めた期間と定員は、やまどまりでは [UC-006 空き状況を公開する](../../yamadomari/user-goal/UC-006-yamadomari-user-goal-publish-availability.md) で登山者に知らせる
+- 関連する UC: ステップ 1 で決めた期間と定員は、やまどまりでは [UC-006 空き状況を公開する](../../yamadomari/予約/空き状況/user-goal/UC-006-yamadomari-user-goal-publish-availability.md) で登山者に知らせる

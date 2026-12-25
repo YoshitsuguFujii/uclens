@@ -80,13 +80,178 @@ describe('題名と属性', () => {
 
   it.each([
     ['本文に記載があれば、ディレクトリ名より優先する', '- レベル: 要約', 'hut/user-goal/UC-010.md', 'summary'],
-    ['本文の記載は、装飾があっても読む', '- レベル: **要約**（雲）', 'hut/user-goal/UC-010.md', 'summary'],
-    ['本文の記載を読み取れなければ、ディレクトリ名から決める', '- レベル: 未定', 'hut/user-goal/UC-010.md', 'userGoal'],
+    ['本文の記載は、装飾があっても読む', '- レベル: **要約**（凧）', 'hut/user-goal/UC-010.md', 'summary'],
+    ['本文の記載に、レベルの名前もたとえも無ければ、ディレクトリ名から決める', '- レベル: 未定', 'hut/user-goal/UC-010.md', 'userGoal'],
     ['本文に記載が無ければ、ディレクトリ名から決める', '', 'hut/user-goal/UC-010.md', 'userGoal'],
     ['UC に近いディレクトリ名を使う', '', 'summary/user-goal/UC-010.md', 'userGoal'],
     ['どこからも読み取れなければ、決めない', '', 'hut/UC-010.md', null],
   ])('レベル: %s', (_, field, path, level) => {
     expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- 主アクター: 小屋番\n${field}`, path).level).toBe(level);
+  });
+
+  it.each([
+    ['highSummary', ['非常に粗い要約', '雲', '雲（非常に粗い要約）', '要約（雲）', '要約（雲レベル）', '雲レベル', '要約（☁️）', '要約 ☁️', '☁️ 要約', 'Very high summary', 'Very high level summary', 'Cloud', 'Summary (cloud)', 'Summary (cloud level)', 'Cloud level']],
+    ['summary', ['要約', '凧', '凧（要約）', '要約（凧）', '🪁 要約', 'Summary', 'Kite']],
+    ['userGoal', ['ユーザー目的', 'ユーザー 目的', '海面', '🌊 ユーザー目的', 'User goal', 'user-goal', 'Sea level', 'sea-level']],
+    ['subfunction', ['サブ機能', '魚', '魚（サブ機能）', 'サブ機能（魚）', '🐟 サブ機能', 'Subfunction', 'Sub-function', 'Fish']],
+    ['lowSubfunction', ['下位のサブ機能', 'さらに下位のサブ機能', '貝', '貝（細かすぎる）', '細かすぎる', 'サブ機能（貝）', 'サブ機能（🐚）', '🐚 サブ機能', 'Lower subfunction', 'Too low', 'Clam', 'Subfunction (clam)', 'Subfunction (clam level)']],
+  ])('レベルの欄の日本語・英語・たとえの名前・絵文字から、%s と読む', (level, texts) => {
+    const levels = texts.map((text) => [text, parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`).level]);
+
+    expect(levels).toEqual(texts.map((text) => [text, level]));
+  });
+
+  it.each(['雲・凧', '雲、凧', '雲 凧', '雲と凧', '凧または海面', '雲（凧）', '☁️・🪁', '🌊🐟', 'Cloud or kite', 'Cloud and kite', 'Cloud or kite level', '雲あるいは凧', '雲・凧のどちらか', '雲・凧で迷っている', '要約（雲・凧）', '要約（雲と凧）', '要約（雲や凧）', '要約（雲か凧）', '要約（雲または凧）', '要約（雲もしくは凧）', '要約（雲および凧）', '要約（雲及び凧）', '要約 ☁️ / 🪁（候補）', '雲及び凧', '雲又は凧', '雲若しくは凧', '雲か凧で迷っている', '雲と凧の間', '雲（非常に粗い要約）または凧（要約）', '雲（要約）または凧（要約）', '\n  - 雲\n  - 凧', '\n  - 雲。\n  - 凧。', '\n  - 雲（会社全体）\n  - 凧', '\n  - 雲\n  - 凧（部門）', '雲、凧、海面', '要約（凧）、海面', '雲\n  - 凧', '要約（雲 凧）', '要約（雲） / Summary（凧）', '雲\n- ゴールレベル: 凧'])(
+    '欄に違うたとえが並ぶ「%s」は、レベルのディレクトリにあっても、レベルを決めない',
+    (text) => {
+      expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/summary/UC-010.md').level).toBeNull();
+    },
+  );
+
+  it.each(['要約またはユーザー目的', '要約（凧）またはユーザー目的（海面）', 'ユーザー目的（海面）または要約（凧）', 'Summary (kite) or User goal (sea level)', '雲か要約', 'サブ機能または貝', '要約 / ユーザー目的 / サブ機能', '要約・ユーザー目的', '要約 | ユーザー目的 | サブ機能', 'Summary & User goal', '要約〜ユーザー目的', '要約、ユーザー目的', 'ユーザー目的、魚', '海面、要約', '要約または\n  海面', '要約、雲', '要約（雲）または要約', '要約、要約（雲）', '要約 / 要約（雲）', '要約（雲） / 要約', 'Summary / Summary (cloud)', 'サブ機能 / サブ機能（貝）', '要約 / Summary / 要約（雲）', '\n  - 要約（雲）: 会社全体\n  - 要約: 部門', '要約（あるいは雲）', '要約〜雲', '要約→海面', '要約 + 海面', '要約 ~ 海面', '要約（雲）または Summary', '海面、要約【UC-001】', '海面、要約 [UC-001]', '海面、要約〔UC-001〕', '1) 海面、要約', '要約（雲、ユーザー目的）', '細かすぎる、サブ機能', '要約、ユーザー目的（雲）', 'ユーザー目的 / 魚', 'ユーザー目的・魚', 'ユーザー目的 | 魚', 'ユーザー目的 & 魚', '要約 / 雲', '要約または\n  ユーザー目的', '\n  - 要約（凧）: 全体\n  - ユーザー目的（海面）: 個別', '\n  - 要約\n  - ユーザー目的', '要約\n- ゴールレベル: ユーザー目的', '要約\n- ゴールレベル: 要約 / ユーザー目的'])(
+    '欄に違うレベルが並ぶ「%s」は、レベルのディレクトリにあっても、レベルを決めない',
+    (text) => {
+      expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/summary/UC-010.md').level).toBeNull();
+    },
+  );
+
+  it.each([
+    ['ユーザー目的（クラウドの貝殻を選ぶ）', 'userGoal'],
+    ['User goal (cloud storage)', 'userGoal'],
+    ['Summary (cloud services)', 'summary'],
+    ['要約（積乱雲）', 'summary'],
+    ['ユーザー目的（凧）', 'userGoal'],
+    ['ユーザー目的（凧）/ User goal (kite)', 'userGoal'],
+    ['海面下の作業', null],
+    ['魚市場の担当者', null],
+    ['魚マーケットの担当者', null],
+    ['Fishing permits', null],
+    ['Summary: cloud migration', 'summary'],
+    ['Summary: cloud-based sync', 'summary'],
+    ['要約 cloud 版の同期', 'summary'],
+    ['要約 cloudを使う同期', 'summary'],
+    ['要約、雲を見る', 'summary'],
+    ['要約、雲の運用', 'summary'],
+    ['要約、雲と風を見る', 'summary'],
+    ['要約、雲からの取り込み', 'summary'],
+    ['Summary: cloud and on-premise sync', 'summary'],
+    ['サブ機能（貝と海藻の仕分け）', 'subfunction'],
+    ['ユーザー目的と、魚や野菜の仕入れ', 'userGoal'],
+    ['ユーザー目的（海面）: 魚を注文する', 'userGoal'],
+    ['ユーザー目的と、魚の仕入れ', 'userGoal'],
+    ['User goal and cloud storage', 'userGoal'],
+    ['海面、魚市場の担当者が行う', 'userGoal'],
+    ['海面、魚を注文する', 'userGoal'],
+    ['海面．魚を注文する', 'userGoal'],
+    ['海面；魚を注文する', 'userGoal'],
+    ['海面！魚を注文する', 'userGoal'],
+    ['海面？魚を注文する', 'userGoal'],
+    ['要約（雲か凧で迷っている）', 'summary'],
+    ['要約、雲・風を見る', 'summary'],
+    ['海面、🐟を注文する', 'userGoal'],
+    ['ユーザー目的と🐟を注文する', 'userGoal'],
+    ['要約（☁️か🪁で迷っている）', 'summary'],
+    ['要約 ☁️か🪁で迷っている', 'summary'],
+    ['要約 ☁️ 会社全体の目的', 'summary'],
+    ['サブ機能 🐚ログの 1 行を書く', 'subfunction'],
+    ['凧 ユーザー目的を束ねる', 'summary'],
+    ['ユーザー目的（会員が一度に終える）。要約: UC-001 から呼ばれる', 'userGoal'],
+    ['海面、要約（UC-001）から呼ばれる', 'userGoal'],
+    ['細かすぎる 魚を注文する', 'lowSubfunction'],
+    ['海面、要約（凧、UC-001）から呼ばれる', 'userGoal'],
+    ['\n  - 要約\n  - （雲のように高い）', 'summary'],
+    ['大きな要約', null],
+    ['Summary: cloud/on-premise sync', 'summary'],
+    ['Summary or user goalkeeping', 'summary'],
+    ['ユーザー目的（海面）と、魚の仕入れ', 'userGoal'],
+    ['ユーザー目的【海面】: 魚を注文する', 'userGoal'],
+    ['ユーザー目的 / 要約から呼ばれる', 'userGoal'],
+    ['要約 雲 会社全体の目的', 'summary'],
+    ['未定（雲）', null],
+    ['⚠️ 未定（雲）', null],
+  ])('欄が「%s」なら、レベルの語に見える文字があっても、レベルは %s のまま', (text, level) => {
+    expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/UC-010.md').level).toBe(level);
+  });
+
+  it.each([
+    ['海面\n  - 一人が一度に終える', 'userGoal'],
+    ['雲\n\n  会社全体の目的。', 'highSummary'],
+    ['ユーザー目的（海面）\n  - 上位の要約（凧）から呼ばれる', 'userGoal'],
+    ['ユーザー目的（海面）。要約（凧）から呼ばれる', 'userGoal'],
+    ['ユーザー目的（海面）\n要約（凧）から呼ばれる', 'userGoal'],
+    ['雲 会社全体の目的', 'highSummary'],
+    ['要約（雲）。会社全体の目的', 'highSummary'],
+    ['User goal (sea level). Called from Summary (kite).', 'userGoal'],
+    ['ユーザー目的（海面）、要約（凧）から呼ばれる', 'userGoal'],
+    ['\n  - ユーザー目的（海面）\n  - 上位の要約（凧）から呼ばれる', 'userGoal'],
+    ['要約\n  - 対象は cloud 版', 'summary'],
+    ['\n  - 海面\n  - 一人が一度に終える', 'userGoal'],
+    ['Sub-function (login)', 'subfunction'],
+    ['サブ 機能（ログイン）', 'subfunction'],
+    ['要約レベル（雲）。会社全体の目的', 'highSummary'],
+    ['Summary level (cloud). Company-wide.', 'highSummary'],
+    ['サブ機能レベル（貝）: ログの 1 行', 'lowSubfunction'],
+    ['要約に近い', 'summary'],
+    ['ユーザー目的 魚を注文する', 'userGoal'],
+    ['海面。魚を注文する', 'userGoal'],
+    ['海面\n魚を注文する', 'userGoal'],
+    ['Sea level. Cloud files are stored.', 'userGoal'],
+    ['海面。要約（凧）から呼ばれる', 'userGoal'],
+    ['Sea level. Files are stored in the cloud.', 'userGoal'],
+    ['Sea level (called from kite)', 'userGoal'],
+    ['Sea level fishing rights', 'userGoal'],
+    ['🌊 一人が一度に終える', 'userGoal'],
+    ['雲レベル 会社全体の目的', 'highSummary'],
+    ['要約（雲、会社全体の目的）', 'highSummary'],
+    ['要約、ユーザー目的から呼ばれる', 'summary'],
+    ['サブ機能（貝: 細かすぎる）', 'lowSubfunction'],
+    ['Summary (cloud, company-wide)', 'highSummary'],
+    ['雲レベルの目的', 'highSummary'],
+    ['\n  - 雲レベルの目的', 'highSummary'],
+    ['海面: 海面レベルとは、一人が一度に終える目的', 'userGoal'],
+    ['海面、要約（凧）から呼ばれる', 'userGoal'],
+    ['⚠️ 要約（候補）', 'summary'],
+    ['User\n  goal', 'userGoal'],
+    ['User goals', 'userGoal'],
+    ['海面  \n  一人が一度に終える', 'userGoal'],
+    ['Cloud\\\n  Company-wide', 'highSummary'],
+    ['要約 / Summary（雲）', 'highSummary'],
+    ['☁️ 要約 / Summary', 'highSummary'],
+    ['Summary / 要約（雲）', 'highSummary'],
+    ['要約（雲）\n- Goal level: Cloud', 'highSummary'],
+    ['未定\n- ゴールレベル: 要約', 'summary'],
+    ['サブ機能（貝） / Subfunction', 'lowSubfunction'],
+    ['要約 / 要約（凧）', 'summary'],
+    ['要約（雲）会社全体の目的', 'highSummary'],
+    ['Summary (cloud) - company-wide', 'highSummary'],
+    ['要約（☁️）会社全体の目的', 'highSummary'],
+    ['要約【雲】会社全体の目的', 'highSummary'],
+    ['Summary [cloud] - company-wide', 'highSummary'],
+    ['要約〔雲〕会社全体の目的', 'highSummary'],
+    ['要約（雲のように高い）', 'summary'],
+    ['サブ機能（貝）ログの 1 行を書く', 'lowSubfunction'],
+    ['要約（非常に粗い要約）', 'highSummary'],
+    ['要約（Summary、雲）', 'highSummary'],
+    ['「要約」（雲）', 'highSummary'],
+    ['「要約に近い」', 'summary'],
+    ['要約（雲', 'highSummary'],
+    ['サブ機能（細かすぎる）', 'lowSubfunction'],
+    ['ユーザー目的（海面）\n\n  上の目的は、上位の\n  要約（凧）。', 'userGoal'],
+    ['要約\n\n  ```\n  雲\n  ```', 'summary'],
+    ['Sea–level', 'userGoal'],
+    ['\n  - ユーザー目的（海面）\n  - 魚を仕入れる担当が行う', 'userGoal'],
+  ])('レベルの欄が「%s」なら、レベルは %s', (text, level) => {
+    expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${text}`, 'hut/UC-010.md').level).toBe(level);
+  });
+
+  it.each([
+    ['very-high-summary', 'highSummary'],
+    ['非常に粗い要約', 'highSummary'],
+    ['too-low', 'lowSubfunction'],
+    ['cloud', null],
+    ['魚', null],
+  ])('ディレクトリ名 %s から読むレベルは %s（たとえの名前は、業務領域の名前のことがあるので読まない）', (directory, level) => {
+    expect(parseUseCase('# UC-010: 荷上げを頼む\n\n- 主アクター: 小屋番', `hut/${directory}/UC-010.md`).level).toBe(level);
   });
 
   it('題名に番号が無ければ、ファイル名の番号を使い、題名はそのまま残す', () => {

@@ -10,10 +10,21 @@ const FIELD_LABELS: Record<FieldRole, string[]> = {
   lowerUseCase: ['下位の UC', '下位 UC', '下位のユースケース', '下位ユースケース', 'child use cases'],
 };
 
-const LEVEL_WORDS: Record<Level, string[]> = {
+export const LEVEL_WORDS: Record<Level, string[]> = {
+  highSummary: ['非常に粗い要約', 'very high summary', 'very high level summary'],
   summary: ['要約', 'summary'],
   userGoal: ['ユーザー目的', 'ユーザ目的', 'ユーザーゴール', 'user goal'],
   subfunction: ['サブ機能', 'サブファンクション', 'subfunction'],
+  lowSubfunction: ['下位のサブ機能', 'さらに下位のサブ機能', '細かすぎる', 'lower subfunction', 'too low'],
+};
+
+/** レベルの欄でだけ読む。ディレクトリでは、「魚」や cloud が業務領域の名前のことがある。 */
+export const LEVEL_METAPHORS: Record<Level, { words: string[]; emoji: string }> = {
+  highSummary: { words: ['雲', 'cloud'], emoji: '☁' },
+  summary: { words: ['凧', 'kite'], emoji: '🪁' },
+  userGoal: { words: ['海面', 'sea level'], emoji: '🌊' },
+  subfunction: { words: ['魚', 'fish'], emoji: '🐟' },
+  lowSubfunction: { words: ['貝', 'clam'], emoji: '🐚' },
 };
 
 const HEADINGS = {
@@ -29,10 +40,6 @@ export const EXTENSION_WORD = '拡張|[Ee]xtensions?';
 
 export function fieldRole(label: string): FieldRole | null {
   return lookUp(FIELD_LABELS, (words) => words.includes(normalize(label)));
-}
-
-export function levelFromText(text: string): Level | null {
-  return lookUp(LEVEL_WORDS, (words) => words.some((word) => normalize(text).startsWith(word)));
 }
 
 export function levelFromDirectory(name: string): Level | null {
@@ -51,6 +58,6 @@ function lookUp<Key extends string>(table: Record<Key, string[]>, matches: (word
   return null;
 }
 
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return foldWidthAndCase(text).replace(/[\s_-]/g, '');
 }

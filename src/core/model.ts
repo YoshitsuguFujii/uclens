@@ -1,7 +1,7 @@
 import type { UnloadedReason } from './snapshot';
 
-/** 高い目的から順に並べる。 */
-export const LEVEL_ORDER = ['summary', 'userGoal', 'subfunction'] as const;
+/** 高い目的から順に並べる。コーバーンの雲・凧・海面・魚・貝に当たる。 */
+export const LEVEL_ORDER = ['highSummary', 'summary', 'userGoal', 'subfunction', 'lowSubfunction'] as const;
 
 export type Level = (typeof LEVEL_ORDER)[number];
 
@@ -42,9 +42,15 @@ export function fieldsOf(sections: Section[]): Field[] {
 
 export type UnparsedSection = { reason: string; line: number };
 
+/** タグの名前の各部分を、上の階層から、書かれたままの文字で並べたもの。 */
+export type TagPath = readonly string[];
+
 type DocumentBase = {
   path: string;
   title: string;
+  /** Front Matter に書かれた順。同じタグは 1 つにまとめてある。 */
+  tags: TagPath[];
+  /** Front Matter の行は、読み取れたなら空行に、読み取れなければコードに置き換えてある。行数は、ファイルと同じ。 */
   source: string;
   /** 節ごとに描くときに、節の外にあるリンクの定義を補う。 */
   linkDefinitions: string;
@@ -65,9 +71,16 @@ export type ParsedUseCase = DocumentBase & {
 
 export type ParsedDocument = PlainDocument | ParsedUseCase;
 
-export type Scope = { directory: string; name: string };
+/** directory は、読み込んだ場所からの相対パス。 */
+export type NamedDirectory = { directory: string; name: string };
 
-export type UseCase = ParsedUseCase & { scope: Scope };
+/** category は、スコープより下のディレクトリを、外側から並べたもの。レベルのディレクトリは含まない。 */
+export type Placement = { scope: NamedDirectory; category: NamedDirectory[] };
+
+export type UseCase = ParsedUseCase & Placement;
+
+/** placement は、UC のあるカテゴリの中に置かれていなければ null。 */
+export type SupportingDocument = PlainDocument & { placement: Placement | null };
 
 export type Destination =
   | { kind: 'document'; path: string; fragment: string | null }

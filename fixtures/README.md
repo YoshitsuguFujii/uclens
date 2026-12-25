@@ -9,6 +9,10 @@
 - `yamadomari`: やまどまり（予約のアプリと、小屋の受付の画面）
 - `hut-operations`: 山小屋の運営（電話・無線・帳簿など、人の仕事も含む）
 
+## カテゴリ
+
+やまどまりの UC は、要約のほかを、業務領域ごとのディレクトリに分けている。
+
 ## 要約の UC
 
 | アクター | 目的 | UC |
@@ -24,8 +28,8 @@
 | アクター | 目的 | どこで呼ばれるか |
 |---|---|---|
 | 登山者 | 会員の登録をする | UC-001 ステップ 1 |
-| 登山者 | [宿泊を予約する](./yamadomari/user-goal/UC-003-yamadomari-user-goal-book-a-stay.md) | UC-001 ステップ 2 |
-| 登山者 | [予約を変更・取り消す](./yamadomari/user-goal/UC-004-yamadomari-user-goal-change-or-cancel-a-booking.md) | UC-001 ステップ 3 |
-| 小屋番 | [到着を受け付ける](./yamadomari/user-goal/UC-005-yamadomari-user-goal-check-in-a-guest.md) | UC-001 ステップ 4、UC-002 ステップ 2 |
-| 小屋番 | [空き状況を公開する](./yamadomari/user-goal/UC-006-yamadomari-user-goal-publish-availability.md) | 決まっていない |
+| 登山者 | [宿泊を予約する](./yamadomari/予約/user-goal/UC-003-yamadomari-user-goal-book-a-stay.md) | UC-001 ステップ 2 |
+| 登山者 | [予約を変更・取り消す](./yamadomari/予約/user-goal/UC-004-yamadomari-user-goal-change-or-cancel-a-booking.md) | UC-001 ステップ 3 |
+| 小屋番 | [到着を受け付ける](./yamadomari/受付/user-goal/UC-005-yamadomari-user-goal-check-in-a-guest.md) | UC-001 ステップ 4、UC-002 ステップ 2 |
+| 小屋番 | [空き状況を公開する](./yamadomari/予約/空き状況/user-goal/UC-006-yamadomari-user-goal-publish-availability.md) | 決まっていない |
 | 小屋番 | 臨時の休業を知らせる | UC-002 ステップ 4 |

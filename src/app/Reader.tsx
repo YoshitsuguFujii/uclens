@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { NO_FILTER } from '../core/filter';
 import { topOf, type Destination } from '../core/model';
 import type { ScenarioView } from '../core/scenario';
 import { findDocument, type Workspace } from '../core/workspace';
@@ -30,6 +31,7 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
   const [view, setView] = useState<ScenarioView>('flow');
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(new Set());
   const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(new Set());
+  const [filter, setFilter] = useState(NO_FILTER);
   const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
   const [readingSettings, setReadingSettings] = useReadingSettings();
   const main = useRef<HTMLElement>(null);
@@ -58,8 +60,8 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
       const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
       setHistory((current) => visit(current, visible, leavingScrollTop));
     };
-    return { workspace, navigate };
-  }, [workspace, view, openBranch]);
+    return { workspace, navigate, filter, setFilter };
+  }, [workspace, view, openBranch, filter]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);
@@ -97,7 +99,7 @@ export function Reader({ workspace, firstPath, host, onExport, children }: Reade
   return (
     <ReaderContext value={context}>
       <div className="flex h-full print:block">
-        <Sidebar currentPath={path} />
+        <Sidebar currentPath={path} host={host} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}

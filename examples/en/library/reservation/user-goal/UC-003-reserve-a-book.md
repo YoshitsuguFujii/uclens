@@ -1,3 +1,7 @@
+---
+tags: [notification, identity]
+---
+
 # UC-003: Reserve a book
 
 - Scope: Komorebi Library lending system
@@ -16,7 +20,7 @@
 1. The member names the book.
 2. The system shows when the book is likely to be free and how many people are waiting.
 3. The member asks to reserve it.
-4. The system [identifies the member](../subfunction/UC-005-identify-the-member.md).
+4. The system [identifies the member](../../subfunction/UC-005-identify-the-member.md).
 5. The system records the reservation, and shows the member's place in line and how they will be told.
 
 ## Extensions
@@ -40,5 +44,5 @@
 ## Related information
 
 - Secondary actors: Other libraries, Notification service, Librarian
-- Parent use case: [UC-001](../summary/UC-001-read-a-book.md) step 1
-- Rules: How long a book is held follows the [lending rules](../../supporting/lending-rules.md)
+- Parent use case: [UC-001](../../summary/UC-001-read-a-book.md) step 1
+- Rules: How long a book is held follows the [lending rules](../../lending/lending-rules.md)
