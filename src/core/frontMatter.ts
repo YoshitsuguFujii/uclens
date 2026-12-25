@@ -12,7 +12,7 @@ export function readFrontMatter(source: string): FrontMatter {
   const [text, yaml] = BLOCK.exec(source) ?? [];
   if (text === undefined || yaml === undefined || includesBody(yaml)) return { kind: 'absent' };
   const items = readItems(yaml);
-  const tags = items && !COMMENTED_TAG.test(yaml) ? readTags(items) : null;
+  const tags = items && readTags(items, yaml);
   if (tags) return { kind: 'read', text, tags };
   const isMeantAsItems = items !== null || TAGS_KEY.test(yaml) || STARTS_WITH_KEY.test(yaml);
   return isMeantAsItems ? { kind: 'unreadable', text } : { kind: 'absent' };
@@ -42,18 +42,21 @@ const BLANK_LINE = /^[ \t]*$/m;
 const USE_CASE_TITLE = /^ {0,3}#[ \t]+(?:UC-?|[a-z][a-z_]*-)\d+[ \t]*[:：.．]/im;
 /** YAML は、「1. 注意: 下書き」を項目に読む。 */
 const BODY_LIST = /^(?:\+|\d+[.)])[ \t]/m;
-/** 「tags: #貸出」は、# から後ろが YAML のコメントになり、タグが消える。 */
-const COMMENTED_TAG = /^[ \t]*tags:\s+#[^\s#]/m;
 /** YAML として読めなくても、タグを書こうとした行は分かる。 */
 const TAGS_KEY = /^[ \t]*tags[ \t]*[:：]/m;
 const STARTS_WITH_KEY = /^(?:[ \t]*#[^\n]*\n)*\{?\s*[^\s#\->|*`[].*?:(?:\s|$)/;
 /** コメントだけの中身は、区切り線に挟まれた見出しと見分けられないので、tags の行があるときだけ Front Matter とみなす。 */
 const COMMENTED_OUT_TAGS = /^(?:#.*\n)*#[ \t]*tags[ \t]*:.*(?:\n#.*)*$/;
 
-function readTags(items: ReadonlyMap<string, unknown>): TagPath[] | null {
+/** 「tags: #貸出」は # から後ろがコメントに、「tags: !food」は !food が値の型の指定になり、どちらも値が無くなる。 */
+const TAG_READ_AS_SYNTAX = /^[ \t]*(["']?)tags\1[ \t]*:(?:\s|#[ \t].*\n)*(?:#\S|!\S)/m;
+
+function readTags(items: ReadonlyMap<string, unknown>, yaml: string): TagPath[] | null {
+  // 「tags:["荷上げ: 夏"]」は、「tags:["荷上げ」という名前の項目になる
+  if ([...items.keys()].some((key) => /^tags[:：]/.test(key))) return null;
   // 値を書かずに「tags:」とだけある行は、空の文字列になる
   const tags = items.get('tags') ?? '';
-  if (tags === '') return [];
+  if (tags === '') return TAG_READ_AS_SYNTAX.test(yaml) ? null : [];
   // 「- #貸出」は、# から後ろがコメントになり、空の文字列になる
   if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string' && tag !== '')) return null;
   return withoutSameTags(tags.map(readTag).filter((tag) => tag.length > 0));
