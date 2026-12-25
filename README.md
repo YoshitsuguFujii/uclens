@@ -43,6 +43,8 @@ git clone https://github.com/YoshitsuguFujii/uclens.git
 uclens uclens/examples/en
 ```
 
+![The sample opened in UC Lens, with the use cases on the left and the list of actors and goals on the right](docs/images/en/sample.png)
+
 For a larger set, try Yamadomari, a booking service for a fictional mountain hut. It is written in Japanese. Some of its links have no target on purpose, so that you can see how UC Lens shows them.
 
 ```sh
@@ -75,6 +77,8 @@ Directories that start with `.` and `node_modules` are skipped. Links that point
 Click the export button at the top of the window, or choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar, to export the location that is open as a single HTML file.
 
 The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 128 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
+
+If you use Claude Code, you can turn the exported HTML into an artifact to share it with other people.
 
 You can also export from the command line.
 

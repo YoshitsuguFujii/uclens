@@ -43,6 +43,8 @@ git clone https://github.com/YoshitsuguFujii/uclens.git
 uclens uclens/examples/ja
 ```
 
+![サンプルを開いた画面。左に UC の一覧、右にアクターと目的の一覧が出る](docs/images/ja/sample.png)
+
 UC がもっと多いものは、架空の山小屋の予約サービス「やまどまり」で試せる。開けないリンクの表示を見られるように、リンク先の無いリンクも入れてある。
 
 ```sh
@@ -75,6 +77,8 @@ uclens docs/UC-001.md     # ファイルを 1 つだけ読み込む
 上の帯の書き出しボタンか、メニューの「ファイル > HTML として書き出す…」（⇧⌘E）で、いま開いている場所を 1 つの HTML に書き出す。
 
 書き出した HTML は、Chrome 117・Safari 17.4・Firefox 128 以降で開ける。Firefox 140 より前では、検索で一致した箇所に色が付かず、件数の表示と移動だけが動く。
+
+書き出した HTML は、Claude Code を使っているなら、artifact にすればほかの人とも共有できる。
 
 コマンドでも書き出せる。
 
