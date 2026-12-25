@@ -69,7 +69,7 @@ Directories that start with `.` and `node_modules` are skipped. Links that point
 
 Click the export button at the top of the window, or choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar, to export the location that is open as a single HTML file.
 
-In an exported HTML file, the document that is open appears after the `#` in the URL. Share that URL and the reader starts from the same document. The browser's back and forward buttons retrace the documents you visited.
+When an exported HTML file is opened directly in a browser, the document that is open appears after the `#` in the URL. Share that URL with someone who can open the same HTML and they start from the same document. When the HTML is embedded in another page, the URL does not change. In both cases, the browser's back and forward buttons retrace the documents you visited.
 
 The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 128 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
 

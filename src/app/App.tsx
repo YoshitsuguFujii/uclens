@@ -27,7 +27,7 @@ export function Screen({ state, host, onExport, onDismissOpenError }: ScreenProp
       return <Notice title="読み込めませんでした">{state.message}</Notice>;
     case 'ready': {
       const { openedPath, workspace, reloadError, openError } = state;
-      const firstPath = entryDocument(workspace)?.path;
+      const entryPath = entryDocument(workspace)?.path;
       const alerts = (
         <>
           {openError && (
@@ -36,7 +36,7 @@ export function Screen({ state, host, onExport, onDismissOpenError }: ScreenProp
           {reloadError && <Alert>最新の内容を読み込めませんでした。前に読み込んだ内容を表示しています（{reloadError}）</Alert>}
         </>
       );
-      if (firstPath === undefined) {
+      if (entryPath === undefined) {
         return (
           <div className="flex h-full flex-col">
             {/* macOS の閉じる・しまうボタンは、この帯の左に重なる */}
@@ -47,7 +47,7 @@ export function Screen({ state, host, onExport, onDismissOpenError }: ScreenProp
         );
       }
       return (
-        <Reader key={openedPath} workspace={workspace} firstPath={firstPath} host={host} onExport={onExport}>
+        <Reader key={openedPath} workspace={workspace} entryPath={entryPath} host={host} onExport={onExport}>
           {alerts}
         </Reader>
       );

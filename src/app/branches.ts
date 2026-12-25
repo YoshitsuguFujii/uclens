@@ -5,9 +5,9 @@ export function branchKey(path: string, branchId: string): string {
   return `${path}\n${branchId}`;
 }
 
-export function branchToOpen(destination: Destination): string | null {
-  if (destination.kind !== 'extension') return null;
-  return branchKey(destination.path, describeExtensionId(destination.id).branch);
+export function branchesToOpen(destination: Destination): string[] {
+  if (destination.kind !== 'extension') return [];
+  return [branchKey(destination.path, describeExtensionId(destination.id).branch)];
 }
 
 export function closedBranchContaining(element: Element | null): HTMLElement | null {

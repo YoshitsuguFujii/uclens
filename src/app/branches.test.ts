@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { branchKey, branchToOpen, togglesBranch } from './branches';
+import { branchKey, branchesToOpen, togglesBranch } from './branches';
 
 describe('移った先が見えるように開く枝', () => {
   it('入れ子の拡張へ移るときは、その根元の条件の枝', () => {
-    expect(branchToOpen({ kind: 'extension', path: 'UC-010.md', id: '2b2a1' })).toBe(branchKey('UC-010.md', '2b'));
+    expect(branchesToOpen({ kind: 'extension', path: 'UC-010.md', id: '2b2a1' })).toEqual([branchKey('UC-010.md', '2b')]);
   });
 
   it('ステップや文書へ移るときは、無し', () => {
-    expect(branchToOpen({ kind: 'step', path: 'UC-010.md', number: '2' })).toBeNull();
-    expect(branchToOpen({ kind: 'document', path: 'UC-010.md', fragment: null })).toBeNull();
+    expect(branchesToOpen({ kind: 'step', path: 'UC-010.md', number: '2' })).toEqual([]);
+    expect(branchesToOpen({ kind: 'document', path: 'UC-010.md', fragment: null })).toEqual([]);
   });
 });
 

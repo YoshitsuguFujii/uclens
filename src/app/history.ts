@@ -26,7 +26,7 @@ export function goForward(history: History, leavingScrollTop: number): History {
   return travelTo(history, history.back.length + 1, leavingScrollTop) ?? history;
 }
 
-/** position は、最初の文書を 0 として数えた、履歴の中の位置。履歴に無い位置なら null。 */
+/** position は、最初の文書を 0 として数えた、履歴の中の位置。 */
 export function travelTo(history: History, position: number, leavingScrollTop: number): History | null {
   const entries = [...history.back, { ...history.current, scrollTop: leavingScrollTop }, ...history.forward.toReversed()];
   const current = entries[position];

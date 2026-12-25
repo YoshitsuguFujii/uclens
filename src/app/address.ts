@@ -7,7 +7,6 @@ export function addressOf(destination: Destination): string {
   return part === null ? path : `${path}?${new URLSearchParams(part)}`;
 }
 
-/** 場所として読めなければ null。 */
 export function destinationAt(hash: string): Destination | null {
   const [encodedPath = '', query = ''] = hash.replace(/^#/, '').split('?');
   const path = decoded(encodedPath);

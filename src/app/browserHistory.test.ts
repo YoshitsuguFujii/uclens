@@ -25,13 +25,20 @@ const source = createMemorySource({
   rootPath: null,
   coverage: 'directory',
   files: [
-    { path: 'UC-010.md', text: '# UC-010: 荷上げを頼む\n\n## 主成功シナリオ\n\n1. 小屋番が日程を示す。' },
+    { path: 'UC-010.md', text: '# UC-010: 荷上げを頼む\n\n## 主成功シナリオ\n\n1. 小屋番が日程を示す。\n\n## 拡張\n\n1a. 日程が合わない:\n  1a1. 小屋番が別の日を示す。' },
     { path: '予約/UC-011.md', text: '# UC-011: 宿泊を予約する\n\n## 主成功シナリオ\n\n1. 登山者が日を選ぶ。' },
   ],
   unloaded: [],
 });
 const title = () => document.querySelector('main h1')?.textContent;
-const backButton = () => document.querySelector<HTMLButtonElement>('header [aria-label="戻る"]');
+const UC_011_ADDRESS = '%E4%BA%88%E7%B4%84/UC-011.md';
+const isBranchOpen = () => document.querySelector('main [data-extension="1a1"]')?.closest('[data-closed]') === null;
+
+function backButton(): HTMLButtonElement {
+  const button = document.querySelector<HTMLButtonElement>('header [aria-label="戻る"]');
+  if (!button) throw new Error('戻るボタンが無い');
+  return button;
+}
 
 async function openApp(host: Host) {
   root = createRoot(document.body.appendChild(document.createElement('div')));
@@ -39,7 +46,9 @@ async function openApp(host: Host) {
 }
 
 async function openFromList(label: string) {
-  await act(async () => [...document.querySelectorAll<HTMLElement>('aside nav button[title]')].find(({ textContent }) => textContent === label)?.click());
+  const item = [...document.querySelectorAll<HTMLElement>('aside nav button[title]')].find(({ textContent }) => textContent === label);
+  if (!item) throw new Error(`一覧に無い: ${label}`);
+  await act(async () => item.click());
 }
 
 async function travelInBrowser(move: () => void) {
@@ -51,7 +60,7 @@ async function travelInBrowser(move: () => void) {
 }
 
 it('書き出した HTML は、URL の # の後ろで指した文書を最初に開く', async () => {
-  window.history.replaceState(null, '', '#%E4%BA%88%E7%B4%84/UC-011.md');
+  window.history.replaceState(null, '', `#${UC_011_ADDRESS}`);
 
   await openApp('exportedHtml');
 
@@ -63,7 +72,7 @@ it('書き出した HTML で文書を移ると URL がその文書を指し、�
   expect(window.location.hash).toBe('#UC-010.md');
 
   await openFromList('UC-011宿泊を予約する');
-  expect(window.location.hash).toBe('#%E4%BA%88%E7%B4%84/UC-011.md');
+  expect(window.location.hash).toBe(`#${UC_011_ADDRESS}`);
 
   await travelInBrowser(() => window.history.back());
   expect(title()).toBe('荷上げを頼む');
@@ -77,22 +86,62 @@ it('書き出した HTML の戻るボタンは、ブラウザの履歴も戻す'
   await openApp('exportedHtml');
   await openFromList('UC-011宿泊を予約する');
 
-  await travelInBrowser(() => backButton()?.click());
+  await travelInBrowser(() => backButton().click());
 
   expect(title()).toBe('荷上げを頼む');
   expect(window.location.hash).toBe('#UC-010.md');
-  expect(backButton()?.disabled).toBe(true);
+  expect(backButton().disabled).toBe(true);
 });
 
 it('書き出した HTML で URL の # の後ろを書き換えると、その文書に移る', async () => {
   await openApp('exportedHtml');
 
-  await travelInBrowser(() => (window.location.hash = '#%E4%BA%88%E7%B4%84/UC-011.md'));
+  await travelInBrowser(() => (window.location.hash = `#${UC_011_ADDRESS}`));
 
   expect(title()).toBe('宿泊を予約する');
 });
 
-it('URL を書き換えられない場所に置かれても、文書を開き、ブラウザの戻るで前の文書に移る', async () => {
+it('閉じた枝の中の拡張を指す URL で開くと、その枝を開いて見せる', async () => {
+  window.history.replaceState(null, '', '#UC-010.md?extension=1a1');
+
+  await openApp('exportedHtml');
+
+  expect(isBranchOpen()).toBe(true);
+});
+
+it('URL の # の後ろを、閉じた枝の中の拡張に書き換えると、その枝を開いて見せる', async () => {
+  await openApp('exportedHtml');
+  expect(isBranchOpen()).toBe(false);
+
+  await travelInBrowser(() => (window.location.hash = '#UC-010.md?extension=1a1'));
+
+  expect(isBranchOpen()).toBe(true);
+});
+
+it('読み込み直したあとは、ブラウザの履歴のいまの位置が指していた文書を開き、履歴を積み増さない', async () => {
+  window.history.replaceState({ loadedAt: 1, position: 1, address: UC_011_ADDRESS }, '');
+  const length = window.history.length;
+
+  await openApp('exportedHtml');
+
+  expect(title()).toBe('宿泊を予約する');
+  expect(window.history.length).toBe(length);
+});
+
+it('読み込み直す前に積んだ場所へ移ると、いまの履歴の同じ位置の文書ではなく、その場所の文書を開く', async () => {
+  await openApp('exportedHtml');
+  await openFromList('UC-011宿泊を予約する');
+
+  await act(async () => {
+    window.history.replaceState({ loadedAt: 1, position: 0, address: UC_011_ADDRESS }, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  expect(title()).toBe('宿泊を予約する');
+  expect(backButton().disabled).toBe(true);
+});
+
+it('URL を書き換えられない場所に置かれても、文書を開き、ブラウザの戻る・進むで前後の文書に移る', async () => {
   for (const method of ['pushState', 'replaceState'] as const) {
     const record = window.history[method].bind(window.history);
     vi.spyOn(window.history, method).mockImplementation((entry, unused, url) => {
@@ -114,13 +163,17 @@ it('URL を書き換えられない場所に置かれても、文書を開き、
 });
 
 it('アプリは、URL を読まず、書き換えない', async () => {
-  window.history.replaceState(null, '', '#%E4%BA%88%E7%B4%84/UC-011.md');
+  window.history.replaceState(null, '', `#${UC_011_ADDRESS}`);
 
   await openApp('app');
   expect(title()).toBe('荷上げを頼む');
 
   await openFromList('UC-011宿泊を予約する');
-  expect(window.location.hash).toBe('#%E4%BA%88%E7%B4%84/UC-011.md');
+  expect(window.location.hash).toBe(`#${UC_011_ADDRESS}`);
   await openFromList('UC-010荷上げを頼む');
-  expect(window.location.hash).toBe('#%E4%BA%88%E7%B4%84/UC-011.md');
+  expect(title()).toBe('荷上げを頼む');
+  expect(window.location.hash).toBe(`#${UC_011_ADDRESS}`);
+
+  await act(async () => window.dispatchEvent(new PopStateEvent('popstate')));
+  expect(title()).toBe('荷上げを頼む');
 });
