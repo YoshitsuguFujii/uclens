@@ -45,13 +45,6 @@ uclens uclens/examples/en
 
 ![The sample opened in UC Lens, with the use cases on the left and the list of actors and goals on the right](docs/images/en/sample.png)
 
-For a larger set, try Yamadomari, a booking service for a fictional mountain hut. It is written in Japanese. Some of its links have no target on purpose, so that you can see how UC Lens shows them.
-
-```sh
-uclens uclens/fixtures
-uclens export uclens/fixtures -o yamadomari.html   # Export to HTML that opens in a browser
-```
-
 ## Use
 
 ```sh
@@ -185,7 +178,7 @@ src-tauri/     Reads and watches files, checks that they are in range, receives 
 cli/           The uclens command
 scripts/       Builds the zip for release and installs it
 examples/      Samples to try, in English and Japanese
-fixtures/      Fictional use cases in Japanese, for tests, development, and trying the app
+fixtures/      Fictional use cases in Japanese, for tests and development
 ```
 
 ## License

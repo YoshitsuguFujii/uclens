@@ -45,13 +45,6 @@ uclens uclens/examples/ja
 
 ![サンプルを開いた画面。左に UC の一覧、右にアクターと目的の一覧が出る](docs/images/ja/sample.png)
 
-UC がもっと多いものは、架空の山小屋の予約サービス「やまどまり」で試せる。開けないリンクの表示を見られるように、リンク先の無いリンクも入れてある。
-
-```sh
-uclens uclens/fixtures
-uclens export uclens/fixtures -o yamadomari.html   # ブラウザで読める HTML に書き出す
-```
-
 ## 使い方
 
 ```sh
@@ -185,7 +178,7 @@ src-tauri/     ファイルの読み込み・範囲の検査・監視・開く�
 cli/           起動コマンド
 scripts/       配布する zip の作成と、入れるためのスクリプト
 examples/      試すためのサンプル（日本語と英語）
-fixtures/      架空の UC（日本語）。テストと開発のほか、試すときにも使う
+fixtures/      架空の UC（日本語）。テストと開発に使う
 ```
 
 ## ライセンス
