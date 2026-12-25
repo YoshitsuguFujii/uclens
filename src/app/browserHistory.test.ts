@@ -93,15 +93,17 @@ it('書き出した HTML の戻るボタンは、ブラウザの履歴も戻す'
   expect(backButton().disabled).toBe(true);
 });
 
-it('書き出した HTML で URL の # の後ろを書き換えると、その文書に移る', async () => {
+it('書き出した HTML で URL の # の後ろを書き換えると、その文書に移り、ブラウザの戻るで前の文書に戻る', async () => {
   await openApp('exportedHtml');
 
   await travelInBrowser(() => (window.location.hash = `#${UC_011_ADDRESS}`));
-
   expect(title()).toBe('宿泊を予約する');
+
+  await travelInBrowser(() => window.history.back());
+  expect(title()).toBe('荷上げを頼む');
 });
 
-it('閉じた枝の中の拡張を指す URL で開くと、その枝を開いて見せる', async () => {
+it('書き出した HTML を、閉じた枝の中の拡張を指す URL で開くと、その枝を開いて見せる', async () => {
   window.history.replaceState(null, '', '#UC-010.md?extension=1a1');
 
   await openApp('exportedHtml');
@@ -109,7 +111,7 @@ it('閉じた枝の中の拡張を指す URL で開くと、その枝を開い�
   expect(isBranchOpen()).toBe(true);
 });
 
-it('URL の # の後ろを、閉じた枝の中の拡張に書き換えると、その枝を開いて見せる', async () => {
+it('書き出した HTML で、URL の # の後ろを、閉じた枝の中の拡張に書き換えると、その枝を開いて見せる', async () => {
   await openApp('exportedHtml');
   expect(isBranchOpen()).toBe(false);
 
@@ -118,8 +120,8 @@ it('URL の # の後ろを、閉じた枝の中の拡張に書き換えると、
   expect(isBranchOpen()).toBe(true);
 });
 
-it('読み込み直したあとは、ブラウザの履歴のいまの位置が指していた文書を開き、履歴を積み増さない', async () => {
-  window.history.replaceState({ loadedAt: 1, position: 1, address: UC_011_ADDRESS }, '');
+it('書き出した HTML を読み込み直したあとは、ブラウザの履歴のいまの位置が指していた文書を開き、履歴を積み増さない', async () => {
+  window.history.replaceState({ session: 1, position: 1, address: UC_011_ADDRESS }, '');
   const length = window.history.length;
 
   await openApp('exportedHtml');
@@ -128,12 +130,12 @@ it('読み込み直したあとは、ブラウザの履歴のいまの位置が�
   expect(window.history.length).toBe(length);
 });
 
-it('読み込み直す前に積んだ場所へ移ると、いまの履歴の同じ位置の文書ではなく、その場所の文書を開く', async () => {
+it('書き出した HTML で、読み込み直す前に積んだ場所へ移ると、いまの履歴の同じ位置の文書ではなく、その場所の文書を開いて、そこから履歴を始める', async () => {
   await openApp('exportedHtml');
   await openFromList('UC-011宿泊を予約する');
 
   await act(async () => {
-    window.history.replaceState({ loadedAt: 1, position: 0, address: UC_011_ADDRESS }, '');
+    window.history.replaceState({ session: 1, position: 0, address: UC_011_ADDRESS }, '');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
 
@@ -141,7 +143,7 @@ it('読み込み直す前に積んだ場所へ移ると、いまの履歴の同�
   expect(backButton().disabled).toBe(true);
 });
 
-it('URL を書き換えられない場所に置かれても、文書を開き、ブラウザの戻る・進むで前後の文書に移る', async () => {
+it('書き出した HTML は、URL を書き換えられない場所に置かれても、文書を開き、ブラウザの戻る・進むで前後の文書に移る', async () => {
   for (const method of ['pushState', 'replaceState'] as const) {
     const record = window.history[method].bind(window.history);
     vi.spyOn(window.history, method).mockImplementation((entry, unused, url) => {

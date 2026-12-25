@@ -27,7 +27,7 @@ it('最初の文書より前へは戻らない', () => {
   expect(goBack(history, 50)).toEqual(history);
 });
 
-it('離れた位置へ一度に移っても、途中の文書と離れた文書のスクロール位置を残す', () => {
+it('2 つ前の位置へ一度に移っても、移った先・途中・移る前の文書のスクロール位置を残す', () => {
   const visited = visit(visit(startHistory(page('a.md')), page('b.md'), 120), page('c.md'), 300);
 
   const atFirst = travelTo(visited, 0, 40);

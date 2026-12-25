@@ -3,10 +3,10 @@ import type { Destination } from '../core/model';
 import { addressOf, destinationAt } from './address';
 import { startHistory, travelTo, type History } from './history';
 
-// 読み込み直す前に積んだ位置は、いまの履歴の位置と対応しない
-const LOADED_AT = Date.now();
+// 履歴を始め直す前に積んだ位置は、いまの履歴の位置と対応しないので、始め直すたびに変える
+let session = Date.now();
 
-type BrowserEntry = { loadedAt: number; position: number; address: string };
+type BrowserEntry = { session: number; position: number; address: string };
 
 export function destinationInBrowser(): Destination | null {
   return destinationAt(browserEntry()?.address ?? window.location.hash);
@@ -23,8 +23,8 @@ export function useBrowserHistory(
   useEffect(() => {
     if (!isEnabled) return;
     const entry = browserEntry();
-    const current = { loadedAt: LOADED_AT, position: history.back.length, address: addressOf(history.current.destination) };
-    if (entry?.loadedAt !== LOADED_AT) record('replaceState', current);
+    const current = { session, position: history.back.length, address: addressOf(history.current.destination) };
+    if (entry?.session !== session) record('replaceState', current);
     else if (entry.position !== current.position) record('pushState', current);
   }, [isEnabled, history]);
 
@@ -32,12 +32,11 @@ export function useBrowserHistory(
     if (!isEnabled) return;
     const handle = () => {
       const entry = browserEntry();
-      const destination = destinationInBrowser() ?? entryDestination;
-      const arrived = entry && travelTo(history, entry.position, main.current?.scrollTop ?? 0);
-      if (arrived && addressOf(arrived.current.destination) === addressOf(destination)) return onArrive(arrived);
-      // URL を書き換えて移ったときと、読み込み直す前の場所へ戻ったときは、そこから履歴を始める
-      window.history.replaceState(null, '');
-      onArrive(startHistory(destination));
+      const arrived = entry?.session === session ? travelTo(history, entry.position, main.current?.scrollTop ?? 0) : null;
+      if (arrived) return onArrive(arrived);
+      // URL を書き換えて移ったときと、履歴を始め直す前の場所へ移ったときは、そこから履歴を始める
+      session += 1;
+      onArrive(startHistory(destinationInBrowser() ?? entryDestination));
     };
     window.addEventListener('popstate', handle);
     return () => window.removeEventListener('popstate', handle);
