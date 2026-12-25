@@ -21,27 +21,27 @@ const { useCases, plainDocuments } = buildWorkspace({
   unloaded: [],
 });
 
-const select = (...tags: string[]) => tags.map(readTag).reduce(toggleTag, NO_FILTER);
+const afterPressingTags = (...tags: string[]) => tags.map(readTag).reduce(toggleTag, NO_FILTER);
 const idsIn = (filter: DocumentFilter) => filterDocuments(useCases, filter).map(({ id }) => id);
 
 describe('絞り込み', () => {
   it.each([
     ['何も指定しなければ、すべての UC が残る', NO_FILTER, ['UC-1', 'UC-2', 'UC-3', 'UC-4']],
-    ['タグを 1 つ選ぶと、そのタグを持つ UC だけになる', select('電話'), ['UC-1', 'UC-3']],
-    ['タグを 2 つ選ぶと、両方を持つ UC だけになる', select('会員', 'API'), ['UC-2', 'UC-3']],
+    ['タグを 1 つ選ぶと、そのタグを持つ UC だけになる', afterPressingTags('電話'), ['UC-1', 'UC-3']],
+    ['タグを 2 つ選ぶと、両方を持つ UC だけになる', afterPressingTags('会員', 'API'), ['UC-2', 'UC-3']],
     ['文字を打つと、その文字に当てはまる UC だけになる', { ...NO_FILTER, text: '宿泊' }, ['UC-1', 'UC-3']],
-    ['タグを選んで文字を打つと、両方に当てはまる UC だけになる', { ...select('api'), text: '宿泊' }, ['UC-3']],
+    ['タグを選んで文字を打つと、両方に当てはまる UC だけになる', { ...afterPressingTags('api'), text: '宿泊' }, ['UC-3']],
   ])('%s', (_, filter, ids) => {
     expect(idsIn(filter)).toEqual(ids);
   });
 
   it('補助資料も、同じタグで絞り込む', () => {
-    expect(filterDocuments(plainDocuments, select('電話')).map(({ path }) => path)).toEqual(['notes.md']);
+    expect(filterDocuments(plainDocuments, afterPressingTags('電話')).map(({ path }) => path)).toEqual(['notes.md']);
   });
 
   it('選んだタグをもう一度選ぶと外れ、全角と半角、大文字と小文字だけが違うタグも同じタグとして扱う', () => {
-    expect(isTagSelected(select('API'), readTag('ａｐｉ'))).toBe(true);
-    expect(isTagSelected(select('API', 'ａｐｉ'), readTag('API'))).toBe(false);
+    expect(isTagSelected(afterPressingTags('API'), readTag('ａｐｉ'))).toBe(true);
+    expect(isTagSelected(afterPressingTags('API', 'ａｐｉ'), readTag('API'))).toBe(false);
   });
 
   describe('階層のあるタグ', () => {
@@ -59,19 +59,19 @@ describe('絞り込み', () => {
     });
 
     it.each([
-      ['親のタグを選ぶと、そのタグか、その下のタグを持つ UC になる', select('機能'), ['UC-1', 'UC-2', 'UC-3', 'UC-5']],
-      ['途中の階層のタグを選ぶと、上や横のタグだけを持つ UC と、名前が同じだけのタグを持つ UC は外れる', select('機能/予約'), ['UC-1', 'UC-2']],
-      ['いちばん下のタグを選ぶと、上のタグだけを持つ UC は外れる', select('機能/予約/変更'), ['UC-2']],
-      ['親のタグとほかのタグを選ぶと、両方に当てはまる UC になる', select('機能', '電話'), ['UC-1', 'UC-5']],
-      ['1 つの親の下にある 2 つのタグを選ぶと、両方を持つ UC が無ければ空になる', select('機能/予約', '機能/空き状況'), []],
+      ['親のタグを選ぶと、そのタグか、その下のタグを持つ UC になる', afterPressingTags('機能'), ['UC-1', 'UC-2', 'UC-3', 'UC-5']],
+      ['途中の階層のタグを選ぶと、上や横のタグだけを持つ UC と、名前が同じだけのタグを持つ UC は外れる', afterPressingTags('機能/予約'), ['UC-1', 'UC-2']],
+      ['いちばん下のタグを選ぶと、上のタグだけを持つ UC は外れる', afterPressingTags('機能/予約/変更'), ['UC-2']],
+      ['親のタグとほかのタグを選ぶと、両方に当てはまる UC になる', afterPressingTags('機能', '電話'), ['UC-1', 'UC-5']],
+      ['1 つの親の下にある 2 つのタグを選ぶと、両方を持つ UC が無ければ空になる', afterPressingTags('機能/予約', '機能/空き状況'), []],
     ])('%s', (_, filter, ids) => {
       expect(filterDocuments(layered, filter).map(({ id }) => id)).toEqual(ids);
     });
 
     it('親のタグを選んでも、その下のタグは選んだことにならず、別に選べる', () => {
-      expect(isTagSelected(select('機能'), readTag('機能/予約'))).toBe(false);
-      expect(isTagSelected(select('機能', '機能/予約'), readTag('機能'))).toBe(true);
-      expect(isTagSelected(select('機能', '機能/予約'), readTag('機能/予約'))).toBe(true);
+      expect(isTagSelected(afterPressingTags('機能'), readTag('機能/予約'))).toBe(false);
+      expect(isTagSelected(afterPressingTags('機能', '機能/予約'), readTag('機能'))).toBe(true);
+      expect(isTagSelected(afterPressingTags('機能', '機能/予約'), readTag('機能/予約'))).toBe(true);
     });
   });
 
@@ -91,22 +91,22 @@ describe('絞り込み', () => {
       unloaded: [],
     });
     const pathsIn = (filter: DocumentFilter) => filterDocuments([...ofSeveralLevels, ...documents], filter).map(({ path }) => path);
-    const ofKinds = (...kinds: DocumentKind[]) => kinds.reduce(toggleKind, NO_FILTER);
+    const afterPressingKinds = (...kinds: DocumentKind[]) => kinds.reduce(toggleKind, NO_FILTER);
 
     it.each([
-      ['選ばなければ、レベルの分からない UC も含めて、すべて残る', ofKinds(), ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'notes.md']],
-      ['レベルを選ぶと、そのレベルの UC だけになる', ofKinds('userGoal'), ['b.md']],
-      ['補助資料を選ぶと、補助資料だけになる', ofKinds('document'), ['notes.md']],
-      ['別の種類を選ぶと、その種類だけに切り替わる', ofKinds('summary', 'subfunction'), ['c.md']],
-      ['選んでいる種類をもう一度選ぶと、すべてに戻る', ofKinds('summary', 'summary'), ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'notes.md']],
-      ['種類を選んで文字を打つと、両方に当てはまるものだけになる', { ...ofKinds('summary'), text: '小屋' }, ['a.md']],
+      ['選ばなければ、レベルの分からない UC も含めて、すべて残る', afterPressingKinds(), ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'notes.md']],
+      ['レベルを選ぶと、そのレベルの UC だけになる', afterPressingKinds('userGoal'), ['b.md']],
+      ['補助資料を選ぶと、補助資料だけになる', afterPressingKinds('document'), ['notes.md']],
+      ['別の種類を選ぶと、その種類だけに切り替わる', afterPressingKinds('summary', 'subfunction'), ['c.md']],
+      ['選んでいる種類をもう一度選ぶと、すべてに戻る', afterPressingKinds('summary', 'summary'), ['a.md', 'b.md', 'c.md', 'd.md', 'e.md', 'notes.md']],
+      ['種類を選んで文字を打つと、両方に当てはまるものだけになる', { ...afterPressingKinds('summary'), text: '小屋' }, ['a.md']],
     ])('%s', (_, filter, paths) => {
       expect(pathsIn(filter)).toEqual(paths);
     });
   });
 
   it('種類とタグを選ぶと、両方に当てはまるものだけになる', () => {
-    const both = toggleKind(select('電話'), 'summary');
+    const both = toggleKind(afterPressingTags('電話'), 'summary');
 
     expect(filterDocuments([...useCases, ...plainDocuments], both).map(({ path }) => path)).toEqual(['UC-1.md', 'UC-3.md']);
   });
@@ -115,7 +115,7 @@ describe('絞り込み', () => {
     ['何も指定していない', NO_FILTER, false],
     ['空白だけを打った', { ...NO_FILTER, text: ' 　' }, false],
     ['文字を打った', { ...NO_FILTER, text: '宿泊' }, true],
-    ['タグを選んだ', select('電話'), true],
+    ['タグを選んだ', afterPressingTags('電話'), true],
     ['種類を選んだ', toggleKind(NO_FILTER, 'summary'), true],
   ])('%sときに、絞り込み中かどうかを見分ける', (_, filter, expected) => {
     expect(isFiltering(filter)).toBe(expected);

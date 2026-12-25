@@ -84,7 +84,7 @@ describe('スコープ', () => {
     expect(build(files).useCases[0]?.scope.name).toBe('山小屋');
   });
 
-  it('README が上の階層にもあるときは、UC に近い方の名前を使う', () => {
+  it('同じディレクトリの名前が複数の README にあるときは、UC に近い方の名前を使う', () => {
     const files = [
       { path: 'README.md', text: '- `hut`: 遠い名前' },
       { path: 'service/README.md', text: '- `hut`: 近い名前' },

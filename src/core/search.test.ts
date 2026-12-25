@@ -43,7 +43,7 @@ it.each([
 it.each([
   ['1 語なら、番号か題名に含む UC を、タグだけに含む UC より先に', '予約', ['UC-2', 'UC-4', 'UC-1', 'UC-3']],
   ['2 語なら、どちらも番号か題名に含む UC を、片方をタグに含む UC より先に', '予約 取り消', ['UC-4', 'UC-3']],
-  ['何も打たなければ、書かれた順のまま', '', ['UC-1', 'UC-2', 'UC-3', 'UC-4']],
+  ['何も打たなければ、番号の順のまま', '', ['UC-1', 'UC-2', 'UC-3', 'UC-4']],
 ])('%s並べる', (_, query, ids) => {
   const useCase = (id: string, title: string, tags: string) => ({ path: `${id}.md`, text: `---\ntags: [${tags}]\n---\n# ${id}: ${title}\n\n- レベル: 要約` });
   const files = [
