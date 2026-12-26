@@ -9,6 +9,7 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 - Shows each extension as a branch under the step it belongs to, and opens it in place
 - Follows references in the text such as "Return to step 2" or "2b2", and links between documents
 - Shows the parent and child use cases, and the documents that refer to the current one
+- Shows all the documents and the links between them as a graph, and opens a document from its dot
 - Groups use cases by business area, based on directories, and filters them by tag or text
 - Updates the view when a file changes
 
