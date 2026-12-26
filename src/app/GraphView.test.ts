@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemorySource } from '../platform/memorySource';
 import { App } from './App';
+import type { Host } from './host';
 import { stubMissingInJsdom } from './testing';
 
 let root: Root;
@@ -29,7 +30,7 @@ beforeEach(async () => {
   source = createMemorySource(snapshot);
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
-  await act(async () => root.render(createElement(App, { source, host: 'app' })));
+  await openApp('app');
 });
 
 afterEach(async () => {
@@ -38,6 +39,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+const openApp = (host: Host) => act(async () => root.render(createElement(App, { key: host, source, host })));
 
 /** jsdom はレイアウトをしないので、グラフの領域の大きさと位置を決める。 */
 function placeArea(width: number, height: number, left = 0, top = 0) {
@@ -64,13 +67,11 @@ const dots = () => [...container.querySelectorAll('[data-path]')];
 const pathsOf = (elements: Element[]) => elements.map((element) => element.getAttribute('data-path'));
 const names = () => [...container.querySelectorAll(`${GRAPH} text`)];
 const textsOf = (elements: Element[]) => elements.map(({ textContent }) => textContent);
-// 乗せた点の名前は、手前にもう 1 つ重なる
-const labelsOf = (elements: Element[]) => [...new Set(textsOf(elements))];
 const ring = () => find(`${GRAPH} .stroke-accent`);
-const groupOf = (circle: Element) => circle.parentElement?.getAttribute('transform') ?? '';
+const groupTransformOf = (circle: Element) => circle.parentElement?.getAttribute('transform') ?? '';
 const lines = () => [...container.querySelectorAll(`${GRAPH} svg > g > line`)];
 const lineBetween = (source: string, target: string) => {
-  const ends = [source, target].map((path) => /translate\((.+?)\)/.exec(groupOf(find(dot(path))))?.[1]).join(' ');
+  const ends = [source, target].map((path) => /translate\((.+?)\)/.exec(groupTransformOf(find(dot(path))))?.[1]).join(' ');
   return lines().find((line) => ['x1', 'y1', 'x2', 'y2'].map((name) => line.getAttribute(name)).join(' ') === ends) ?? null;
 };
 const inferredLine = () => lineBetween('UC-1.md', 'UC-2.md');
@@ -82,7 +83,7 @@ const position = () => {
   const [x = NaN, y = NaN] = (transform().match(/-?[\d.]+/g) ?? []).map(Number);
   return { x, y };
 };
-const diameterOnScreen = (circle: Element) => 2 * Number(circle.getAttribute('r')) * scaleIn(groupOf(circle)) * scale();
+const diameterOnScreen = (circle: Element) => 2 * Number(circle.getAttribute('r')) * scaleIn(groupTransformOf(circle)) * scale();
 const turnWheel = (deltaY: number, at: WheelEventInit = {}) => send(find(`${GRAPH} svg`), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, ...at }));
 
 // どれだけ薄いかは見た目の調整なので、薄くする印と、消す印の有無だけを見る
@@ -101,8 +102,8 @@ describe('開閉', () => {
     await click(GRAPH_BUTTON);
 
     expect(isButtonPressed()).toBe(true);
-    expect(pathsOf(dots())).toEqual(['UC-1.md', 'UC-2.md', '案内.md', '料金.md']);
-    expect(textsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-1 小屋を営む', 'UC-2 宿泊を予約する', '案内', '料金']);
+    expect(pathsOf(dots())).toEqual(['UC-2.md', '案内.md', '料金.md', 'UC-1.md']);
+    expect(textsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-2 宿泊を予約する', '案内', '料金', 'UC-1 小屋を営む']);
   });
 
   it.each(closingWays)('%sで閉じると、本文は、読んでいた文書の読んでいた位置のままになる', async (_, close) => {
@@ -187,6 +188,22 @@ describe('文書を移る', () => {
 
     expect([title(), isGraphOpen()]).toEqual(['小屋を営む', false]);
   });
+
+  it('書き出した HTML で、ブラウザの戻るで前の文書へ戻ると、グラフを閉じる', async () => {
+    await openApp('exportedHtml');
+    await click(GRAPH_BUTTON);
+    await click(dot('UC-2.md'));
+    await click(GRAPH_BUTTON);
+    expect([title(), isGraphOpen()]).toEqual(['宿泊を予約する', true]);
+
+    await act(async () => {
+      const arrived = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+      window.history.back();
+      await arrived;
+    });
+
+    expect([title(), isGraphOpen()]).toEqual(['小屋を営む', false]);
+  });
 });
 
 describe('点の見た目', () => {
@@ -198,7 +215,7 @@ describe('点の見た目', () => {
   });
 
   it('読んでいる文書の点だけを、輪で囲む', async () => {
-    const ringedDots = () => pathsOf(dots().filter((element) => groupOf(element) === groupOf(ring())));
+    const ringedDots = () => pathsOf(dots().filter((element) => groupTransformOf(element) === groupTransformOf(ring())));
     await click(GRAPH_BUTTON);
     expect(ringedDots()).toEqual(['UC-1.md']);
 
@@ -208,10 +225,11 @@ describe('点の見た目', () => {
     expect(ringedDots()).toEqual(['UC-2.md']);
   });
 
-  it('輪を、すべての点より手前に描く', async () => {
+  it('読んでいる文書の点と輪を、ほかのすべての点より手前に描く', async () => {
     await click(GRAPH_BUTTON);
 
-    expect([...container.querySelectorAll(`[data-path], ${GRAPH} .stroke-accent`)].at(-1)).toBe(ring());
+    const dotsAndRing = [...container.querySelectorAll(`[data-path], ${GRAPH} .stroke-accent`)];
+    expect(new Set(dotsAndRing.slice(-2))).toEqual(new Set([ring(), find(dot('UC-1.md'))]));
   });
 });
 
@@ -305,24 +323,18 @@ describe('拡大と縮小', () => {
     expect(diameterOnScreen(ring())).toBeCloseTo(8);
   });
 
-  it('大きく縮小したときだけ、輪が点と線に紛れないように、輪のすぐ下に地の色を敷く', async () => {
-    const underRing = () => ring().previousElementSibling?.classList.contains('stroke-surface') ?? false;
+  it('点のまわりの、ポインターを受ける縁は、0.5 倍では等倍と同じ太さで、いちばん縮小すると、細くなっても残る', async () => {
+    const rimWidth = () => Number(find(dot('UC-1.md')).getAttribute('stroke-width'));
     await click(GRAPH_BUTTON);
-    expect(underRing()).toBe(false);
+    const original = rimWidth();
 
+    await turnWheel(500);
+    expect(scale()).toBeCloseTo(0.5);
+    expect(rimWidth()).toBeCloseTo(original);
     await turnWheel(10000);
 
-    expect(underRing()).toBe(true);
-  });
-
-  it('大きく縮小すると、点のまわりの、ポインターを受ける縁を細くする', async () => {
-    const edgeWidth = () => Number(find(dot('UC-1.md')).getAttribute('stroke-width'));
-    await click(GRAPH_BUTTON);
-    const before = edgeWidth();
-
-    await turnWheel(10000);
-
-    expect(edgeWidth()).toBeLessThan(before);
+    expect(rimWidth()).toBeLessThan(original);
+    expect(rimWidth()).toBeGreaterThan(0);
   });
 
   it('収めるために大きく縮小して開くときは、名前を一瞬も表示しない', async () => {
@@ -340,13 +352,13 @@ describe('拡大と縮小', () => {
 });
 
 describe('ドラッグ', () => {
-  async function dragFrom(target: Element, distance: number, pressed: PointerEventInit = { buttons: 1 }) {
-    await pointer('pointerdown', target, { clientX: 100, ...pressed });
-    await pointer('pointermove', window, { clientX: 100 + distance, ...pressed });
-    await pointer('pointerup', window, { clientX: 100 + distance });
+  async function dragFrom(target: Element, dx: number, dy = 0) {
+    await pointer('pointerdown', target, { clientX: 100, clientY: 100, buttons: 1 });
+    await pointer('pointermove', window, { clientX: 100 + dx, clientY: 100 + dy, buttons: 1 });
+    await pointer('pointerup', window, { clientX: 100 + dx, clientY: 100 + dy });
   }
-  const dragAndClick = async (target: Element, distance: number) => {
-    await dragFrom(target, distance);
+  const dragAndClick = async (target: Element, dx: number, dy = 0) => {
+    await dragFrom(target, dx, dy);
     await send(target, new MouseEvent('click', { bubbles: true }));
   };
 
@@ -371,6 +383,16 @@ describe('ドラッグ', () => {
     await dragAndClick(find(dot('UC-2.md')), distance);
 
     expect(title()).toBe(opened);
+  });
+
+  it('点の上から縦だけに動かしても、図が動き、離したときに文書は開かない', async () => {
+    await click(GRAPH_BUTTON);
+    const before = position();
+
+    await dragAndClick(find(dot('UC-2.md')), 0, 4);
+
+    expect(position().y - before.y).toBeCloseTo(4);
+    expect([title(), isGraphOpen()]).toEqual(['小屋を営む', true]);
   });
 
   it('余白を押して動かすと図が動き、離したあとは、ほかの場所を押したまま動かしても図は動かない', async () => {
@@ -424,13 +446,14 @@ describe('ドラッグ', () => {
   });
 
   it.each([
-    ['右ボタン', { button: 2, buttons: 2 }],
-    ['コンテキストメニューを開く Control+クリック', { ctrlKey: true, buttons: 1 }],
-  ])('%sでは、図を動かさない', async (_, pressed) => {
+    ['右ボタンを押したあとは、左ボタンも押して動かしても', { button: 2, buttons: 2 }, 3],
+    ['コンテキストメニューを開く Control+クリックでは、押したまま動かしても', { ctrlKey: true, buttons: 1 }, 1],
+  ])('%s、図は動かない', async (_, pressed, buttons) => {
     await click(GRAPH_BUTTON);
     const before = transform();
 
-    await dragFrom(find(`${GRAPH} svg`), 40, pressed);
+    await pointer('pointerdown', find(`${GRAPH} svg`), { clientX: 100, ...pressed });
+    await pointer('pointermove', window, { clientX: 140, buttons });
 
     expect(transform()).toBe(before);
   });
@@ -481,7 +504,7 @@ describe('点にポインターを乗せる', () => {
 
     await hover('UC-1.md');
 
-    expect(labelsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-1 小屋を営む', 'UC-2 宿泊を予約する']);
+    expect(textsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-2 宿泊を予約する', 'UC-1 小屋を営む']);
   });
 
   it('乗せた点の名前だけを、下へずらす', async () => {
@@ -489,21 +512,13 @@ describe('点にポインターを乗せる', () => {
 
     await hover('UC-1.md');
 
-    expect(labelsOf(names().filter((name) => /(^|\s)translate-y-/.test(name.getAttribute('class') ?? '')))).toEqual(['UC-1 小屋を営む']);
-  });
-
-  it('乗せた点の名前を、ほかのすべての名前より手前に描く', async () => {
-    await click(GRAPH_BUTTON);
-
-    await hover('UC-1.md');
-
-    expect(names().at(-1)?.textContent).toBe('UC-1 小屋を営む');
+    expect(textsOf(names().filter((name) => /(^|\s)translate-y-/.test(name.getAttribute('class') ?? '')))).toEqual(['UC-1 小屋を営む']);
   });
 
   it('乗せている点の文書が消えたら、ほかの点を薄いままにしない', async () => {
     await click(GRAPH_BUTTON);
     await hover('料金.md');
-    expect(fadedDots()).toEqual(['UC-1.md', 'UC-2.md']);
+    expect(fadedDots()).toEqual(['UC-2.md', 'UC-1.md']);
 
     await act(async () => source.replace({ ...snapshot, files: snapshot.files.filter(({ path }) => path !== '料金.md') }));
 

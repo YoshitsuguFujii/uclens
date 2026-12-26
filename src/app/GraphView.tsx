@@ -133,14 +133,16 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
   const hovered = nodes.some(({ path }) => path === pointed) ? pointed : null;
   const isLit = (edge: GraphEdge) => edge.source === hovered || edge.target === hovered;
   const lit = new Set([hovered, ...edges.filter(isLit).flatMap(({ source, target }) => [source, target])]);
-  const placed = nodes.flatMap((node) => {
-    const point = layout.get(node.path);
-    return point ? [{ node, radius: radiusOf(node), ...point }] : [];
-  });
+  const currentLast = nodes
+    .flatMap((node) => {
+      const point = layout.get(node.path);
+      return point ? [{ node, isCurrent: node.path === currentPath, radius: radiusOf(node), ...point }] : [];
+    })
+    .sort((a, b) => Number(a.isCurrent) - Number(b.isCurrent));
   const isReference = ({ kind }: GraphEdge) => kind === 'reference';
   const referencesFirst = [...edges.filter(isReference), ...edges.filter((edge) => !isReference(edge))];
-  const shrunkRatio = Math.sqrt(scale);
-  const dotRatio = Math.max(shrunkRatio, SMALLEST_DOT_RATIO);
+  const unclampedDotRatio = Math.sqrt(scale);
+  const dotRatio = Math.max(unclampedDotRatio, SMALLEST_DOT_RATIO);
   const dotScale = dotRatio / scale;
   const nameState = (path: string) => {
     if (path === hovered) return 'translate-y-1';
@@ -148,23 +150,6 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
     if (scale < NAMES_SHOWN_FROM_SCALE) return 'opacity-0';
     return hovered === null ? '' : 'opacity-15';
   };
-  const dotGroup = ({ node, x, y }: (typeof placed)[number]) => ({
-    className: `${FADE} ${hovered !== null && !lit.has(node.path) ? 'opacity-25' : ''}`,
-    transform: `translate(${x} ${y}) scale(${dotScale})`,
-  });
-  const nameOf = ({ node, radius, x, y }: (typeof placed)[number], entrance = '') => (
-    <g key={node.path} className="pointer-events-none" transform={`translate(${x} ${y + radius * dotScale}) scale(${1 / scale})`}>
-      <text
-        y="15"
-        textAnchor="middle"
-        strokeWidth="3"
-        strokeLinejoin="round"
-        className={`fill-ink stroke-surface text-[11px] transition-[opacity,translate] duration-150 ease-out [paint-order:stroke] motion-reduce:transition-none ${nameState(node.path)} ${entrance}`}
-      >
-        {node.label}
-      </text>
-    </g>
-  );
 
   return (
     <>
@@ -185,34 +170,44 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
           />
         );
       })}
-      {placed.map((dot) => (
-        <g key={dot.node.path} {...dotGroup(dot)}>
+      {currentLast.map(({ node, isCurrent, radius, x, y }) => (
+        <g
+          key={node.path}
+          className={`${FADE} ${hovered !== null && !lit.has(node.path) ? 'opacity-25' : ''}`}
+          transform={`translate(${x} ${y}) scale(${dotScale})`}
+        >
+          {isCurrent && (
+            <circle r={radius + 4} className="fill-none stroke-accent" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none" />
+          )}
           {/* 縮小した点にもポインターを乗せやすいように、見えない縁でも受ける。縁が太いままだと、混んだ図で隣の点を覆う */}
           <circle
-            data-path={dot.node.path}
-            r={dot.radius}
-            className={`cursor-pointer fill-current stroke-transparent ${colorOf(dot.node)}`}
-            strokeWidth={(10 * shrunkRatio) / dotRatio}
+            data-path={node.path}
+            r={radius}
+            className={`cursor-pointer fill-current stroke-transparent ${colorOf(node)}`}
+            strokeWidth={(10 * unclampedDotRatio) / dotRatio}
             vectorEffect="non-scaling-stroke"
             pointerEvents="all"
-            onPointerEnter={() => setPointed(dot.node.path)}
+            onPointerEnter={() => setPointed(node.path)}
             onPointerLeave={() => setPointed(null)}
-            onClick={() => onOpen(dot.node.path)}
+            onClick={() => onOpen(node.path)}
           >
-            <title>{dot.node.path}</title>
+            <title>{node.path}</title>
           </circle>
         </g>
       ))}
-      {placed.filter(({ node }) => node.path === currentPath).map((dot) => (
-        <g key={dot.node.path} {...dotGroup(dot)} pointerEvents="none">
-          {/* 混んだ図では、輪がまわりの点と線に紛れるので、下に地の色を敷く */}
-          {dotRatio > shrunkRatio && <circle r={dot.radius + 4} className="fill-none stroke-surface" strokeWidth="6" vectorEffect="non-scaling-stroke" />}
-          <circle r={dot.radius + 4} className="fill-none stroke-accent" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      {currentLast.map(({ node, radius, x, y }) => (
+        <g key={node.path} className="pointer-events-none" transform={`translate(${x} ${y + radius * dotScale}) scale(${1 / scale})`}>
+          <text
+            y="15"
+            textAnchor="middle"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            className={`fill-ink stroke-surface text-[11px] transition-[opacity,translate] duration-150 ease-out [paint-order:stroke] motion-reduce:transition-none ${nameState(node.path)}`}
+          >
+            {node.label}
+          </text>
         </g>
       ))}
-      {placed.map((dot) => nameOf(dot))}
-      {/* 並べ替えて最後に描くと、名前が下へ動く途中が途切れるので、同じ名前を重ねて描く */}
-      {placed.filter(({ node }) => node.path === hovered).map((dot) => nameOf(dot, 'starting:translate-y-0 starting:opacity-0'))}
     </>
   );
 }
