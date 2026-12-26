@@ -102,6 +102,12 @@ Markdown files that are not use cases open in the same window.
 
 ![A supporting document with a table](docs/images/en/supporting-document.png)
 
+### See everything at once
+
+Click the graph button in the top bar to see all the documents as dots and the links between them as lines. Use cases with higher goals drift toward the top, and subfunctions toward the bottom. Scroll to zoom and drag to move. Point at a dot to keep only the documents linked to it, and click a dot to open that document. The dot with a ring is the document you are reading.
+
+![Documents as dots, with lines for parent and child use cases and for references](docs/images/en/graph.png)
+
 ### Find a use case
 
 Press ⌘P and type a number or part of a name or tag. Matches by number and name alone come before matches that need a tag.
