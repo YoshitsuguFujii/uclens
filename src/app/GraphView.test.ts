@@ -87,7 +87,7 @@ const diameterOnScreen = (circle: Element) => 2 * Number(circle.getAttribute('r'
 const turnWheel = (deltaY: number, at: WheelEventInit = {}) => send(find(`${GRAPH} svg`), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, ...at }));
 
 // どれだけ薄いかは見た目の調整なので、薄くする印と、消す印の有無だけを見る
-const isFaded = (element: Element | null) => /(^|\s)opacity-/.test(element?.getAttribute('class') ?? '');
+const isDimmedOrHidden = (element: Element | null) => /(^|\s)opacity-/.test(element?.getAttribute('class') ?? '');
 const isHidden = (element: Element) => element.classList.contains('opacity-0');
 
 const closingWays: [string, () => Promise<unknown>][] = [
@@ -103,7 +103,7 @@ describe('開閉', () => {
 
     expect(isButtonPressed()).toBe(true);
     expect(pathsOf(dots())).toEqual(['UC-2.md', '案内.md', '料金.md', 'UC-1.md']);
-    expect(textsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-2 宿泊を予約する', '案内', '料金', 'UC-1 小屋を営む']);
+    expect(textsOf(names().filter((name) => !isDimmedOrHidden(name)))).toEqual(['UC-2 宿泊を予約する', '案内', '料金', 'UC-1 小屋を営む']);
   });
 
   it.each(closingWays)('%sで閉じると、本文は、読んでいた文書の読んでいた位置のままになる', async (_, close) => {
@@ -445,6 +445,18 @@ describe('ドラッグ', () => {
     expect(transform()).toBe(dragged);
   });
 
+  it('ブラウザがドラッグを打ち切ったあとは、押したまま動かしても図は動かない', async () => {
+    await click(GRAPH_BUTTON);
+    await pointer('pointerdown', find(`${GRAPH} svg`), { clientX: 100, buttons: 1 });
+    await pointer('pointermove', window, { clientX: 140, buttons: 1 });
+    const dragged = transform();
+
+    await pointer('pointercancel', window);
+    await pointer('pointermove', window, { clientX: 300, buttons: 1 });
+
+    expect(transform()).toBe(dragged);
+  });
+
   it.each([
     ['右ボタンを押したあとは、左ボタンも押して動かしても', { button: 2, buttons: 2 }, 3],
     ['コンテキストメニューを開く Control+クリックでは、押したまま動かしても', { ctrlKey: true, buttons: 1 }, 1],
@@ -460,9 +472,9 @@ describe('ドラッグ', () => {
 });
 
 describe('点にポインターを乗せる', () => {
-  const fadedDots = () => pathsOf(dots().filter((element) => isFaded(element.parentElement)));
-  const fadedNames = () => textsOf(names().filter(isFaded));
-  const fadedLines = () => ({ inferred: isFaded(inferredLine()), reference: isFaded(referenceLine()) });
+  const fadedDots = () => pathsOf(dots().filter((element) => isDimmedOrHidden(element.parentElement)));
+  const fadedNames = () => textsOf(names().filter(isDimmedOrHidden));
+  const fadedLines = () => ({ inferred: isDimmedOrHidden(inferredLine()), reference: isDimmedOrHidden(referenceLine()) });
   const hover = (path: string) => pointer('pointerover', find(dot(path)));
   const leave = (path: string) => pointer('pointerout', find(dot(path)));
 
@@ -504,7 +516,7 @@ describe('点にポインターを乗せる', () => {
 
     await hover('UC-1.md');
 
-    expect(textsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-2 宿泊を予約する', 'UC-1 小屋を営む']);
+    expect(textsOf(names().filter((name) => !isDimmedOrHidden(name)))).toEqual(['UC-2 宿泊を予約する', 'UC-1 小屋を営む']);
   });
 
   it('乗せた点の名前だけを、下へずらす', async () => {
