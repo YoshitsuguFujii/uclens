@@ -64,10 +64,25 @@ const dots = () => [...container.querySelectorAll('[data-path]')];
 const pathsOf = (elements: Element[]) => elements.map((element) => element.getAttribute('data-path'));
 const names = () => [...container.querySelectorAll(`${GRAPH} text`)];
 const textsOf = (elements: Element[]) => elements.map(({ textContent }) => textContent);
-const inferredLine = () => find(`${GRAPH} svg > g > line[stroke-dasharray]`);
-const referenceLine = () => find(`${GRAPH} svg > g > line:not([stroke-dasharray])`);
-const transform = () => find(`${GRAPH} svg > g`).getAttribute('transform');
-const scale = () => Number(/scale\((.+)\)/.exec(transform() ?? '')?.[1]);
+// 乗せた点の名前は、手前にもう 1 つ重なる
+const labelsOf = (elements: Element[]) => [...new Set(textsOf(elements))];
+const ring = () => find(`${GRAPH} .stroke-accent`);
+const groupOf = (circle: Element) => circle.parentElement?.getAttribute('transform') ?? '';
+const lines = () => [...container.querySelectorAll(`${GRAPH} svg > g > line`)];
+const lineBetween = (source: string, target: string) => {
+  const ends = [source, target].map((path) => /translate\((.+?)\)/.exec(groupOf(find(dot(path))))?.[1]).join(' ');
+  return lines().find((line) => ['x1', 'y1', 'x2', 'y2'].map((name) => line.getAttribute(name)).join(' ') === ends) ?? null;
+};
+const inferredLine = () => lineBetween('UC-1.md', 'UC-2.md');
+const referenceLine = () => lineBetween('案内.md', '料金.md');
+const transform = () => find(`${GRAPH} svg > g`).getAttribute('transform') ?? '';
+const scaleIn = (value: string) => Number(/scale\((.+)\)/.exec(value)?.[1]);
+const scale = () => scaleIn(transform());
+const position = () => {
+  const [x = NaN, y = NaN] = (transform().match(/-?[\d.]+/g) ?? []).map(Number);
+  return { x, y };
+};
+const diameterOnScreen = (circle: Element) => 2 * Number(circle.getAttribute('r')) * scaleIn(groupOf(circle)) * scale();
 const turnWheel = (deltaY: number, at: WheelEventInit = {}) => send(find(`${GRAPH} svg`), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, ...at }));
 
 // どれだけ薄いかは見た目の調整なので、薄くする印と、消す印の有無だけを見る
@@ -183,7 +198,7 @@ describe('点の見た目', () => {
   });
 
   it('読んでいる文書の点だけを、輪で囲む', async () => {
-    const ringedDots = () => pathsOf(dots().filter((element) => element.parentElement?.querySelector('.stroke-accent')));
+    const ringedDots = () => pathsOf(dots().filter((element) => groupOf(element) === groupOf(ring())));
     await click(GRAPH_BUTTON);
     expect(ringedDots()).toEqual(['UC-1.md']);
 
@@ -192,15 +207,30 @@ describe('点の見た目', () => {
 
     expect(ringedDots()).toEqual(['UC-2.md']);
   });
-});
 
-describe('線の重なり', () => {
-  it('参照の線を、上位・下位の線の下に描く', async () => {
+  it('輪を、すべての点より手前に描く', async () => {
     await click(GRAPH_BUTTON);
 
+    expect([...container.querySelectorAll(`[data-path], ${GRAPH} .stroke-accent`)].at(-1)).toBe(ring());
+  });
+});
+
+describe('線の描き分け', () => {
+  const statedLine = () => lineBetween('UC-1.md', 'UC-3.md');
+
+  beforeEach(async () => {
+    const stated = { path: 'UC-3.md', text: '# UC-3: 食事を用意する\n\n- 上位の UC: [UC-1](UC-1.md)\n\n## 主成功シナリオ\n\n1. 料理人が献立を決める。' };
+    await act(async () => source.replace({ ...snapshot, files: [...snapshot.files, stated] }));
+    await click(GRAPH_BUTTON);
+  });
+
+  it('参照の線を、明記された上位・下位の線と、推定した上位・下位の線の下に描く', () => {
     // 後に描いた線が上に重なる
-    const lines = [...container.querySelectorAll(`${GRAPH} svg > g > line`)];
-    expect(lines).toEqual([referenceLine(), inferredLine()]);
+    expect(lines()).toEqual([referenceLine(), statedLine(), inferredLine()]);
+  });
+
+  it('推定した上位・下位の線だけを、破線にする', () => {
+    expect(lines().filter((line) => line.hasAttribute('stroke-dasharray'))).toEqual([inferredLine()]);
   });
 });
 
@@ -230,10 +260,10 @@ describe('拡大と縮小', () => {
     const pointer = { clientX: 600, clientY: 200 };
     placeArea(1000, 800, area.left, area.top);
     await click(GRAPH_BUTTON);
-    const underPointer = () => {
-      const [x = NaN, y = NaN] = (transform()?.match(/-?[\d.]+/g) ?? []).map(Number);
-      return { x: (pointer.clientX - area.left - x) / scale(), y: (pointer.clientY - area.top - y) / scale() };
-    };
+    const underPointer = () => ({
+      x: (pointer.clientX - area.left - position().x) / scale(),
+      y: (pointer.clientY - area.top - position().y) / scale(),
+    });
     const before = { scale: scale(), under: underPointer() };
 
     await turnWheel(-100, pointer);
@@ -255,6 +285,44 @@ describe('拡大と縮小', () => {
     await turnWheel(-2);
 
     expect(names().some(isHidden)).toBe(false);
+  });
+
+  it('等倍では、点をもとの大きさのまま描く', async () => {
+    await click(GRAPH_BUTTON);
+
+    expect(scale()).toBe(1);
+    expect(dots().map(diameterOnScreen)).toEqual(dots().map((element) => 2 * Number(element.getAttribute('r'))));
+  });
+
+  it('どれだけ縮小しても、いちばん小さい、つながりの無い点は直径 4px、それを囲む輪は直径 8px に留める', async () => {
+    await act(async () => source.replace({ ...snapshot, files: [...snapshot.files, { path: '索引.md', text: '# 索引' }] }));
+    await click('aside nav button[title="索引.md"]');
+    await click(GRAPH_BUTTON);
+
+    await turnWheel(10000);
+
+    expect(Math.min(...dots().map(diameterOnScreen))).toBeCloseTo(4);
+    expect(diameterOnScreen(ring())).toBeCloseTo(8);
+  });
+
+  it('大きく縮小したときだけ、輪が点と線に紛れないように、輪のすぐ下に地の色を敷く', async () => {
+    const underRing = () => ring().previousElementSibling?.classList.contains('stroke-surface') ?? false;
+    await click(GRAPH_BUTTON);
+    expect(underRing()).toBe(false);
+
+    await turnWheel(10000);
+
+    expect(underRing()).toBe(true);
+  });
+
+  it('大きく縮小すると、点のまわりの、ポインターを受ける縁を細くする', async () => {
+    const edgeWidth = () => Number(find(dot('UC-1.md')).getAttribute('stroke-width'));
+    await click(GRAPH_BUTTON);
+    const before = edgeWidth();
+
+    await turnWheel(10000);
+
+    expect(edgeWidth()).toBeLessThan(before);
   });
 
   it('収めるために大きく縮小して開くときは、名前を一瞬も表示しない', async () => {
@@ -317,6 +385,30 @@ describe('ドラッグ', () => {
     expect(transform()).toBe(after);
   });
 
+  it('押したまま何度動かしても、図は、ポインターが縦と横に動いた分だけ、同じ向きへ動く', async () => {
+    await click(GRAPH_BUTTON);
+    const before = position();
+
+    await pointer('pointerdown', find(`${GRAPH} svg`), { clientX: 100, clientY: 100, buttons: 1 });
+    await pointer('pointermove', window, { clientX: 130, clientY: 80, buttons: 1 });
+    await pointer('pointermove', window, { clientX: 80, clientY: 150, buttons: 1 });
+
+    expect(position().x - before.x).toBeCloseTo(-20);
+    expect(position().y - before.y).toBeCloseTo(50);
+  });
+
+  it('ドラッグが始まったあとは、4px に満たない動きにも、図が付いてくる', async () => {
+    await click(GRAPH_BUTTON);
+    await pointer('pointerdown', find(`${GRAPH} svg`), { clientX: 100, clientY: 100, buttons: 1 });
+    await pointer('pointermove', window, { clientX: 140, clientY: 100, buttons: 1 });
+    const before = position();
+
+    await pointer('pointermove', window, { clientX: 141, clientY: 102, buttons: 1 });
+
+    expect(position().x - before.x).toBeCloseTo(1);
+    expect(position().y - before.y).toBeCloseTo(2);
+  });
+
   it.each([
     ['どのボタンも押していなければ', 0],
     ['右ボタンだけを押していれば', 2],
@@ -351,7 +443,7 @@ describe('点にポインターを乗せる', () => {
   const hover = (path: string) => pointer('pointerover', find(dot(path)));
   const leave = (path: string) => pointer('pointerout', find(dot(path)));
 
-  it('その文書のパスが出る', async () => {
+  it('乗せたときにブラウザが出す説明として、点に、その文書のパスを付けておく', async () => {
     await click(GRAPH_BUTTON);
 
     expect(find(`${dot('案内.md')} > title`).textContent).toBe('案内.md');
@@ -389,7 +481,7 @@ describe('点にポインターを乗せる', () => {
 
     await hover('UC-1.md');
 
-    expect(textsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-1 小屋を営む', 'UC-2 宿泊を予約する']);
+    expect(labelsOf(names().filter((name) => !isFaded(name)))).toEqual(['UC-1 小屋を営む', 'UC-2 宿泊を予約する']);
   });
 
   it('乗せた点の名前だけを、下へずらす', async () => {
@@ -397,7 +489,15 @@ describe('点にポインターを乗せる', () => {
 
     await hover('UC-1.md');
 
-    expect(textsOf(names().filter((name) => /(^|\s)translate-y-/.test(name.getAttribute('class') ?? '')))).toEqual(['UC-1 小屋を営む']);
+    expect(labelsOf(names().filter((name) => /(^|\s)translate-y-/.test(name.getAttribute('class') ?? '')))).toEqual(['UC-1 小屋を営む']);
+  });
+
+  it('乗せた点の名前を、ほかのすべての名前より手前に描く', async () => {
+    await click(GRAPH_BUTTON);
+
+    await hover('UC-1.md');
+
+    expect(names().at(-1)?.textContent).toBe('UC-1 小屋を営む');
   });
 
   it('乗せている点の文書が消えたら、ほかの点を薄いままにしない', async () => {
