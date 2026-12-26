@@ -86,7 +86,7 @@ export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProp
 
 function useDrag(onMove: (dx: number, dy: number) => void) {
   const [grabbedAt, setGrabbedAt] = useState<GraphPoint | null>(null);
-  const isDragged = useRef(false);
+  const hasDragged = useRef(false);
   const moveBy = useEffectEvent(onMove);
 
   // pointer capture を使うと、click が、押した点ではなく capture した要素に届く
@@ -97,8 +97,8 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
     const move = ({ buttons, clientX: x, clientY: y }: PointerEvent) => {
       // メニューが開いたときや、ほかのボタンも押しているときは、離した知らせが届かないことがある
       if (!(buttons & 1)) return release();
-      if (!isDragged.current && Math.hypot(x - last.x, y - last.y) < DRAG_THRESHOLD) return;
-      isDragged.current = true;
+      if (!hasDragged.current && Math.hypot(x - last.x, y - last.y) < DRAG_THRESHOLD) return;
+      hasDragged.current = true;
       moveBy(x - last.x, y - last.y);
       last = { x, y };
     };
@@ -115,13 +115,13 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
   return {
     grabbedAt,
     grab: ({ button, ctrlKey, clientX: x, clientY: y }: ReactPointerEvent) => {
-      isDragged.current = false;
+      hasDragged.current = false;
       // macOS の Control+クリックは、左ボタンのまま、コンテキストメニューを開く
       if (button !== 0 || ctrlKey) return;
       setGrabbedAt({ x, y });
     },
     /** 離した直後の click からも、ドラッグの終わりかどうかが分かる。 */
-    wasDragged: () => isDragged.current,
+    wasDragged: () => hasDragged.current,
   };
 }
 
