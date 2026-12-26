@@ -8,7 +8,6 @@ const MAX_SCALE = 4;
 /** 点の下と左右にはみ出す名前の分も空ける。 */
 const MARGIN = { x: 90, y: 50 };
 
-/** 全体を領域の中央に収める。小さな図は、等倍より大きくしない。 */
 export function fitInto({ width, height }: { width: number; height: number }, points: GraphPoint[]): GraphTransform {
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);

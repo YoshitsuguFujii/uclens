@@ -1,7 +1,7 @@
 import type { Level, Relation } from './model';
 import type { Workspace } from './workspace';
 
-/** level は、レベルの書かれていない UC と、補助資料では null。degree は、つながる線の数。 */
+/** level は、レベルの書かれていない UC と、補助資料では null。 */
 export type GraphNode = { path: string; label: string; level: Level | null; kind: 'useCase' | 'document'; degree: number };
 
 export type GraphEdge = { source: string; target: string; kind: 'stated' | 'inferred' | 'reference' };
@@ -9,7 +9,6 @@ export type GraphEdge = { source: string; target: string; kind: 'stated' | 'infe
 /** 線は、1 組の文書に 1 本。 */
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[] };
 
-/** 同じ組の文書に複数の関係があるときは、先に並べたものを線にする。 */
 const EDGE_PRIORITY = ['stated', 'inferred', 'reference'] as const satisfies GraphEdge['kind'][];
 
 export function buildGraph({ useCases, plainDocuments, relations }: Workspace): Graph {

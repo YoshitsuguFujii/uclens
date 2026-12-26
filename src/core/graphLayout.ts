@@ -7,7 +7,7 @@ export type GraphLayout = ReadonlyMap<string, GraphPoint>;
 
 type PlacedNode = SimulationNodeDatum & { path: string; level: Level | null };
 
-/** 目的の高い UC ほど上へ寄せる。つながりの近さも効くので、段には並ばない。 */
+/** レベルごとの段には並ばない。縦の位置には、つながりの近さも効く。 */
 export function layOutGraph({ nodes, edges }: Graph): GraphLayout {
   const placed = nodes.map(({ path, level }): PlacedNode => ({ path, level }));
   // 点が増えるほど全体が広がるので、段差も同じ割合で広げないと、レベルの上下が見えなくなる
@@ -23,7 +23,6 @@ export function layOutGraph({ nodes, edges }: Graph): GraphLayout {
   return new Map(placed.map(({ path, x = 0, y = 0 }) => [path, { x, y }]));
 }
 
-/** ユーザー目的（海面）と、レベルの無い文書を 0 とする。 */
 function levelsBelowSea(level: Level | null): number {
   return level === null ? 0 : LEVEL_ORDER.indexOf(level) - LEVEL_ORDER.indexOf('userGoal');
 }

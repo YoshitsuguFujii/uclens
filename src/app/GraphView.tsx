@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { buildGraph, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
 import { layOutGraph, type GraphLayout, type GraphPoint } from '../core/graphLayout';
 import { topOf } from '../core/model';
@@ -7,8 +7,7 @@ import { isHandledByInputMethod } from './inputMethod';
 import { LEVELS } from './level';
 import { useReader } from './ReaderContext';
 
-/** これより縮小すると、隣の点の名前と重なる。 */
-const NAMES_SHOWN_FROM = 0.8;
+const NAMES_SHOWN_FROM_SCALE = 0.8;
 const DRAG_THRESHOLD = 4;
 const FADE = 'transition-opacity duration-150 ease-out motion-reduce:transition-none';
 
@@ -60,15 +59,12 @@ export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProp
   return (
     <section aria-label="文書のつながり" className="absolute inset-0 z-5 bg-surface select-none print:hidden">
       <svg ref={area} className={`size-full touch-none ${grabbedAt ? 'cursor-grabbing **:cursor-grabbing' : 'cursor-grab'}`} onPointerDown={grab}>
-        <g
-          transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}
-          style={{ '--dot-scale': transform.scale ** -0.5 } as CSSProperties}
-        >
+        <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
           <Marks
             graph={graph}
             layout={layout}
             currentPath={currentPath}
-            showsNames={transform.scale >= NAMES_SHOWN_FROM}
+            scale={transform.scale}
             onOpen={(path) => {
               if (!wasDragged()) navigate(topOf(path));
             }}
@@ -118,9 +114,9 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
   };
 }
 
-type MarksProps = { graph: Graph; layout: GraphLayout; currentPath: string; showsNames: boolean; onOpen: (path: string) => void };
+type MarksProps = { graph: Graph; layout: GraphLayout; currentPath: string; scale: number; onOpen: (path: string) => void };
 
-function Marks({ graph: { nodes, edges }, layout, currentPath, showsNames, onOpen }: MarksProps) {
+function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: MarksProps) {
   const [pointed, setPointed] = useState<string | null>(null);
   // 乗せている間に文書が消えると、離れた知らせが届かない
   const hovered = nodes.some(({ path }) => path === pointed) ? pointed : null;
@@ -130,10 +126,11 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, showsNames, onOpe
     const point = layout.get(node.path);
     return point ? [{ node, radius: radiusOf(node), ...point }] : [];
   });
+  const dotScale = scale ** -0.5;
   const nameState = (path: string) => {
     if (path === hovered) return 'translate-y-1';
     if (lit.has(path)) return '';
-    if (!showsNames) return 'opacity-0';
+    if (scale < NAMES_SHOWN_FROM_SCALE) return 'opacity-0';
     return hovered === null ? '' : 'opacity-15';
   };
 
@@ -160,7 +157,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, showsNames, onOpe
         <g
           key={node.path}
           className={`${FADE} ${hovered !== null && !lit.has(node.path) ? 'opacity-25' : ''}`}
-          style={{ transform: `translate(${x}px, ${y}px) scale(var(--dot-scale))` }}
+          transform={`translate(${x} ${y}) scale(${dotScale})`}
         >
           {node.path === currentPath && (
             <circle r={radius + 4} className="fill-none stroke-accent" strokeWidth="2" vectorEffect="non-scaling-stroke" />
@@ -180,12 +177,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, showsNames, onOpe
         </g>
       ))}
       {placed.map(({ node, radius, x, y }) => (
-        <g
-          key={node.path}
-          className="pointer-events-none"
-          // --dot-scale を 2 回掛けると、図の倍率が打ち消され、名前はいつも同じ大きさになる
-          style={{ transform: `translate(${x}px, ${y}px) scale(var(--dot-scale)) translateY(${radius}px) scale(var(--dot-scale))` }}
-        >
+        <g key={node.path} className="pointer-events-none" transform={`translate(${x} ${y + radius * dotScale}) scale(${1 / scale})`}>
           <text
             y="15"
             textAnchor="middle"
