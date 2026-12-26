@@ -6,6 +6,8 @@ import type { Workspace } from '../core/workspace';
 export type ReaderContextValue = {
   workspace: Workspace;
   navigate: (destination: Destination) => void;
+  /** 読んでいる文書を選んだときは、読んでいた位置を変えずに、その文書を見せる。 */
+  openDocument: (path: string) => void;
   /** サイドバーの一覧に効く。開いている文書は変えない。 */
   filter: DocumentFilter;
   setFilter: (filter: DocumentFilter) => void;

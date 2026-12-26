@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
-import { topOf, type SupportingDocument, type UseCase } from '../core/model';
+import type { SupportingDocument, UseCase } from '../core/model';
 import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode } from '../core/tree';
 import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
@@ -13,13 +13,14 @@ import { LEVELS } from './level';
 import { Logo } from './Logo';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
+import { SegmentedControl } from './SegmentedControl';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 
-type SidebarProps = { currentPath: string; host: Host };
+type SidebarProps = { currentPath: string; host: Host; isGraphOpen: boolean; onOpenGraph: () => void; onCloseGraph: () => void };
 
-export function Sidebar({ currentPath, host }: SidebarProps) {
+export function Sidebar({ currentPath, host, isGraphOpen, onOpenGraph, onCloseGraph }: SidebarProps) {
   const { workspace, filter, setFilter } = useReader();
   const tree = useRef<HTMLElement>(null);
   const isCategorized = hasCategories(workspace.useCases);
@@ -42,8 +43,19 @@ export function Sidebar({ currentPath, host }: SidebarProps) {
   return (
     <aside className="flex w-[330px] flex-none flex-col border-r border-line bg-side print:hidden">
       {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。ボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる */}
-      <div data-tauri-drag-region className={`flex h-[38px] flex-none items-center ${host === 'app' ? 'pb-1.5 pl-[82px]' : 'pl-2.5'}`}>
+      <div data-tauri-drag-region className={`flex h-[38px] flex-none items-center pr-2.5 ${host === 'app' ? 'pb-1.5 pl-[82px]' : 'pl-2.5'}`}>
         <Logo />
+        <span className="ml-auto flex">
+          <SegmentedControl
+            label="本文とグラフの切り替え"
+            options={[
+              { value: 'text', label: '本文' },
+              { value: 'graph', label: 'グラフ' },
+            ]}
+            selected={isGraphOpen ? 'graph' : 'text'}
+            onSelect={(shown) => (shown === 'graph' ? onOpenGraph() : onCloseGraph())}
+          />
+        </span>
       </div>
       <div className="flex-none border-b border-line px-2.5 pb-2.5">
         <input
@@ -181,7 +193,7 @@ function LevelGroups({ directory, useCases, currentPath }: LevelGroupsProps) {
 }
 
 function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
-  const { navigate } = useReader();
+  const { openDocument } = useReader();
   return documents.map((document) => {
     const { path, title } = document;
     const isCurrent = path === currentPath;
@@ -193,9 +205,7 @@ function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
         aria-current={isCurrent ? 'page' : undefined}
         className="flex min-h-[26px] w-full items-start gap-1.5 rounded-md py-[3px] pr-1 leading-5 hover:bg-hover aria-[current]:bg-selected"
         style={{ paddingLeft: indentation(indent) }}
-        onClick={() => {
-          if (!isCurrent) navigate(topOf(path));
-        }}
+        onClick={() => openDocument(path)}
       >
         <span className="mt-px flex-none">
           <DocumentTile document={document} />

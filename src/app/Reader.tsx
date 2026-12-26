@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { NO_FILTER } from '../core/filter';
 import { topOf, type Destination } from '../core/model';
 import type { ScenarioView } from '../core/scenario';
@@ -6,6 +7,7 @@ import { findDocument, type Workspace } from '../core/workspace';
 import { branchKey, branchesToOpen } from './branches';
 import { DocumentView } from './DocumentView';
 import { FindBar } from './FindBar';
+import { GraphView } from './GraphView';
 import { arrivalOf, goBack, goForward, startHistory, visit, type History } from './history';
 import type { Host } from './host';
 import { QuickOpen } from './QuickOpen';
@@ -35,10 +37,13 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState(NO_FILTER);
   const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
+  const [graphOpenedAt, setGraphOpenedAt] = useState<History | null>(null);
   const [readingSettings, setReadingSettings] = useReadingSettings();
   const main = useRef<HTMLElement>(null);
   const keyEnvironment = { host, isMac: navigator.userAgent.includes('Mac') };
 
+  // 文書を移ると履歴が変わるので、どの移り方でもグラフは閉じる
+  const isGraphOpen = graphOpenedAt === history;
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
   const openBranch = useCallback((key: string) => setOpenBranches((current) => new Set(current).add(key)), []);
@@ -54,6 +59,12 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
     if (!(main.current.ownerDocument.activeElement instanceof HTMLInputElement)) main.current.focus({ preventScroll: true });
   }, [history]);
 
+  const closeGraph = useCallback(() => {
+    // 本文の inert が外れてからでないと、フォーカスを移せない
+    flushSync(() => setGraphOpenedAt(null));
+    main.current?.focus({ preventScroll: true });
+  }, []);
+
   const context = useMemo(() => {
     const navigate = (destination: Destination) => {
       branchesToOpen(destination).forEach(openBranch);
@@ -61,8 +72,12 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
       const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
       setHistory((current) => visit(current, visible, leavingScrollTop));
     };
-    return { workspace, navigate, filter, setFilter };
-  }, [workspace, view, openBranch, filter]);
+    const openDocument = (selected: string) => {
+      if (selected !== path) navigate(topOf(selected));
+      else closeGraph();
+    };
+    return { workspace, navigate, openDocument, filter, setFilter };
+  }, [workspace, view, openBranch, filter, path, closeGraph]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);
@@ -82,7 +97,12 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   };
   const openFind = () => {
     setOpenPanel(null);
+    setGraphOpenedAt(null);
     find.open();
+  };
+  const openGraph = () => {
+    find.close();
+    setGraphOpenedAt(history);
   };
   useShortcuts(keyEnvironment, (shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
@@ -107,7 +127,7 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   return (
     <ReaderContext value={context}>
       <div className="flex h-full print:block">
-        <Sidebar currentPath={path} host={host} />
+        <Sidebar currentPath={path} host={host} isGraphOpen={isGraphOpen} onOpenGraph={openGraph} onCloseGraph={closeGraph} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}
@@ -130,7 +150,7 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
           />
           {children}
           <div className="relative min-h-0 flex-1">
-            <main ref={main} tabIndex={-1} className="h-full overflow-auto px-7 pt-6 pb-24 outline-none print:overflow-visible print:p-0">
+            <main ref={main} tabIndex={-1} inert={isGraphOpen} className="h-full overflow-auto px-7 pt-6 pb-24 outline-none print:overflow-visible print:p-0">
               {document?.kind === 'useCase' && (
                 <UseCasePage
                   key={path}
@@ -148,6 +168,7 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
                 </p>
               )}
             </main>
+            {isGraphOpen && <GraphView currentPath={path} isBehindPanel={openPanel !== null} onClose={closeGraph} />}
             {find.isOpen && <FindBar find={find} isBehindPanel={openPanel !== null} />}
           </div>
         </div>

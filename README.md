@@ -9,6 +9,7 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 - Shows each extension as a branch under the step it belongs to, and opens it in place
 - Follows references in the text such as "Return to step 2" or "2b2", and links between documents
 - Shows the parent and child use cases, and the documents that refer to the current one
+- Shows all the documents and the links between them as a graph, and opens a document from its dot
 - Groups use cases by business area, based on directories, and filters them by tag or text
 - Updates the view when a file changes
 
@@ -100,6 +101,12 @@ Click the link next to the primary actor, 「アクターと境界を図で見�
 Markdown files that are not use cases open in the same window.
 
 ![A supporting document with a table](docs/images/en/supporting-document.png)
+
+### See everything at once
+
+Click 「グラフ」 next to the logo to see all the documents as dots and the links between them as lines. Use cases with higher goals drift toward the top, and subfunctions toward the bottom. Scroll to zoom and drag to move. Point at a dot to fade everything except that document and the documents linked to it, and click a dot to open that document. The dot with a ring is the document you are reading.
+
+![Documents as dots, with lines for parent and child use cases and for references](docs/images/en/graph.png)
 
 ### Find a use case
 
