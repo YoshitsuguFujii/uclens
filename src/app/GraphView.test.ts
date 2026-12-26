@@ -98,7 +98,7 @@ const closingWays: [string, () => Promise<unknown>][] = [
 ];
 
 describe('開閉', () => {
-  it('ボタンを押すと、すべての文書の点と名前を表示する', async () => {
+  it('等倍で収まるときは、ボタンを押すと、すべての文書の点と名前を表示する', async () => {
     await click(GRAPH_BUTTON);
 
     expect(isButtonPressed()).toBe(true);
@@ -291,7 +291,7 @@ describe('拡大と縮小', () => {
     expect(underPointer().y).toBeCloseTo(before.under.y);
   });
 
-  it('倍率が 0.8 を下回ると名前を消し、上回ると、また表示する', async () => {
+  it('点に乗せていなければ、倍率が 0.8 を下回ると名前を消し、上回ると、また表示する', async () => {
     await click(GRAPH_BUTTON);
 
     await turnWheel(160);
@@ -376,7 +376,7 @@ describe('ドラッグ', () => {
 
   it.each([
     ['3px までのぶれは、クリックとして扱い、文書を開く', 3, '宿泊を予約する'],
-    ['4px 動かすと、ドラッグとして扱い、文書を開かない', 4, '小屋を営む'],
+    ['4px の動きは、ドラッグとして扱い、文書を開かない', 4, '小屋を営む'],
   ])('点を押している間の %s', async (_, distance, opened) => {
     await click(GRAPH_BUTTON);
 
@@ -484,7 +484,7 @@ describe('点にポインターを乗せる', () => {
     expect(find(`${dot('案内.md')} > title`).textContent).toBe('案内.md');
   });
 
-  it('つながらない点とその名前だけを、消さずに薄くし、離すと戻す', async () => {
+  it('名前を出す倍率では、つながらない点とその名前だけを、消さずに薄くし、離すと戻す', async () => {
     await click(GRAPH_BUTTON);
 
     await hover('UC-1.md');
