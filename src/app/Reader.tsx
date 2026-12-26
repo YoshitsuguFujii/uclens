@@ -59,6 +59,12 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
     if (!(main.current.ownerDocument.activeElement instanceof HTMLInputElement)) main.current.focus({ preventScroll: true });
   }, [history]);
 
+  const closeGraph = useCallback(() => {
+    // 本文の inert が外れてからでないと、フォーカスを移せない
+    flushSync(() => setGraphOpenedAt(null));
+    main.current?.focus({ preventScroll: true });
+  }, []);
+
   const context = useMemo(() => {
     const navigate = (destination: Destination) => {
       branchesToOpen(destination).forEach(openBranch);
@@ -66,8 +72,12 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
       const visible = visibleDestination(destination, findDocument(workspace, destination.path), view);
       setHistory((current) => visit(current, visible, leavingScrollTop));
     };
-    return { workspace, navigate, filter, setFilter };
-  }, [workspace, view, openBranch, filter]);
+    const openDocument = (selected: string) => {
+      if (selected !== path) navigate(topOf(selected));
+      else if (isGraphOpen) closeGraph();
+    };
+    return { workspace, navigate, openDocument, filter, setFilter };
+  }, [workspace, view, openBranch, filter, path, isGraphOpen, closeGraph]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);
@@ -93,11 +103,6 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   const openGraph = () => {
     find.close();
     setGraphOpenedAt(history);
-  };
-  const closeGraph = () => {
-    // 本文の inert が外れてからでないと、フォーカスを移せない
-    flushSync(() => setGraphOpenedAt(null));
-    main.current?.focus({ preventScroll: true });
   };
   useShortcuts(keyEnvironment, (shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる

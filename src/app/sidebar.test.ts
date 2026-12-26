@@ -94,6 +94,16 @@ it('パンくずに、カテゴリがあればスコープとカテゴリを、�
   expect(breadcrumbs()).toBe('hut›予約›UC-2 宿泊を予約する');
 });
 
+it('読んでいる文書の行を押しても、本文は読んでいた位置のままになる', async () => {
+  await openApp([useCase('UC-1.md', '小屋を営む')]);
+  const main = container.querySelector('main');
+  if (main) main.scrollTop = 120;
+
+  await click(TREE, 'UC-1');
+
+  expect(main?.scrollTop).toBe(120);
+});
+
 describe('スコープとカテゴリの見出し', () => {
   const titles = () => groupHeaders().map((header) => [labelOf(header), header.getAttribute('title')]);
 

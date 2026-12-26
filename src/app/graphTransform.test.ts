@@ -58,11 +58,12 @@ describe('拡大と縮小', () => {
     expect(zoomAt(atLimit, { x: 0, y: 0 }, factor)).toEqual(atLimit);
   });
 
-  it('上へ回すと拡大、下へ回すと縮小し、ピンチは同じ量でもスクロールより大きく変わる', () => {
-    const scrolled = zoomFactorOf({ deltaY: -10, ctrlKey: false });
-
-    expect(scrolled).toBeGreaterThan(1);
+  it('ホイールを上へ回すと拡大し、下へ回すと縮小する', () => {
+    expect(zoomFactorOf({ deltaY: -10, ctrlKey: false })).toBeGreaterThan(1);
     expect(zoomFactorOf({ deltaY: 10, ctrlKey: false })).toBeLessThan(1);
-    expect(zoomFactorOf({ deltaY: -10, ctrlKey: true })).toBeGreaterThan(scrolled);
+  });
+
+  it('ピンチは、同じ量のスクロールより、倍率を大きく変える', () => {
+    expect(zoomFactorOf({ deltaY: -10, ctrlKey: true })).toBeGreaterThan(zoomFactorOf({ deltaY: -10, ctrlKey: false }));
   });
 });

@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { buildGraph, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
 import { layOutGraph, type GraphLayout, type GraphPoint } from '../core/graphLayout';
-import { topOf } from '../core/model';
 import { fitInto, zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
 import { isHandledByInputMethod } from './inputMethod';
 import { LEVELS } from './level';
@@ -20,12 +19,12 @@ const EDGE_STYLES: Record<GraphEdge['kind'], { label: string; className: string;
 type GraphViewProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };
 
 export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProps) {
-  const { workspace, navigate } = useReader();
+  const { workspace, openDocument } = useReader();
   const graph = useMemo(() => buildGraph(workspace), [workspace]);
   const layout = useMemo(() => layOutGraph(graph), [graph]);
   const area = useRef<SVGSVGElement>(null);
-  const [transform, setTransform] = useState<GraphTransform>({ x: 0, y: 0, scale: 1 });
-  const { grabbedAt, grab, wasDragged } = useDrag((dx, dy) => setTransform(({ x, y, scale }) => ({ x: x + dx, y: y + dy, scale })));
+  const [transform, setTransform] = useState<GraphTransform | null>(null);
+  const { grabbedAt, grab, wasDragged } = useDrag((dx, dy) => setTransform((current) => current && { ...current, x: current.x + dx, y: current.y + dy }));
 
   const showWhole = useEffectEvent(() => {
     if (area.current) setTransform(fitInto(area.current.getBoundingClientRect(), [...layout.values()]));
@@ -40,10 +39,16 @@ export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProp
       event.preventDefault();
       const { left, top } = element.getBoundingClientRect();
       const pointer = { x: event.clientX - left, y: event.clientY - top };
-      setTransform((current) => zoomAt(current, pointer, zoomFactorOf(event)));
+      setTransform((current) => current && zoomAt(current, pointer, zoomFactorOf(event)));
     };
+    // Safari は、これを止めないと、ピンチでページ全体を拡大し、wheel を届けない
+    const keepPageSize = (event: Event) => event.preventDefault();
     element.addEventListener('wheel', zoom, { passive: false });
-    return () => element.removeEventListener('wheel', zoom);
+    element.addEventListener('gesturestart', keepPageSize);
+    return () => {
+      element.removeEventListener('wheel', zoom);
+      element.removeEventListener('gesturestart', keepPageSize);
+    };
   }, []);
 
   useEffect(() => {
@@ -59,17 +64,19 @@ export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProp
   return (
     <section aria-label="文書のつながり" className="absolute inset-0 z-5 bg-surface select-none print:hidden">
       <svg ref={area} className={`size-full touch-none ${grabbedAt ? 'cursor-grabbing **:cursor-grabbing' : 'cursor-grab'}`} onPointerDown={grab}>
-        <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
-          <Marks
-            graph={graph}
-            layout={layout}
-            currentPath={currentPath}
-            scale={transform.scale}
-            onOpen={(path) => {
-              if (!wasDragged()) navigate(topOf(path));
-            }}
-          />
-        </g>
+        {transform && (
+          <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
+            <Marks
+              graph={graph}
+              layout={layout}
+              currentPath={currentPath}
+              scale={transform.scale}
+              onOpen={(path) => {
+                if (!wasDragged()) openDocument(path);
+              }}
+            />
+          </g>
+        )}
       </svg>
       <Legend />
     </section>
@@ -85,13 +92,15 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
   useEffect(() => {
     if (!grabbedAt) return;
     let last = grabbedAt;
-    const move = ({ clientX: x, clientY: y }: PointerEvent) => {
+    const release = () => setGrabbedAt(null);
+    const move = ({ buttons, clientX: x, clientY: y }: PointerEvent) => {
+      // メニューが開いたときなど、離した知らせが届かないことがある
+      if (buttons === 0) return release();
       if (!isDragged.current && Math.hypot(x - last.x, y - last.y) < DRAG_THRESHOLD) return;
       isDragged.current = true;
       moveBy(x - last.x, y - last.y);
       last = { x, y };
     };
-    const release = () => setGrabbedAt(null);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
@@ -104,9 +113,10 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
 
   return {
     grabbedAt,
-    grab: ({ button, clientX: x, clientY: y }: ReactPointerEvent) => {
-      if (button !== 0) return;
+    grab: ({ button, ctrlKey, clientX: x, clientY: y }: ReactPointerEvent) => {
       isDragged.current = false;
+      // macOS の Control+クリックは、左ボタンのまま、コンテキストメニューを開く
+      if (button !== 0 || ctrlKey) return;
       setGrabbedAt({ x, y });
     },
     /** 離した直後の click からも、ドラッグの終わりかどうかが分かる。 */
@@ -166,7 +176,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
           <circle
             data-path={node.path}
             r={radius}
-            className={`cursor-pointer fill-current stroke-transparent ${node.level ? LEVELS[node.level].color : 'text-document'}`}
+            className={`cursor-pointer fill-current stroke-transparent ${colorOf(node)}`}
             strokeWidth="10"
             vectorEffect="non-scaling-stroke"
             pointerEvents="all"
@@ -191,6 +201,11 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
       ))}
     </>
   );
+}
+
+function colorOf({ kind, level }: GraphNode): string {
+  if (kind === 'document') return 'text-document';
+  return level ? LEVELS[level].color : 'text-muted';
 }
 
 function radiusOf({ degree }: GraphNode): number {

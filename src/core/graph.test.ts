@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildGraph } from './graph';
-import type { MarkdownFile } from './snapshot';
+import type { MarkdownFile, UnloadedEntry } from './snapshot';
 import { buildWorkspace } from './workspace';
 
-const graphOf = (files: MarkdownFile[]) => buildGraph(buildWorkspace({ rootPath: '/work', coverage: 'directory', files, unloaded: [] }));
+const graphOf = (files: MarkdownFile[], unloaded: UnloadedEntry[] = []) => buildGraph(buildWorkspace({ rootPath: '/work', coverage: 'directory', files, unloaded }));
 const useCase = (id: string, level: string, fields: string, step = '頼む。'): MarkdownFile => ({
   path: `${id}.md`,
   text: `# ${id}: 名前\n\n- レベル: ${level}\n${fields}\n\n## 主成功シナリオ\n\n1. ${step}`,
@@ -49,6 +49,24 @@ it('読み込んでいない文書へのリンクは、線にしない', () => {
 
   expect(nodes.map(({ path }) => path)).toEqual(['a.md']);
   expect(edges).toEqual([]);
+});
+
+it('読み込めなかった文書へのリンクがあっても、線の両端は、どちらも点のある文書になる', () => {
+  const files = [
+    useCase('UC-1', '要約', '- 上位の UC: [UC-8](UC-8.md)', '[UC-9](UC-9.md) と [UC-2](UC-2.md)'),
+    useCase('UC-2', 'ユーザー目的', ''),
+    document('料金.md', '[UC-9](UC-9.md) と [UC-1](UC-1.md)'),
+  ];
+  const { nodes, edges } = graphOf(files, [
+    { path: 'UC-8.md', reason: 'unreadable' },
+    { path: 'UC-9.md', reason: 'unreadable' },
+  ]);
+
+  expect(nodes.map(({ path }) => path)).toEqual(['UC-1.md', 'UC-2.md', '料金.md']);
+  expect(edges.map(({ source, target }) => [source, target])).toEqual([
+    ['UC-1.md', 'UC-2.md'],
+    ['料金.md', 'UC-1.md'],
+  ]);
 });
 
 it('degree は、向きを問わず、その文書につながる線の数になる', () => {

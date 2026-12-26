@@ -23,7 +23,7 @@ export function renderUseCase(
 }
 
 export function renderInReader(workspace: Workspace, content: ReactNode): string {
-  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {}, filter: NO_FILTER, setFilter: () => {} } }, content));
+  return renderToStaticMarkup(createElement(ReaderContext, { value: { workspace, navigate: () => {}, openDocument: () => {}, filter: NO_FILTER, setFilter: () => {} } }, content));
 }
 
 /** jsdom はレイアウトをしないので、範囲の位置はどれも 0 とする。 */

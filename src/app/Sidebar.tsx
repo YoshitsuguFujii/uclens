@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
-import { topOf, type SupportingDocument, type UseCase } from '../core/model';
+import type { SupportingDocument, UseCase } from '../core/model';
 import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode } from '../core/tree';
 import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
@@ -181,7 +181,7 @@ function LevelGroups({ directory, useCases, currentPath }: LevelGroupsProps) {
 }
 
 function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
-  const { navigate } = useReader();
+  const { openDocument } = useReader();
   return documents.map((document) => {
     const { path, title } = document;
     const isCurrent = path === currentPath;
@@ -193,9 +193,7 @@ function DocumentRows({ documents, indent, currentPath }: DocumentRowsProps) {
         aria-current={isCurrent ? 'page' : undefined}
         className="flex min-h-[26px] w-full items-start gap-1.5 rounded-md py-[3px] pr-1 leading-5 hover:bg-hover aria-[current]:bg-selected"
         style={{ paddingLeft: indentation(indent) }}
-        onClick={() => {
-          if (!isCurrent) navigate(topOf(path));
-        }}
+        onClick={() => openDocument(path)}
       >
         <span className="mt-px flex-none">
           <DocumentTile document={document} />

@@ -3,7 +3,7 @@ import type { GraphNode } from './graph';
 import { layOutGraph } from './graphLayout';
 import type { Level } from './model';
 
-it('目的の高い UC ほど上に、補助資料はユーザー目的の UC と同じあたりに置く', () => {
+it('線でつながっていなければ、目的の高い UC ほど上に、補助資料はユーザー目的の UC と同じあたりに置く', () => {
   const node = (path: string, level: Level | null): GraphNode => ({ path, label: path, level, kind: level ? 'useCase' : 'document', degree: 0 });
   const layout = layOutGraph({
     nodes: [node('貝', 'lowSubfunction'), node('海面', 'userGoal'), node('資料', null), node('雲', 'highSummary'), node('魚', 'subfunction'), node('凧', 'summary')],
