@@ -25,7 +25,7 @@ const snapshot = {
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   stubMissingInJsdom();
-  resizeArea(1000, 800);
+  placeArea(1000, 800);
   source = createMemorySource(snapshot);
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
@@ -39,9 +39,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-/** jsdom はレイアウトをしないので、グラフの領域の大きさを決める。 */
-function resizeArea(width: number, height: number) {
-  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, height));
+/** jsdom はレイアウトをしないので、グラフの領域の大きさと位置を決める。 */
+function placeArea(width: number, height: number, left = 0, top = 0) {
+  vi.spyOn(SVGSVGElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, width, height));
 }
 
 const find = (selector: string): HTMLElement => {
@@ -64,9 +64,11 @@ const dots = () => [...container.querySelectorAll('[data-path]')];
 const pathsOf = (elements: Element[]) => elements.map((element) => element.getAttribute('data-path'));
 const names = () => [...container.querySelectorAll(`${GRAPH} text`)];
 const textsOf = (elements: Element[]) => elements.map(({ textContent }) => textContent);
+const inferredLine = () => find(`${GRAPH} svg > g > line[stroke-dasharray]`);
+const referenceLine = () => find(`${GRAPH} svg > g > line:not([stroke-dasharray])`);
 const transform = () => find(`${GRAPH} svg > g`).getAttribute('transform');
 const scale = () => Number(/scale\((.+)\)/.exec(transform() ?? '')?.[1]);
-const turnWheel = (deltaY: number) => send(find(`${GRAPH} svg`), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+const turnWheel = (deltaY: number, at: WheelEventInit = {}) => send(find(`${GRAPH} svg`), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, ...at }));
 
 // どれだけ薄いかは見た目の調整なので、薄くする印と、消す印の有無だけを見る
 const isFaded = (element: Element | null) => /(^|\s)opacity-/.test(element?.getAttribute('class') ?? '');
@@ -192,6 +194,16 @@ describe('点の見た目', () => {
   });
 });
 
+describe('線の重なり', () => {
+  it('参照の線を、上位・下位の線の下に描く', async () => {
+    await click(GRAPH_BUTTON);
+
+    // 後に描いた線が上に重なる
+    const lines = [...container.querySelectorAll(`${GRAPH} svg > g > line`)];
+    expect(lines).toEqual([referenceLine(), inferredLine()]);
+  });
+});
+
 describe('拡大と縮小', () => {
   it('ホイールを上へ回すと拡大し、ブラウザ自身の拡大とスクロールは起こさない', async () => {
     await click(GRAPH_BUTTON);
@@ -213,18 +225,40 @@ describe('拡大と縮小', () => {
     expect(pinchStart.defaultPrevented).toBe(true);
   });
 
-  it('大きく縮小すると名前を消し、拡大して戻すと、また表示する', async () => {
+  it('領域が画面の左上から離れていても、ポインターの下にある図の位置は動かない', async () => {
+    const area = { left: 330, top: 50 };
+    const pointer = { clientX: 600, clientY: 200 };
+    placeArea(1000, 800, area.left, area.top);
+    await click(GRAPH_BUTTON);
+    const underPointer = () => {
+      const [x = NaN, y = NaN] = (transform()?.match(/-?[\d.]+/g) ?? []).map(Number);
+      return { x: (pointer.clientX - area.left - x) / scale(), y: (pointer.clientY - area.top - y) / scale() };
+    };
+    const before = { scale: scale(), under: underPointer() };
+
+    await turnWheel(-100, pointer);
+
+    expect(scale()).toBeGreaterThan(before.scale);
+    expect(underPointer().x).toBeCloseTo(before.under.x);
+    expect(underPointer().y).toBeCloseTo(before.under.y);
+  });
+
+  it('倍率が 0.8 を下回ると名前を消し、上回ると、また表示する', async () => {
     await click(GRAPH_BUTTON);
 
-    await turnWheel(1000);
+    await turnWheel(160);
+    expect(scale()).toBeCloseTo(0.801, 3);
+    expect(names().some(isHidden)).toBe(false);
+    await turnWheel(2);
+    expect(scale()).toBeCloseTo(0.799, 3);
     expect(names().every(isHidden)).toBe(true);
-    await turnWheel(-1000);
+    await turnWheel(-2);
 
     expect(names().some(isHidden)).toBe(false);
   });
 
   it('収めるために大きく縮小して開くときは、名前を一瞬も表示しない', async () => {
-    resizeArea(200, 120);
+    placeArea(200, 120);
     const changes = new MutationObserver(() => {});
     changes.observe(container, { subtree: true, attributeFilter: ['class'] });
 
@@ -283,13 +317,16 @@ describe('ドラッグ', () => {
     expect(transform()).toBe(after);
   });
 
-  it('離した知らせが届かなくても、ボタンが離れていれば、図は動かない', async () => {
+  it.each([
+    ['どのボタンも押していなければ', 0],
+    ['右ボタンだけを押していれば', 2],
+  ])('離した知らせが届かなくても、%s、図は動かない', async (_, buttons) => {
     await click(GRAPH_BUTTON);
     await pointer('pointerdown', find(`${GRAPH} svg`), { clientX: 100, buttons: 1 });
     await pointer('pointermove', window, { clientX: 140, buttons: 1 });
     const dragged = transform();
 
-    await pointer('pointermove', window, { clientX: 300, buttons: 0 });
+    await pointer('pointermove', window, { clientX: 300, buttons });
 
     expect(transform()).toBe(dragged);
   });
@@ -309,30 +346,41 @@ describe('ドラッグ', () => {
 
 describe('点にポインターを乗せる', () => {
   const fadedDots = () => pathsOf(dots().filter((element) => isFaded(element.parentElement)));
+  const fadedNames = () => textsOf(names().filter(isFaded));
+  const fadedLines = () => ({ inferred: isFaded(inferredLine()), reference: isFaded(referenceLine()) });
   const hover = (path: string) => pointer('pointerover', find(dot(path)));
+  const leave = (path: string) => pointer('pointerout', find(dot(path)));
 
-  it('つながらない点だけを薄くし、離すと戻す', async () => {
+  it('その文書のパスが出る', async () => {
+    await click(GRAPH_BUTTON);
+
+    expect(find(`${dot('案内.md')} > title`).textContent).toBe('案内.md');
+  });
+
+  it('つながらない点とその名前だけを、消さずに薄くし、離すと戻す', async () => {
     await click(GRAPH_BUTTON);
 
     await hover('UC-1.md');
-    expect(fadedDots()).toEqual(['案内.md', '料金.md']);
-    await pointer('pointerout', find(dot('UC-1.md')));
+    expect([fadedDots(), fadedNames()]).toEqual([['案内.md', '料金.md'], ['案内', '料金']]);
+    expect(names().some(isHidden)).toBe(false);
+    await leave('UC-1.md');
 
-    expect(fadedDots()).toEqual([]);
+    expect([fadedDots(), fadedNames()]).toEqual([[], []]);
   });
 
   it.each([
-    ['始点', 'UC-1.md', { hierarchy: false, reference: true }],
-    ['終点', '料金.md', { hierarchy: true, reference: false }],
-  ])('線の%sに乗せると、その線はそのままで、つながらない線を薄くする', async (_, path, faded) => {
+    ['始点', 'UC-1.md', { inferred: false, reference: true }],
+    ['終点', '料金.md', { inferred: true, reference: false }],
+  ])('線の%sに乗せている間だけ、その線はそのままで、つながらない線を薄くする', async (_, path, faded) => {
+    const noneFaded = { inferred: false, reference: false };
     await click(GRAPH_BUTTON);
+    expect(fadedLines()).toEqual(noneFaded);
 
     await hover(path);
+    expect(fadedLines()).toEqual(faded);
+    await leave(path);
 
-    // UC-1 から UC-2 への線は推定なので破線、案内から料金への線は参照なので実線
-    const hierarchy = find(`${GRAPH} svg > g > line[stroke-dasharray]`);
-    const reference = find(`${GRAPH} svg > g > line:not([stroke-dasharray])`);
-    expect({ hierarchy: isFaded(hierarchy), reference: isFaded(reference) }).toEqual(faded);
+    expect(fadedLines()).toEqual(noneFaded);
   });
 
   it('名前を消す倍率でも、乗せた点とつながる点の名前は表示する', async () => {

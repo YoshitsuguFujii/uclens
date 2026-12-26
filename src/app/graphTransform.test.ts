@@ -50,7 +50,7 @@ describe('拡大と縮小', () => {
 
   it.each([
     ['上限', 1000, 4],
-    ['下限', 0.001, 0.05],
+    ['下限', 0.001, 0.03],
   ])('倍率が%sに達したら、続けても図は動かない', (_, factor, limit) => {
     const atLimit = zoomAt(transform, pointer, factor);
 

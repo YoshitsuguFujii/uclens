@@ -3,7 +3,7 @@ import type { GraphPoint } from '../core/graphLayout';
 /** 図の中の点 p は、画面では p * scale + (x, y) に出る。 */
 export type GraphTransform = { x: number; y: number; scale: number };
 
-const MIN_SCALE = 0.05;
+const MIN_SCALE = 0.03;
 const MAX_SCALE = 4;
 /** 点の下と左右にはみ出す名前の分も空ける。 */
 const MARGIN = { x: 90, y: 50 };

@@ -13,7 +13,7 @@ const FADE = 'transition-opacity duration-150 ease-out motion-reduce:transition-
 const EDGE_STYLES: Record<GraphEdge['kind'], { label: string; className: string; dashes?: string }> = {
   stated: { label: '上位・下位', className: 'stroke-muted' },
   inferred: { label: '推定', className: 'stroke-muted', dashes: '3 3' },
-  reference: { label: '参照', className: 'stroke-(--tree-line)' },
+  reference: { label: '参照', className: 'stroke-muted/60' },
 };
 
 type GraphViewProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };
@@ -94,8 +94,8 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
     let last = grabbedAt;
     const release = () => setGrabbedAt(null);
     const move = ({ buttons, clientX: x, clientY: y }: PointerEvent) => {
-      // メニューが開いたときなど、離した知らせが届かないことがある
-      if (buttons === 0) return release();
+      // メニューが開いたときや、ほかのボタンも押しているときは、離した知らせが届かないことがある
+      if (!(buttons & 1)) return release();
       if (!isDragged.current && Math.hypot(x - last.x, y - last.y) < DRAG_THRESHOLD) return;
       isDragged.current = true;
       moveBy(x - last.x, y - last.y);
@@ -136,6 +136,8 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
     const point = layout.get(node.path);
     return point ? [{ node, radius: radiusOf(node), ...point }] : [];
   });
+  const isReference = ({ kind }: GraphEdge) => kind === 'reference';
+  const referencesFirst = [...edges.filter(isReference), ...edges.filter((edge) => !isReference(edge))];
   const dotScale = scale ** -0.5;
   const nameState = (path: string) => {
     if (path === hovered) return 'translate-y-1';
@@ -146,7 +148,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
 
   return (
     <>
-      {edges.map((edge) => {
+      {referencesFirst.map((edge) => {
         const from = layout.get(edge.source);
         const to = layout.get(edge.target);
         const { className, dashes } = EDGE_STYLES[edge.kind];
@@ -183,7 +185,9 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
             onPointerEnter={() => setPointed(node.path)}
             onPointerLeave={() => setPointed(null)}
             onClick={() => onOpen(node.path)}
-          />
+          >
+            <title>{node.path}</title>
+          </circle>
         </g>
       ))}
       {placed.map(({ node, radius, x, y }) => (
