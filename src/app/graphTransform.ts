@@ -25,9 +25,13 @@ export function zoomAt({ x, y, scale }: GraphTransform, pointer: GraphPoint, fac
   return { x: pointer.x - (pointer.x - x) * ratio, y: pointer.y - (pointer.y - y) * ratio, scale: zoomed };
 }
 
-/** ピンチは ctrlKey の付いた wheel として届き、1 回の deltaY がスクロールより小さい。 */
+/**
+ * ピンチは ctrlKey の付いた wheel として届き、1 回の deltaY がスクロールより小さい。
+ * Ctrl を押したマウスのホイールも同じ形で届くが、deltaY はスクロールと同じ大きさなので、スクロールの 1 刻み分までに抑える。
+ */
 export function zoomFactorOf({ deltaY, ctrlKey }: Pick<WheelEvent, 'deltaY' | 'ctrlKey'>): number {
-  return 2 ** (-deltaY * (ctrlKey ? 0.02 : 0.002));
+  const scrolled = ctrlKey ? Math.max(-100, Math.min(100, deltaY * 10)) : deltaY;
+  return 2 ** (-scrolled * 0.002);
 }
 
 function withinLimits(scale: number): number {

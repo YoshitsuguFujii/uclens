@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PlainDocument, UseCase } from '../core/model';
-import { BackIcon, ExportIcon, FindIcon, ForwardIcon, GraphIcon } from './icons';
+import { BackIcon, ExportIcon, FindIcon, ForwardIcon } from './icons';
 import { LEVELS } from './level';
 import { keyLabelOf, withKeyLabel, type KeyEnvironment } from './shortcuts';
 
@@ -10,25 +10,12 @@ type TopBarProps = {
   onBack: (() => void) | null;
   onForward: (() => void) | null;
   onFind: () => void;
-  isGraphOpen: boolean;
-  onToggleGraph: () => void;
   onExport: (() => void) | null;
   onQuickOpen: () => void;
   readingMenu: ReactNode;
 };
 
-export function TopBar({
-  document,
-  keyEnvironment,
-  onBack,
-  onForward,
-  onFind,
-  isGraphOpen,
-  onToggleGraph,
-  onExport,
-  onQuickOpen,
-  readingMenu,
-}: TopBarProps) {
+export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, onExport, onQuickOpen, readingMenu }: TopBarProps) {
   const quickOpenKey = keyLabelOf('quickOpen', keyEnvironment);
   return (
     <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5 print:hidden">
@@ -42,9 +29,6 @@ export function TopBar({
         {document && breadcrumbs(document).map((crumb, index) => <span key={index}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
         <span className="text-ink">{document?.kind === 'useCase' ? `${document.id} ${document.title}` : document?.title}</span>
       </nav>
-      <ActionButton label="文書のつながりを見渡す" isPressed={isGraphOpen} onClick={onToggleGraph}>
-        <GraphIcon />
-      </ActionButton>
       {onExport && (
         <ActionButton label="HTML として書き出す…（⇧⌘E）" onClick={onExport}>
           <ExportIcon />
@@ -88,16 +72,13 @@ function TravelButton({ label, onClick, children }: { label: string; onClick: ((
   );
 }
 
-type ActionButtonProps = { label: string; isPressed?: boolean; onClick: () => void; children: ReactNode };
-
-function ActionButton({ label, isPressed, onClick, children }: ActionButtonProps) {
+function ActionButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
-      aria-pressed={isPressed}
-      className="grid h-6 w-8 flex-none place-items-center rounded-md border border-line text-muted hover:bg-hover aria-pressed:bg-selected aria-pressed:text-ink"
+      className="grid h-6 w-8 flex-none place-items-center rounded-md border border-line text-muted hover:bg-hover"
       // 本文からフォーカスが外れると、キーで本文をスクロールできなくなる
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}

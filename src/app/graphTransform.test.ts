@@ -63,7 +63,12 @@ describe('拡大と縮小', () => {
     expect(zoomFactorOf({ deltaY: 10, ctrlKey: false })).toBeLessThan(1);
   });
 
-  it('ピンチは、同じ量のスクロールより、倍率を大きく変える', () => {
+  it('Ctrl を押したホイールで deltaY が 100 のときは、Ctrl を押さないときと同じだけ倍率を変える', () => {
+    expect(zoomFactorOf({ deltaY: -100, ctrlKey: true })).toBeCloseTo(zoomFactorOf({ deltaY: -100, ctrlKey: false }));
+    expect(zoomFactorOf({ deltaY: 100, ctrlKey: true })).toBeCloseTo(zoomFactorOf({ deltaY: 100, ctrlKey: false }));
+  });
+
+  it('deltaY が 10 のピンチは、同じ量のスクロールより、倍率を大きく変える', () => {
     expect(zoomFactorOf({ deltaY: -10, ctrlKey: true })).toBeGreaterThan(zoomFactorOf({ deltaY: -10, ctrlKey: false }));
   });
 });

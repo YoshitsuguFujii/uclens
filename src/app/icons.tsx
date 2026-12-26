@@ -59,12 +59,6 @@ export const ExportIcon = () => (
   </Icon>
 );
 
-export const GraphIcon = () => (
-  <Icon width={12}>
-    <path strokeWidth="1.2" d="M4.6 4.1 7 7.4M7.6 2.6 5 2.8M5 2.8a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0ZM10.4 2.4a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 0 1 2.8 0ZM9.8 9a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0Z" />
-  </Icon>
-);
-
 export const PreviousMatchIcon = () => (
   <Icon width={12}>
     <path d="M2 8l4-4 4 4" />

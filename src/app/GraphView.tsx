@@ -30,7 +30,9 @@ export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProp
   const showWhole = useEffectEvent(() => {
     if (area.current) setTransform(fitInto(area.current.getBoundingClientRect(), [...layout.values()]));
   });
-  useLayoutEffect(() => showWhole(), []);
+  // 文書が増減すると配置が変わり、見ていた場所に点が残るとは限らない
+  const documentPaths = graph.nodes.map(({ path }) => path).join('\n');
+  useLayoutEffect(() => showWhole(), [documentPaths]);
 
   // React の onWheel では preventDefault が効かず、ブラウザ自身の拡大を止められない
   useEffect(() => {
@@ -93,10 +95,14 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
   useEffect(() => {
     if (!grabbedAt) return;
     let last = grabbedAt;
-    const release = () => setGrabbedAt(null);
-    const move = ({ buttons, clientX: x, clientY: y }: PointerEvent) => {
+    const stop = () => setGrabbedAt(null);
+    const release = ({ isPrimary }: PointerEvent) => {
+      if (isPrimary) stop();
+    };
+    const move = ({ isPrimary, buttons, clientX: x, clientY: y }: PointerEvent) => {
+      if (!isPrimary) return;
       // メニューが開いたときや、ほかのボタンも押しているときは、離した知らせが届かないことがある
-      if (!(buttons & 1)) return release();
+      if (!(buttons & 1)) return stop();
       if (!hasDragged.current && Math.hypot(x - last.x, y - last.y) < DRAG_THRESHOLD) return;
       hasDragged.current = true;
       moveBy(x - last.x, y - last.y);
@@ -114,7 +120,9 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
 
   return {
     grabbedAt,
-    grab: ({ button, ctrlKey, clientX: x, clientY: y }: ReactPointerEvent) => {
+    grab: ({ isPrimary, button, ctrlKey, clientX: x, clientY: y }: ReactPointerEvent) => {
+      // タッチの 2 本目の指で、つかんだ位置を置き換えない
+      if (!isPrimary) return;
       hasDragged.current = false;
       // macOS の Control+クリックは、左ボタンのまま、コンテキストメニューを開く
       if (button !== 0 || ctrlKey) return;

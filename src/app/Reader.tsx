@@ -74,10 +74,10 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
     };
     const openDocument = (selected: string) => {
       if (selected !== path) navigate(topOf(selected));
-      else if (isGraphOpen) closeGraph();
+      else closeGraph();
     };
     return { workspace, navigate, openDocument, filter, setFilter };
-  }, [workspace, view, openBranch, filter, path, isGraphOpen, closeGraph]);
+  }, [workspace, view, openBranch, filter, path, closeGraph]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);
@@ -127,7 +127,7 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   return (
     <ReaderContext value={context}>
       <div className="flex h-full print:block">
-        <Sidebar currentPath={path} host={host} />
+        <Sidebar currentPath={path} host={host} isGraphOpen={isGraphOpen} onOpenGraph={openGraph} onCloseGraph={closeGraph} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}
@@ -135,8 +135,6 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
             onBack={history.back.length > 0 ? () => travel(-1) : null}
             onForward={history.forward.length > 0 ? () => travel(1) : null}
             onFind={openFind}
-            isGraphOpen={isGraphOpen}
-            onToggleGraph={isGraphOpen ? closeGraph : openGraph}
             onExport={onExport}
             onQuickOpen={() => setOpenPanel('quickOpen')}
             readingMenu={
