@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
+
 type SegmentedControlProps<Value extends string> = {
   label: string;
-  options: { value: Value; label: string }[];
+  options: { value: Value; label: ReactNode }[];
   selected: Value;
   onSelect: (value: Value) => void;
 };

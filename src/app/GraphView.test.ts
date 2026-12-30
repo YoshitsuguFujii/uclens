@@ -235,6 +235,60 @@ describe('点の見た目', () => {
   });
 });
 
+describe('開くときの動き', () => {
+  const AREA_CENTER = { x: 500, y: 400 };
+  const onScreen = ([x = NaN, y = NaN]: number[]) => ({ x: x * scale() + position().x, y: y * scale() + position().y });
+  const spiralOf = (circle: Element) => circle.parentElement?.parentElement?.style;
+
+  const openWithOnlySubfunctions = async () => {
+    const subfunction = (number: number) => ({ path: `UC-${number}.md`, text: `# UC-${number}: 手順 ${number}\n\n- レベル: サブ機能\n\n[次](UC-${(number % 5) + 1}.md)` });
+    await act(async () => source.replace({ ...snapshot, files: [1, 2, 3, 4, 5].map(subfunction) }));
+    await click(GRAPH_BUTTON);
+  };
+
+  it('レベルが片寄った文書群でも、領域の中央に近い点ほど、先に動き始める', async () => {
+    await openWithOnlySubfunctions();
+    const distanceFromAreaCenter = (circle: Element) => {
+      const { x, y } = onScreen((/translate\((.+?)\)/.exec(groupTransformOf(circle))?.[1] ?? '').split(' ').map(Number));
+      return Math.hypot(x - AREA_CENTER.x, y - AREA_CENTER.y);
+    };
+
+    const delaysFromCenter = dots()
+      .sort((a, b) => distanceFromAreaCenter(a) - distanceFromAreaCenter(b))
+      .map((circle) => parseFloat(spiralOf(circle)?.animationDelay ?? ''));
+
+    expect(delaysFromCenter[0]).toBe(0);
+    expect(delaysFromCenter).toEqual([...new Set(delaysFromCenter)].sort((a, b) => a - b));
+  });
+
+  it('レベルが片寄った文書群でも、どの点の渦も、軸を領域の中央に置く', async () => {
+    await openWithOnlySubfunctions();
+
+    const axes = dots().map((circle) => onScreen((spiralOf(circle)?.transformOrigin ?? '').split(' ').map(parseFloat)));
+
+    expect(axes).toHaveLength(5);
+    for (const axis of axes) {
+      expect(axis.x).toBeCloseTo(AREA_CENTER.x);
+      expect(axis.y).toBeCloseTo(AREA_CENTER.y);
+    }
+  });
+
+  it('動きが終わったあとに、開いたまま文書とリンクが増えても、点・線・名前を、もう動かさない', async () => {
+    const marksInMotion = () => [...container.querySelectorAll(`${GRAPH} .graph-spiral, ${GRAPH} .graph-settle`)];
+    await click(GRAPH_BUTTON);
+    expect(marksInMotion()).not.toHaveLength(0);
+    const lastToSettle = names().at(-1)?.parentElement;
+    if (!lastToSettle) throw new Error('名前が無い');
+    // jsdom には AnimationEvent が無いので、React は、動きの終わりを、古い名前の知らせで待つ
+    await send(lastToSettle, new Event('webkitAnimationEnd', { bubbles: true }));
+
+    await act(async () => source.replace({ ...snapshot, files: [...snapshot.files, { path: '索引.md', text: '# 索引\n\n[料金](料金.md)' }] }));
+
+    expect(pathsOf(dots())).toContain('索引.md');
+    expect(marksInMotion()).toHaveLength(0);
+  });
+});
+
 describe('線の描き分け', () => {
   const statedLine = () => lineBetween('UC-1.md', 'UC-3.md');
 
@@ -419,7 +473,7 @@ describe('ドラッグ', () => {
     expect([title(), isGraphOpen()]).toEqual(['小屋を営む', true]);
   });
 
-  it('ポインターは、ふだんは開いた手、押している間は点の上でも握った手、離すと開いた手に戻る。点の上では指差しになる', async () => {
+  it('ポインターは、ふだんは開いた手、左ボタンを押している間は点の上でも握った手、離すと開いた手に戻る。点の上では指差しになる', async () => {
     await click(GRAPH_BUTTON);
     const cursors = () => [...find(`${GRAPH} svg`).classList].filter((name) => name.includes('cursor-'));
     expect(cursors()).toEqual(['cursor-grab']);
@@ -537,7 +591,7 @@ describe('点にポインターを乗せる', () => {
     expect(find(`${dot('案内.md')} > title`).textContent).toBe('案内.md');
   });
 
-  it('名前を出す倍率では、つながらない点とその名前を、消さずに薄くし、離すと戻す', async () => {
+  it('名前を出す倍率では、つながらない点を薄くし、その名前も、消さずに薄くする。離すと戻す', async () => {
     await click(GRAPH_BUTTON);
 
     await hover('UC-1.md');

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { buildGraph, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
 import { layOutGraph, type GraphLayout, type GraphPoint } from '../core/graphLayout';
-import { fitInto, zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
+import { centerOf, fitInto, zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
 import { isHandledByInputMethod } from './inputMethod';
 import { LEVELS } from './level';
 import { useReader } from './ReaderContext';
@@ -121,7 +121,6 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
   return {
     grabbedAt,
     grab: ({ isPrimary, button, ctrlKey, clientX: x, clientY: y }: ReactPointerEvent) => {
-      // タッチの 2 本目の指で、つかんだ位置を置き換えない
       if (!isPrimary) return;
       hasDragged.current = false;
       // macOS の Control+クリックは、左ボタンのまま、コンテキストメニューを開く
@@ -137,6 +136,10 @@ type MarksProps = { graph: Graph; layout: GraphLayout; currentPath: string; scal
 
 function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: MarksProps) {
   const [pointed, setPointed] = useState<string | null>(null);
+  // 開くときの動きの class を残すと、開いたままの文書の変更で並び順が変わった点・線・名前が、動きをやり直す
+  // - 外すのは名前の動きの終わりなので、点の動きがそれより後に終わる時間にすると、途中の点が最後の位置へ跳ぶ
+  const [isOpening, setIsOpening] = useState(true);
+  const settle = isOpening ? 'graph-settle' : '';
   // 乗せている間に文書が消えると、離れた知らせが届かない
   const hovered = nodes.some(({ path }) => path === pointed) ? pointed : null;
   const isLit = (edge: GraphEdge) => edge.source === hovered || edge.target === hovered;
@@ -147,6 +150,10 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
       return point ? [{ node, isCurrent: node.path === currentPath, radius: radiusOf(node), ...point }] : [];
     })
     .sort((a, b) => Number(a.isCurrent) - Number(b.isCurrent));
+  const center = centerOf([...layout.values()]);
+  const fromCenter = ({ x, y }: GraphPoint) => Math.hypot(x - center.x, y - center.y);
+  const outward = [...currentLast].sort((a, b) => fromCenter(a) - fromCenter(b));
+  const delayOf = new Map(outward.map(({ node }, index) => [node.path, (index / outward.length) * 600]));
   const isReference = ({ kind }: GraphEdge) => kind === 'reference';
   const referencesFirst = [...edges.filter(isReference), ...edges.filter((edge) => !isReference(edge))];
   const unclampedDotRatio = Math.sqrt(scale);
@@ -172,7 +179,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
             y1={from?.y}
             x2={to?.x}
             y2={to?.y}
-            className={`${className} ${FADE} ${hovered !== null && !isLit(edge) ? 'opacity-25' : ''}`}
+            className={`${settle} ${className} ${FADE} ${hovered !== null && !isLit(edge) ? 'opacity-25' : ''}`}
             strokeDasharray={dashes}
             vectorEffect="non-scaling-stroke"
           />
@@ -181,30 +188,40 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, onOpen }: 
       {currentLast.map(({ node, isCurrent, radius, x, y }) => (
         <g
           key={node.path}
-          className={`${FADE} ${hovered !== null && !lit.has(node.path) ? 'opacity-25' : ''}`}
-          transform={`translate(${x} ${y}) scale(${dotScale})`}
+          className={isOpening ? 'graph-spiral' : undefined}
+          style={isOpening ? { animationDelay: `${delayOf.get(node.path)}ms`, transformOrigin: `${center.x}px ${center.y}px` } : undefined}
         >
-          {isCurrent && (
-            <circle r={radius + 4} className="fill-none stroke-accent" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none" />
-          )}
-          {/* 縮小した点にもポインターを乗せやすいように、見えない縁でも受ける。縁が太いままだと、混んだ図で隣の点を覆う */}
-          <circle
-            data-path={node.path}
-            r={radius}
-            className={`cursor-pointer fill-current stroke-transparent ${colorOf(node)}`}
-            strokeWidth={(10 * unclampedDotRatio) / dotRatio}
-            vectorEffect="non-scaling-stroke"
-            pointerEvents="all"
-            onPointerEnter={() => setPointed(node.path)}
-            onPointerLeave={() => setPointed(null)}
-            onClick={() => onOpen(node.path)}
+          <g
+            className={`${FADE} ${hovered !== null && !lit.has(node.path) ? 'opacity-25' : ''}`}
+            transform={`translate(${x} ${y}) scale(${dotScale})`}
           >
-            <title>{node.path}</title>
-          </circle>
+            {isCurrent && (
+              <circle r={radius + 4} className="fill-none stroke-accent" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none" />
+            )}
+            {/* 縮小した点にもポインターを乗せやすいように、見えない縁でも受ける。縁が太いままだと、混んだ図で隣の点を覆う */}
+            <circle
+              data-path={node.path}
+              r={radius}
+              className={`cursor-pointer fill-current stroke-transparent ${colorOf(node)}`}
+              strokeWidth={(10 * unclampedDotRatio) / dotRatio}
+              vectorEffect="non-scaling-stroke"
+              pointerEvents="all"
+              onPointerEnter={() => setPointed(node.path)}
+              onPointerLeave={() => setPointed(null)}
+              onClick={() => onOpen(node.path)}
+            >
+              <title>{node.path}</title>
+            </circle>
+          </g>
         </g>
       ))}
       {currentLast.map(({ node, radius, x, y }) => (
-        <g key={node.path} className="pointer-events-none" transform={`translate(${x} ${y + radius * dotScale}) scale(${1 / scale})`}>
+        <g
+          key={node.path}
+          className={`${settle} pointer-events-none`}
+          transform={`translate(${x} ${y + radius * dotScale}) scale(${1 / scale})`}
+          onAnimationEnd={() => setIsOpening(false)}
+        >
           <text
             y="15"
             textAnchor="middle"

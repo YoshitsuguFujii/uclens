@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
 import type { SupportingDocument, UseCase } from '../core/model';
 import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode } from '../core/tree';
@@ -6,6 +6,7 @@ import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
+import { DocumentIcon, GraphIcon } from './icons';
 import { DocumentTile, FolderTile } from './IconTile';
 import type { Host } from './host';
 import { KindFilter } from './KindFilter';
@@ -42,15 +43,15 @@ export function Sidebar({ currentPath, host, isGraphOpen, onOpenGraph, onCloseGr
 
   return (
     <aside className="flex w-[330px] flex-none flex-col border-r border-line bg-side print:hidden">
-      {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。ボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる */}
+      {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。ボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる。切り替えは上げずに、右の帯のボタンと高さをそろえる */}
       <div data-tauri-drag-region className={`flex h-[38px] flex-none items-center pr-2.5 ${host === 'app' ? 'pb-1.5 pl-[82px]' : 'pl-2.5'}`}>
         <Logo />
-        <span className="ml-auto flex">
+        <span className={`ml-auto flex ${host === 'app' ? 'mt-1.5' : ''}`}>
           <SegmentedControl
             label="本文とグラフの切り替え"
             options={[
-              { value: 'text', label: '本文' },
-              { value: 'graph', label: 'グラフ' },
+              { value: 'text', label: <ViewLabel icon={<DocumentIcon />} name="本文" /> },
+              { value: 'graph', label: <ViewLabel icon={<GraphIcon />} name="グラフ" /> },
             ]}
             selected={isGraphOpen ? 'graph' : 'text'}
             onSelect={(shown) => (shown === 'graph' ? onOpenGraph() : onCloseGraph())}
@@ -118,6 +119,16 @@ export function Sidebar({ currentPath, host, isGraphOpen, onOpenGraph, onCloseGr
       </nav>
       <TagList />
     </aside>
+  );
+}
+
+function ViewLabel({ icon, name }: { icon: ReactNode; name: string }) {
+  // 切り替えの既定の余白のままだと、アプリでは、ロゴの横に収まらない
+  return (
+    <span className="-mx-1 flex items-center gap-[3px]">
+      {icon}
+      {name}
+    </span>
   );
 }
 
