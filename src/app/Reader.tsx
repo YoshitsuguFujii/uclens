@@ -111,10 +111,11 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
   const onBack = history.back.length > 0 ? () => travel(-1) : null;
   const onForward = history.forward.length > 0 ? () => travel(1) : null;
   // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
-  const travelOutsideField = openPanel === 'quickOpen' ? { onBack: null, onForward: null } : { onBack, onForward };
-  useTravelMenu(onShowTravelMenu, travelOutsideField);
+  const isTravelBlocked = openPanel === 'quickOpen';
+  const travelActions = isTravelBlocked ? { onBack: null, onForward: null } : { onBack, onForward };
+  useTravelMenu(onShowTravelMenu, travelActions);
   // 書き出した HTML では、ブラウザがこのボタンで移るので、受けると二重に移る
-  useMouseTravelButtons(!usesBrowserHistory, travelOutsideField);
+  useMouseTravelButtons(!usesBrowserHistory, travelActions);
 
   const openFind = () => {
     setOpenPanel(null);
@@ -123,8 +124,7 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
   };
   const showFigure = (kind: Figure['kind']) => arrive(visit(history, { kind, path }, main.current?.scrollTop ?? 0));
   useShortcuts(keyEnvironment, (shortcut) => {
-    // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
-    if (openPanel === 'quickOpen' && shortcut !== 'find') return;
+    if (isTravelBlocked && shortcut !== 'find') return;
     if (shortcut === 'back') travel(-1);
     else if (shortcut === 'forward') travel(1);
     else if (shortcut === 'quickOpen') setOpenPanel('quickOpen');

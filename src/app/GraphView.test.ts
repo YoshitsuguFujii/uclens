@@ -186,7 +186,7 @@ describe('文書を移る', () => {
     expect([title(), isWholeGraphOpen()]).toEqual(['料金', false]);
   });
 
-  it('グラフから文書を開いたあと、戻るボタンで、グラフ、読んでいた文書の順に戻る', async () => {
+  it('全体グラフから文書を開いたあと、戻るボタンで、全体グラフ、読んでいた文書の順に戻る', async () => {
     find('main').scrollTop = 120;
     await click(WHOLE_GRAPH_BUTTON);
     await click(dot('UC-2.md'));

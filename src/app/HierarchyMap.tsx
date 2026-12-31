@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { BOX, CURRENT_BOX, PAIR_ROW_GAP, PAIR_WIDTH, TO_PAIR } from '../core/hierarchyLayout';
+import { BOX, CURRENT_BOX, ROW_GAP, TWO_COLUMN_WIDTH, CONNECTOR_LENGTH } from '../core/hierarchyLayout';
 import { topOf, type HierarchyRelation, type UseCase } from '../core/model';
 import { describeNumbers } from '../core/numbering';
 import { findUseCase } from '../core/workspace';
@@ -7,7 +7,7 @@ import { LEVELS } from './level';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 import { useReader } from './ReaderContext';
 
-const CENTER = PAIR_WIDTH / 2;
+const CENTER = TWO_COLUMN_WIDTH / 2;
 
 type Point = { x: number; y: number };
 type Line = { from: Point; to: Point };
@@ -27,7 +27,7 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
   const below = layOut(neighbors(lowers, 'lower'), 'below', above.height + CURRENT_BOX.height);
 
   return (
-    <div className="relative" style={{ width: PAIR_WIDTH, height: above.height + CURRENT_BOX.height + below.height }}>
+    <div className="relative" style={{ width: TWO_COLUMN_WIDTH, height: above.height + CURRENT_BOX.height + below.height }}>
       <svg className="absolute inset-0 size-full" aria-hidden>
         {[...above.lines, ...below.lines].map(({ from, to }, index) => (
           <line
@@ -104,15 +104,15 @@ function layOut(neighbors: Neighbor[], side: 'above' | 'below', top: number): Si
 
   const isSingle = neighbors.length === 1;
   const rows = Math.ceil(neighbors.length / 2);
-  const height = rows * BOX.height + (rows - 1) * PAIR_ROW_GAP + TO_PAIR;
-  const firstRow = side === 'above' ? top : top + TO_PAIR;
+  const height = rows * BOX.height + (rows - 1) * ROW_GAP + CONNECTOR_LENGTH;
+  const firstRow = side === 'above' ? top : top + CONNECTOR_LENGTH;
   const boxes = neighbors.map((neighbor, index) => ({
     ...neighbor,
-    x: isSingle ? CENTER - BOX.width / 2 : index % 2 === 0 ? 0 : PAIR_WIDTH - BOX.width,
-    y: firstRow + Math.floor(index / 2) * (BOX.height + PAIR_ROW_GAP),
+    x: isSingle ? CENTER - BOX.width / 2 : index % 2 === 0 ? 0 : TWO_COLUMN_WIDTH - BOX.width,
+    y: firstRow + Math.floor(index / 2) * (BOX.height + ROW_GAP),
   }));
 
-  const middle = (row: number) => firstRow + row * (BOX.height + PAIR_ROW_GAP) + BOX.height / 2;
+  const middle = (row: number) => firstRow + row * (BOX.height + ROW_GAP) + BOX.height / 2;
   const trunk = side === 'above' ? [isSingle ? firstRow + BOX.height : middle(0), top + height] : [top, isSingle ? firstRow : middle(rows - 1)];
   const [start = 0, end = 0] = trunk;
   const lines: Line[] = [{ from: { x: CENTER, y: start }, to: { x: CENTER, y: end } }];

@@ -10,13 +10,12 @@ export function hasHierarchy(relations: Relation[], path: string): boolean {
 export function hierarchyAround(relations: Relation[], path: string): HierarchyNode[] {
   const hierarchy = placingRelationsIn(relations);
   const uppersOf = (lower: string) => hierarchy.filter((relation) => relation.lower === lower).map(({ upper }) => upper);
-
   const lowersOf = (upper: string) => hierarchy.filter((relation) => relation.upper === upper).map(({ lower }) => lower);
 
-  const andAbove = [...reachableFrom([path], uppersOf)];
-  const tops = andAbove.filter((found) => uppersOf(found).length === 0);
+  const selfAndAncestors = [...reachableFrom([path], uppersOf)];
+  const tops = selfAndAncestors.filter((found) => uppersOf(found).length === 0);
   // 互いを上位と書いた UC の上には、いちばん上の UC が無い
-  for (const found of andAbove.toReversed()) if (!reachableFrom(tops, lowersOf).has(found)) tops.push(found);
+  for (const found of selfAndAncestors.toReversed()) if (!reachableFrom(tops, lowersOf).has(found)) tops.push(found);
 
   const nodeOf = (at: string, relation: HierarchyRelation | null, above: string[]): HierarchyNode => ({
     path: at,

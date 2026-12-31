@@ -143,7 +143,7 @@ it.each([
   ['グラフ', 'graph', '[aria-label="この文書のつながり"]'],
   ['階層', 'hierarchy', '[aria-label="全体の階層"]'],
   ['全体グラフ', 'whole-graph', '[aria-label="文書のつながり"]'],
-])('書き出した HTML で「%s」を押すと URL がそれを指し、その URL で開くと、同じ文書の同じ図を見せる', async (label, view, figure) => {
+])('書き出した HTML で「%s」を押すと URL がそれを指し、ブラウザの戻る・進むでも、その URL で開いても、同じ文書の同じ図を見せる', async (label, view, figure) => {
   const linked = createMemorySource({
     rootPath: null,
     coverage: 'directory',
@@ -162,6 +162,11 @@ it.each([
   await openFromList('UC-020小屋を営む');
   await act(async () => [...document.querySelectorAll('button')].find(({ textContent }) => textContent === label)?.click());
   expect(window.location.hash).toBe(`#UC-020.md?view=${view}`);
+
+  await travelInBrowser(() => window.history.back());
+  expect(document.querySelector(figure)).toBeNull();
+  await travelInBrowser(() => window.history.forward());
+  expect(document.querySelector(figure)).not.toBeNull();
 
   await act(async () => root.unmount());
   window.history.replaceState(null, '', window.location.hash);

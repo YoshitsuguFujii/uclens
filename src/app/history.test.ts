@@ -57,7 +57,9 @@ describe('図から本文に戻る', () => {
   it('図から見始めた文書は、前に読んだことがあっても、間にほかの文書を見ていれば、先頭から見せる', () => {
     const readBefore = visit(startHistory(page('a.md')), page('b.md'), 120);
 
-    expect(leaveFigure(visit(readBefore, figure('graph', 'a.md'), 0), 0).current).toEqual({ place: page('a.md'), scrollTop: null });
+    const returned = leaveFigure(visit(readBefore, figure('graph', 'a.md'), 0), 0);
+
+    expect(arrivalOf(returned)).toEqual({ kind: 'reveal', destination: page('a.md'), whenNotFound: 'top' });
   });
 });
 

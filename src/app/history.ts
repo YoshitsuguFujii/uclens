@@ -3,7 +3,6 @@ import { topOf, type Destination } from '../core/model';
 /** wholeGraph も、輪で囲む文書と、閉じたあとに読む文書を決めるために、path を持つ。 */
 export type Figure = { kind: 'graph' | 'hierarchy' | 'wholeGraph'; path: string };
 
-/** 文書の本文の中の場所か、文書の図。 */
 export type Place = Destination | Figure;
 
 /** scrollTop は、離れたときの位置。まだ離れていなければ null。 */
@@ -24,11 +23,10 @@ export function visit(history: History, place: Place, leavingScrollTop: number):
   };
 }
 
-/** 図を開く前に、続けて同じ文書の本文を読んでいれば、その位置から読めるようにする。 */
 export function leaveFigure(history: History, leavingScrollTop: number): History {
   const { path } = history.current.place;
-  const before = history.back.slice(history.back.findLastIndex(({ place }) => place.path !== path) + 1);
-  const lastRead = before.findLast(({ place }) => !isFigure(place));
+  const sameDocumentEntries = history.back.slice(history.back.findLastIndex(({ place }) => place.path !== path) + 1);
+  const lastRead = sameDocumentEntries.findLast(({ place }) => !isFigure(place));
   return { ...visit(history, topOf(path), leavingScrollTop), current: lastRead ?? { place: topOf(path), scrollTop: null } };
 }
 

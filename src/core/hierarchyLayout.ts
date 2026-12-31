@@ -6,9 +6,9 @@ export type HierarchyLayout = { boxes: HierarchyBox[]; lines: HierarchyLine[]; w
 
 export const BOX = { width: 128, height: 62 };
 export const CURRENT_BOX = { width: 220, height: BOX.height };
-export const PAIR_WIDTH = 276;
-export const PAIR_ROW_GAP = 10;
-export const TO_PAIR = 16;
+export const TWO_COLUMN_WIDTH = 276;
+export const ROW_GAP = 10;
+export const CONNECTOR_LENGTH = 16;
 const TO_BRANCHES = 28;
 const BRANCH_GAP = 22;
 
@@ -17,7 +17,7 @@ export function layOutHierarchy(tops: HierarchyNode[], currentPath: string): Hie
   const boxes: HierarchyBox[] = [];
   const lines: HierarchyLine[] = [];
   const boxWidthOf = ({ path }: HierarchyNode) => (path === currentPath ? CURRENT_BOX.width : BOX.width);
-  const widthOf = (node: HierarchyNode): number => Math.max(boxWidthOf(node), isPaired(node) ? PAIR_WIDTH : rowWidthOf(node.children));
+  const widthOf = (node: HierarchyNode): number => Math.max(boxWidthOf(node), isPaired(node) ? TWO_COLUMN_WIDTH : rowWidthOf(node.children));
   const rowWidthOf = (nodes: HierarchyNode[]) => nodes.reduce((sum, node) => sum + widthOf(node), 0) + Math.max(nodes.length - 1, 0) * BRANCH_GAP;
 
   const place = (node: HierarchyNode, left: number, top: number) => {
@@ -30,12 +30,12 @@ export function layOutHierarchy(tops: HierarchyNode[], currentPath: string): Hie
   };
 
   const placePairs = (nodes: HierarchyNode[], center: number, top: number) => {
-    const middleOf = (index: number) => top + TO_PAIR + Math.floor(index / 2) * (BOX.height + PAIR_ROW_GAP) + BOX.height / 2;
+    const middleOf = (index: number) => top + CONNECTOR_LENGTH + Math.floor(index / 2) * (BOX.height + ROW_GAP) + BOX.height / 2;
     lines.push({ x1: center, y1: top, x2: center, y2: middleOf(nodes.length - 1) });
     nodes.forEach((node, index) => {
       const isLeft = index % 2 === 0;
       const y = middleOf(index);
-      const x = isLeft ? center - PAIR_WIDTH / 2 : center + PAIR_WIDTH / 2 - BOX.width;
+      const x = isLeft ? center - TWO_COLUMN_WIDTH / 2 : center + TWO_COLUMN_WIDTH / 2 - BOX.width;
       boxes.push({ node, x, y: y - BOX.height / 2, width: BOX.width });
       lines.push({ x1: center, y1: y, x2: isLeft ? x + BOX.width : x, y2: y });
     });

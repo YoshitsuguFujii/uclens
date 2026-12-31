@@ -17,11 +17,11 @@ describe('ある UC を含む階層', () => {
     { kind: 'reference', from: '検索', to: '別の目的' },
   ];
 
-  it.each(['要約', '予約', '割当'])('%sから見ても、いちばん上から下まで、つながる UC をすべて含み、参照しているだけの UC は含まない', (path) => {
+  it.each(['要約', '予約', '割当'])('%sから見ても、いちばん上から下までの UC をすべて含み、参照しているだけの UC は含まない', (path) => {
     expect(outlineOf(hierarchyAround(relations, path))).toEqual({ 要約: { 予約: { 検索: {} }, 宿泊: { 割当: {} } } });
   });
 
-  it('上位が 2 つある UC を、それぞれの下に置く', () => {
+  it('上位が 2 つある UC から見ると、その UC を、それぞれの上位の下に置く', () => {
     const shared = [above('予約', '本人確認'), above('宿泊', '本人確認')];
 
     expect(outlineOf(hierarchyAround(shared, '本人確認'))).toEqual({ 予約: { 本人確認: {} }, 宿泊: { 本人確認: {} } });
@@ -50,7 +50,7 @@ describe('ある UC を含む階層', () => {
       expect(outlineOf(hierarchyAround([...loop, above('予約', '検索')], '検索'))).toEqual({ 宿泊: { 予約: { 検索: {} } } });
     });
 
-    it('その下の UC に、ほかの上位もあれば、どちらの上位からも並べる', () => {
+    it('その下の UC に、ほかの上位もあれば、その UC から見ると、どちらの上位からも並べる', () => {
       expect(outlineOf(hierarchyAround([...loop, above('予約', '検索'), above('案内', '検索')], '検索'))).toEqual({ 案内: { 検索: {} }, 宿泊: { 予約: { 検索: {} } } });
     });
   });

@@ -1,6 +1,6 @@
 import type { Figure, Place } from './history';
 
-const FIGURES: Record<string, Figure['kind']> = { graph: 'graph', hierarchy: 'hierarchy', 'whole-graph': 'wholeGraph' };
+const FIGURES = new Map<string | null, Figure['kind']>([['graph', 'graph'], ['hierarchy', 'hierarchy'], ['whole-graph', 'wholeGraph']]);
 
 /** 開いている場所を、URL の # の後ろに置く形にする。 */
 export function addressOf(place: Place): string {
@@ -14,7 +14,7 @@ export function placeAt(hash: string): Place | null {
   const path = decoded(encodedPath);
   if (path === null || path === '') return null;
   const part = new URLSearchParams(query);
-  const figure = FIGURES[part.get('view') ?? ''];
+  const figure = FIGURES.get(part.get('view'));
   if (figure) return { kind: figure, path };
   const step = part.get('step');
   if (step !== null) return { kind: 'step', path, number: step };

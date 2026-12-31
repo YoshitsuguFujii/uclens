@@ -1,23 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describeFound, findDirectionOf } from './findPosition';
 import { CloseIcon, NextMatchIcon, PreviousMatchIcon } from './icons';
 import { isHandledByInputMethod } from './inputMethod';
+import { useCloseOnEscape } from './useCloseOnEscape';
 import type { FindInPage } from './useFindInPage';
 
 export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPanel: boolean }) {
   const { query, position, count, field, search, move, close } = find;
   const [text, setText] = useState(query);
 
-  // 本文を読んでいるときも閉じられるように、入力欄ではなく window で受ける
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || isBehindPanel || isHandledByInputMethod(event)) return;
-      event.preventDefault();
-      close();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  });
+  useCloseOnEscape(isBehindPanel, close);
 
   return (
     <search

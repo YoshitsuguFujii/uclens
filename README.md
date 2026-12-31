@@ -70,7 +70,7 @@ Directories that start with `.` and `node_modules` are skipped. Links that point
 
 Click the export button at the top of the window, or choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar, to export the location that is open as a single HTML file.
 
-When an exported HTML file is opened directly in a browser, the document that is open, and whether you are looking at its text, hierarchy, graph, or the whole graph, appear after the `#` in the URL. Share that URL with someone who can open the HTML at the same URL and they see the same view. When the HTML is embedded in another page, the URL does not change. In both cases, the browser's back and forward buttons retrace the documents and views you visited.
+When an exported HTML file is opened directly in a browser, the document that is open, and whether you are looking at its text, hierarchy, graph, or the whole graph, appear after the `#` in the URL. Share that URL with someone who can open the HTML at the same URL and they open the same document at the same text or figure. When the HTML is embedded in another page, the URL does not change. In both cases, the browser's back and forward buttons retrace the documents and views you visited.
 
 The exported HTML opens in Chrome 117, Safari 17.4, and Firefox 128 or later. Before Firefox 140, find shows the number of matches and moves between them but does not highlight them.
 
@@ -112,7 +112,7 @@ Click 「全体グラフ」 (whole graph) next to the logo to see all the docume
 
 To see only the document you are reading and the documents directly linked to it, click 「グラフ」 (graph) in the switch above its title. The graph replaces the text, while the title and the details below it, such as the level and tags, stay. Click a dot to open the text of that document, or click 「本文」 (text) to go back to the text of the document you were reading.
 
-For a use case that has a parent or child use case, the same switch also has 「階層」 (hierarchy). It shows the whole hierarchy that contains the use case, with higher goals at the top. Zoom and move it the same way as the graph, and click a use case to open its text. A use case that names its parents appears only under those parents. A use case that only calls it from a step does not count as its parent here.
+For a use case that has a parent or child use case, the same switch also has 「階層」 (hierarchy). It shows the whole hierarchy that contains the use case, with higher goals at the top. Zoom and move it the same way as the graph, and click a use case to open its text. A use case whose parents are written down appears only under those parents. A use case that only calls it from a step does not count as its parent here.
 
 ### Find a use case
 

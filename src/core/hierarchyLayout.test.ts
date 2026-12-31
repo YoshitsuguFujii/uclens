@@ -32,7 +32,7 @@ it('下に UC を持つものが並ぶところは、同じ高さに横に並べ
   expect(boxOf(layout, '要約').center).toBe((boxOf(layout, '予約').center + boxOf(layout, '宿泊').center) / 2);
 });
 
-it('下の UC が 1 つなら、上の UC の真下に置き、図の幅を広げない', () => {
+it('上の UC を読んでいて、下の UC が 1 つなら、上の UC の真下に置き、図の幅を広げない', () => {
   const layout = layOutHierarchy([node('要約', [node('予約')])], '要約');
 
   expect(boxOf(layout, '予約').center).toBe(boxOf(layout, '要約').center);
