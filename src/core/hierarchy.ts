@@ -14,14 +14,14 @@ export function hierarchyAround(relations: Relation[], path: string): HierarchyN
 
   const selfAndAncestors = [...reachableFrom([path], uppersOf)];
   const tops = selfAndAncestors.filter((found) => uppersOf(found).length === 0);
-  // 互いを上位と書いた UC の上には、いちばん上の UC が無い
+  // 上位をたどると輪になる UC には、いちばん上の UC が無い
   for (const found of selfAndAncestors.toReversed()) if (!reachableFrom(tops, lowersOf).has(found)) tops.push(found);
 
   const nodeOf = (at: string, relation: HierarchyRelation | null, above: string[]): HierarchyNode => ({
     path: at,
     relation,
     children: hierarchy
-      // 互いを上位と書いた UC があると、下へたどり続けて終わらない
+      // 上位をたどると輪になる UC があると、下へたどり続けて終わらない
       .filter(({ upper, lower }) => upper === at && !above.includes(lower))
       .map((below) => nodeOf(below.lower, below, [...above, at])),
   });

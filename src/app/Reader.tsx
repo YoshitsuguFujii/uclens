@@ -182,7 +182,7 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
               ref={main}
               tabIndex={-1}
               inert={isWholeGraphOpen}
-              // スクロールバーの分をいつも空けないと、本文とグラフを切り替えたときに、題名が横へ動く
+              // スクロールバーの分をいつも空けないと、本文と図を切り替えたときに、題名が横へ動く
               className={`h-full overflow-auto px-7 pt-6 [scrollbar-gutter:stable] outline-none print:block print:overflow-visible print:p-0 ${shownPane === 'text' ? 'pb-24' : 'flex flex-col'}`}
             >
               {document?.kind === 'useCase' && (

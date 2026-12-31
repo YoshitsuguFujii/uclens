@@ -43,15 +43,19 @@ it('履歴に無い位置へは移らない', () => {
 describe('図から本文に戻る', () => {
   const figure = (kind: Figure['kind'], path: string): Figure => ({ kind, path });
 
-  it('図を続けて見たあとでも、その文書を読んでいた場所と位置に戻し、図は戻る先に残す', () => {
+  it.each<[Figure['kind'], Figure['kind']]>([
+    ['graph', 'hierarchy'],
+    ['hierarchy', 'wholeGraph'],
+    ['wholeGraph', 'graph'],
+  ])('図（%s、%s）を続けて見たあとでも、その文書を読んでいた場所と位置に戻し、図は戻る先に残す', (first, last) => {
     const step: Destination = { kind: 'step', path: 'b.md', number: '3' };
     const reading = visit(startHistory(page('a.md')), step, 50);
-    const figures = visit(visit(reading, figure('graph', 'b.md'), 120), figure('hierarchy', 'b.md'), 0);
+    const figures = visit(visit(reading, figure(first, 'b.md'), 120), figure(last, 'b.md'), 0);
 
     const left = leaveFigure(figures, 0);
 
     expect(left.current).toEqual({ place: step, scrollTop: 120 });
-    expect(goBack(left, 120).current.place).toEqual(figure('hierarchy', 'b.md'));
+    expect(goBack(left, 120).current.place).toEqual(figure(last, 'b.md'));
   });
 
   it('図から見始めた文書は、前に読んだことがあっても、間にほかの文書を見ていれば、先頭から見せる', () => {
@@ -80,8 +84,8 @@ describe('移った先で見せる位置', () => {
     expect(arrivalOf(visit(from, destination, 120))).toEqual({ kind: 'reveal', destination, whenNotFound });
   });
 
-  it('図は、本文を読み進めた位置を持ち越さず、先頭から見せる', () => {
-    expect(arrivalOf(visit(startHistory(page('a.md')), { kind: 'graph', path: 'a.md' }, 120))).toEqual({ kind: 'restore', scrollTop: 0 });
+  it.each<Figure['kind']>(['graph', 'hierarchy', 'wholeGraph'])('図（%s）は、本文を読み進めた位置を持ち越さず、先頭から見せる', (kind) => {
+    expect(arrivalOf(visit(startHistory(page('a.md')), { kind, path: 'a.md' }, 120))).toEqual({ kind: 'restore', scrollTop: 0 });
   });
 
   it('最初の文書は、先頭から見せる', () => {

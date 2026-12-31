@@ -49,7 +49,8 @@ const find = (selector: string): HTMLElement => {
   return element;
 };
 const send = (target: EventTarget, event: Event) => act(async () => target.dispatchEvent(event));
-const click = (target: EventTarget) => send(target, new MouseEvent('click', { bubbles: true }));
+const click = (target: EventTarget) => send(target, new MouseEvent('click', { bubbles: true, detail: 1 }));
+const pressKeyOn = (target: EventTarget) => send(target, new MouseEvent('click', { bubbles: true, detail: 0 }));
 const pointer = (type: string, target: EventTarget, options: PointerEventInit = {}) => send(target, new PointerEvent(type, { bubbles: true, isPrimary: true, buttons: 1, ...options }));
 const HIERARCHY = '[aria-label="全体の階層"]';
 const isOpen = () => container.querySelector(HIERARCHY) !== null;
@@ -113,7 +114,7 @@ it('ステップの中のリンクから推定した上位・下位だけ、UC �
   expect([box('予約する').title, box('荷物を預ける').title]).toEqual(['予約する（ステップの中のリンクからの推定）', '荷物を預ける']);
 });
 
-it('読んでいる UC の上位も、推定なら、その UC に乗せたときの説明で知らせる', async () => {
+it('読んでいる UC も、上位との関係が推定なら、読んでいる UC に乗せたときの説明で知らせる', async () => {
   await open('UC-2.md');
   await openHierarchy();
 
@@ -140,7 +141,7 @@ it('UC の上からつかんでも図が動き、離したときに文書は開�
   await pointer('pointermove', window, { clientX: 140, clientY: 130 });
   expect(canvas().className).toContain('cursor-grabbing');
   await pointer('pointerup', window, { clientX: 140, clientY: 130 });
-  await send(box('出発する'), new MouseEvent('click', { bubbles: true, detail: 1 }));
+  await click(box('出発する'));
 
   expect(transform()).not.toBe(before);
   expect([title(), isOpen()]).toEqual(['小屋に泊まる', true]);
@@ -152,7 +153,7 @@ it('図を動かしたあとでも、キーボードで UC を選ぶと、その
   await pointer('pointermove', window, { clientX: 140, clientY: 130 });
   await pointer('pointerup', window, { clientX: 140, clientY: 130 });
 
-  await send(box('出発する'), new MouseEvent('click', { bubbles: true, detail: 0 }));
+  await pressKeyOn(box('出発する'));
 
   expect([title(), isOpen()]).toEqual(['出発する', false]);
 });
