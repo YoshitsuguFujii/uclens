@@ -49,9 +49,9 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
   );
 }
 
-type CurrentBoxProps = { useCase: UseCase; place: CSSProperties; onReturnToText?: () => void };
+type CurrentBoxProps = { useCase: UseCase; place: CSSProperties; relation?: HierarchyRelation | null; onReturnToText?: () => void };
 
-export function CurrentBox({ useCase, place, onReturnToText }: CurrentBoxProps) {
+export function CurrentBox({ useCase, place, relation = null, onReturnToText }: CurrentBoxProps) {
   const className = `absolute flex flex-col overflow-hidden rounded-lg border-2 border-current bg-surface px-2.5 py-1 ${useCase.level ? LEVELS[useCase.level].color : 'text-muted'}`;
   const text = <BoxText useCase={useCase} note="閲覧中" />;
   if (!onReturnToText) {
@@ -62,7 +62,7 @@ export function CurrentBox({ useCase, place, onReturnToText }: CurrentBoxProps) 
     );
   }
   return (
-    <button type="button" title={useCase.title} className={className} style={place} onClick={onReturnToText}>
+    <button type="button" title={explanationOf(useCase, relation)} className={className} style={place} onClick={onReturnToText}>
       {text}
     </button>
   );
@@ -70,11 +70,10 @@ export function CurrentBox({ useCase, place, onReturnToText }: CurrentBoxProps) 
 
 export function OtherUseCaseBox({ relation, useCase, place }: { relation: HierarchyRelation | null; useCase: UseCase; place: CSSProperties }) {
   const { navigate } = useReader();
-  const isInferred = relation?.evidence === 'inferred';
   return (
     <button
       type="button"
-      title={isInferred ? `${useCase.title}（ステップの中のリンクからの推定）` : useCase.title}
+      title={explanationOf(useCase, relation)}
       className="absolute flex flex-col overflow-hidden rounded-lg border border-line bg-surface px-2 py-1 hover:border-accent"
       style={place}
       onClick={() => navigate(topOf(useCase.path))}
@@ -82,6 +81,10 @@ export function OtherUseCaseBox({ relation, useCase, place }: { relation: Hierar
       <BoxText useCase={useCase} note={relation ? describeNumbers(relation.callingNumbers) : ''} />
     </button>
   );
+}
+
+function explanationOf({ title }: UseCase, relation: HierarchyRelation | null): string {
+  return relation?.evidence === 'inferred' ? `${title}（ステップの中のリンクからの推定）` : title;
 }
 
 function BoxText({ useCase, note }: { useCase: UseCase; note: string }) {

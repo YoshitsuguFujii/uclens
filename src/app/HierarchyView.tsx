@@ -30,7 +30,8 @@ export function HierarchyView({ currentPath, isBehindPanel, onClose }: Hierarchy
         className={`size-full touch-none overflow-clip ${grabbedAt ? 'cursor-grabbing **:cursor-grabbing' : 'cursor-grab [&_button]:cursor-pointer'}`}
         onPointerDown={grab}
         onClickCapture={(event) => {
-          if (wasDragged()) event.stopPropagation();
+          // キーで選んだときの click は、前のドラッグの続きではない
+          if (event.detail > 0 && wasDragged()) event.stopPropagation();
         }}
       >
         {transform && (
@@ -55,5 +56,5 @@ function UseCaseBox({ box: { node, x, y, width }, isCurrent, onReturnToText }: {
   const useCase = findUseCase(workspace, node.path);
   if (!useCase) return null;
   const place = { left: x, top: y, width, height: BOX.height };
-  return isCurrent ? <CurrentBox useCase={useCase} place={place} onReturnToText={onReturnToText} /> : <OtherUseCaseBox useCase={useCase} relation={node.relation} place={place} />;
+  return isCurrent ? <CurrentBox useCase={useCase} place={place} relation={node.relation} onReturnToText={onReturnToText} /> : <OtherUseCaseBox useCase={useCase} relation={node.relation} place={place} />;
 }

@@ -66,7 +66,7 @@ const transform = () => find(`${HIERARCHY} > div > div`).style.transform;
 const scale = () => Number(/scale\((.+)\)/.exec(transform())?.[1]);
 const title = () => find('main h1').textContent;
 
-it('「階層」を押すと、読んでいる UC の上位・下位だけでなく、同じ階層の UC をすべて表示する', async () => {
+it('「階層」を押すと、読んでいる UC の上位・下位だけでなく、その UC を含む階層の UC をすべて表示する', async () => {
   await open('UC-4.md');
 
   await openHierarchy();
@@ -113,6 +113,13 @@ it('ステップの中のリンクから推定した上位・下位だけ、UC �
   expect([box('予約する').title, box('荷物を預ける').title]).toEqual(['予約する（ステップの中のリンクからの推定）', '荷物を預ける']);
 });
 
+it('読んでいる UC の上位も、推定なら、その UC に乗せたときの説明で知らせる', async () => {
+  await open('UC-2.md');
+  await openHierarchy();
+
+  expect(box('予約する').title).toBe('予約する（ステップの中のリンクからの推定）');
+});
+
 it('領域より幅の広い階層は、縮小して全体を収め、ホイールを上へ回すと拡大する', async () => {
   await openHierarchy();
   const fitted = scale();
@@ -133,10 +140,21 @@ it('UC の上からつかんでも図が動き、離したときに文書は開�
   await pointer('pointermove', window, { clientX: 140, clientY: 130 });
   expect(canvas().className).toContain('cursor-grabbing');
   await pointer('pointerup', window, { clientX: 140, clientY: 130 });
-  await click(box('出発する'));
+  await send(box('出発する'), new MouseEvent('click', { bubbles: true, detail: 1 }));
 
   expect(transform()).not.toBe(before);
   expect([title(), isOpen()]).toEqual(['小屋に泊まる', true]);
+});
+
+it('図を動かしたあとでも、キーボードで UC を選ぶと、その UC の本文を開く', async () => {
+  await openHierarchy();
+  await pointer('pointerdown', canvas(), { clientX: 100, clientY: 100 });
+  await pointer('pointermove', window, { clientX: 140, clientY: 130 });
+  await pointer('pointerup', window, { clientX: 140, clientY: 130 });
+
+  await send(box('出発する'), new MouseEvent('click', { bubbles: true, detail: 0 }));
+
+  expect([title(), isOpen()]).toEqual(['出発する', false]);
 });
 
 it('開いている間に、上位・下位の関係が無くなったら、本文に戻る', async () => {
