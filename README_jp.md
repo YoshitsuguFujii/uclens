@@ -15,6 +15,8 @@
 
 元の Markdown は書き換えない。外部とも通信しない。
 
+画面・メニュー・知らせは、日本語と英語で出る。アプリは macOS の言語、書き出した HTML はブラウザの言語、ターミナルのコマンドはロケール（`LANG`。無ければ macOS の言語）に合わせる。ほかの言語では英語で出る。
+
 ## 入れ方
 
 macOS 15 以降で動く。ビルド済みのアプリは、Apple シリコンの Mac 用だけを配っている。
@@ -188,6 +190,7 @@ npm run build:viewer                         # 書き出す HTML の土台。ア
 ```text
 src/core/      UC の解析と関係の算出。React にも Tauri にも依存しない
 src/app/       画面
+src/messages/  画面に出す文言。1 つの言語に 1 つのファイル
 src/platform/  ファイルの読み込みの差し替え口（Tauri 版・メモリ版）
 src-tauri/     ファイルの読み込み・範囲の検査・監視・開く場所の受け取り・HTML の書き出し
 cli/           起動コマンド
@@ -195,6 +198,8 @@ scripts/       配布する zip の作成と、入れるためのスクリプト
 examples/      試すためのサンプル（日本語と英語）
 fixtures/      架空の UC（日本語）。テストと開発に使う
 ```
+
+表示する言語を足すときは、`src/messages/`・`src-tauri/src/messages/`・`cli/uclens`・`scripts/install.sh` に文言を、`src-tauri/Info.plist` に言語のコードを足す。訳の無い文言は英語で出る。
 
 ## ライセンス
 
