@@ -3,10 +3,12 @@ import { topOf, type UseCase } from '../core/model';
 import { searchNamesFirst } from '../core/search';
 import { isHandledByInputMethod } from './inputMethod';
 import { DocumentTile } from './IconTile';
+import { useMessages } from './MessagesContext';
 import { quickOpenActionOf } from './quickOpenKeys';
 import { useReader } from './ReaderContext';
 
 export function QuickOpen({ onClose }: { onClose: () => void }) {
+  const messages = useMessages();
   const { workspace, navigate } = useReader();
   const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState(0);
@@ -43,14 +45,14 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
     >
       <div
         role="dialog"
-        aria-label="ユースケースを探す"
+        aria-label={messages.findUseCase}
         className="mx-auto w-[560px] max-w-[92vw] overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <input
           autoFocus
           value={query}
-          placeholder="番号・名前・タグでユースケースを探す"
+          placeholder={messages.findUseCaseHint}
           className="w-full border-b border-line px-3.5 py-3 text-[15px] outline-none"
           onChange={(event) => {
             setQuery(event.target.value);
@@ -72,11 +74,11 @@ export function QuickOpen({ onClose }: { onClose: () => void }) {
                 <DocumentTile document={useCase} />
                 <span className="flex-none text-muted tabular-nums">{useCase.id}</span>
                 <span className="min-w-0 truncate">{useCase.title}</span>
-                <span className="ml-auto flex-none pl-3 text-xs text-faint">{useCase.scope.name}</span>
+                <span className="ml-auto flex-none pl-3 text-xs text-faint">{useCase.scope.name ?? messages.useCases}</span>
               </button>
             </li>
           ))}
-          {found.length === 0 && <li className="px-2 py-1 text-muted">当てはまるユースケースがありません</li>}
+          {found.length === 0 && <li className="px-2 py-1 text-muted">{messages.noUseCaseFound}</li>}
         </ul>
       </div>
     </div>

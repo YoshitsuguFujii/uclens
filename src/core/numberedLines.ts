@@ -1,4 +1,5 @@
 import { withoutComments } from './mdast';
+import type { UnparsedReason } from './model';
 
 export type NumberedLine = { id: string; text: string; detail: string };
 
@@ -13,7 +14,7 @@ type LineReader = {
 };
 
 /** どの行がどの番号のものかを言い切れないときは、その理由を返す。 */
-export function readNumberedLines(lines: string[], { match, unreadable }: LineReader): NumberedBlock | string {
+export function readNumberedLines(lines: string[], { match, unreadable }: LineReader): NumberedBlock | UnparsedReason {
   const lead: string[] = [];
   const tail: string[] = [];
   const drafts: Draft[] = [];
@@ -26,15 +27,15 @@ export function readNumberedLines(lines: string[], { match, unreadable }: LineRe
     const isCode = inFence || isFence;
     const matched = isCode ? null : match(line);
     const unreadableId = isCode || matched ? null : unreadable(line);
-    if ((matched || unreadableId !== null) && leavesCommentOpen(current ? tail : lead)) return COMMENT_IN_NUMBERS;
-    if (unreadableId !== null) return `番号「${unreadableId}」を読み取れない行がある`;
+    if ((matched || unreadableId !== null) && leavesCommentOpen(current ? tail : lead)) return { kind: 'commentInNumbers' };
+    if (unreadableId !== null) return { kind: 'unreadableNumber', number: unreadableId };
 
     const startsTail = !inFence && afterBlank && /^\S/.test(line);
     const isInItem = matched !== null || (current !== undefined && tail.length === 0 && !startsTail);
-    if (isInItem && !isCode && startsComment(line)) return COMMENT_IN_NUMBERS;
+    if (isInItem && !isCode && startsComment(line)) return { kind: 'commentInNumbers' };
 
     if (matched) {
-      if (tail.length > 0) return '番号の並びの途中に、別の段落がある';
+      if (tail.length > 0) return { kind: 'paragraphBetweenNumbers' };
       drafts.push({ id: matched.id, text: [matched.text], detail: [] });
     } else if (!current) {
       lead.push(line);
@@ -48,13 +49,11 @@ export function readNumberedLines(lines: string[], { match, unreadable }: LineRe
     if (isFence) inFence = !inFence;
     afterBlank = line.trim() === '';
   }
-  if (inFence) return 'コードブロックの始まりと終わりを読み取れない';
+  if (inFence) return { kind: 'unclosedCodeBlock' };
 
   const items = drafts.map(({ id, text, detail }) => ({ id, text: text.join('\n'), detail: dedent(detail) }));
   return { lead: trimBlankLines(lead), items, tail: trimBlankLines(tail) };
 }
-
-const COMMENT_IN_NUMBERS = '番号の並びに、コメントが混ざっている';
 
 export function startsComment(line: string): boolean {
   return line.includes('<!--');

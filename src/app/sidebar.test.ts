@@ -26,7 +26,7 @@ async function openApp(files: MarkdownFile[]) {
   const source = createMemorySource(snapshot(files));
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
-  await act(async () => root.render(createElement(App, { source, host: 'app' })));
+  await act(async () => root.render(createElement(App, { source, host: 'app', language: 'ja' })));
   return { rewrite: (changed: MarkdownFile[]) => act(async () => source.replace(snapshot(changed))) };
 }
 
@@ -64,6 +64,15 @@ async function type(label: string, text: string) {
 
 describe('まとめ方', () => {
   const files = [useCase('hut/UC-1.md', '小屋を営む'), useCase('hut/予約/UC-2.md', '宿泊を予約する'), { path: 'hut/予約/料金.md', text: '# 料金' }];
+
+  it('カテゴリのある UC が無ければレベルでまとめ、1 つのレベルを閉じても、ほかのレベルは開いたままにする', async () => {
+    await openApp([useCase('UC-1.md', '小屋を営む'), { path: 'UC-2.md', text: '# UC-2: 宿泊を予約する\n\n- レベル: ユーザー目的' }, { path: 'UC-3.md', text: '# UC-3: 掃除する\n\n- 主アクター: 小屋番' }]);
+    expect(groupLabels()).toEqual(['work', '要約', 'ユーザー目的', 'レベル不明']);
+
+    await click(TREE, '要約');
+
+    expect(rows()).toEqual(['UC-2宿泊を予約する', 'UC-3掃除する']);
+  });
 
   it('カテゴリのある UC があれば、カテゴリでまとめ、補助資料もカテゴリの中に表示する', async () => {
     await openApp(files);

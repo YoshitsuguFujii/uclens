@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MESSAGES } from '../messages/messages';
 import { describeFound, findDirectionOf, matchIndexToMoveTo, type FindPosition } from './findPosition';
 
 it.each([
@@ -43,5 +44,5 @@ it.each<[string, string, FindPosition, number, string]>([
   ['語が空なら、何も示さない', '', nowhere, 0, ''],
   ['語が空白だけなら、何も示さない', ' ', nowhere, 0, ''],
 ])('検索の結果として、%s', (_, query, position, count, text) => {
-  expect(describeFound(query, position, count)).toBe(text);
+  expect(describeFound(query, position, count, MESSAGES.ja)).toBe(text);
 });

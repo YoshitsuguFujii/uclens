@@ -98,7 +98,7 @@ describe('スコープ', () => {
     expect(build([useCase('UC-010', '要約', '1. 頼む。')]).useCases[0]?.scope.name).toBe('use-cases');
   });
 
-  it('書き出した HTML では、直下の UC のスコープを、決まった名前にする', () => {
+  it('書き出した HTML では、読み込んだ場所の名前が分からないので、直下の UC のスコープに名前を付けない', () => {
     const { useCases } = buildWorkspace({
       rootPath: null,
       coverage: 'directory',
@@ -106,7 +106,7 @@ describe('スコープ', () => {
       unloaded: [],
     });
 
-    expect(useCases.map(({ scope }) => scope.name)).toEqual(['ユースケース']);
+    expect(useCases.map(({ scope }) => scope.name)).toEqual([null]);
   });
 });
 
@@ -403,7 +403,7 @@ it('範囲外のリンク・リンク切れ・解析できない節を、行番�
   expect(build([{ path: 'UC-010.md', text }]).problems).toEqual([
     { kind: 'outsideLink', path: 'UC-010.md', line: 5, href: '../reasons.md' },
     { kind: 'missingLink', path: 'UC-010.md', line: 6, href: './fee.md' },
-    { kind: 'unparsedSection', path: 'UC-010.md', line: 9, reason: '2a1 の元になる 2a が無い' },
+    { kind: 'unparsedSection', path: 'UC-010.md', line: 9, reason: { kind: 'missingBranch', id: '2a1', branch: '2a' } },
   ]);
 });
 

@@ -25,7 +25,7 @@ async function openApp(files: MarkdownFile[]) {
   const source = createMemorySource(snapshot(files));
   const container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
-  await act(async () => root.render(createElement(App, { source, host: 'app' })));
+  await act(async () => root.render(createElement(App, { source, host: 'app', language: 'ja' })));
   return { rewrite: (changed: MarkdownFile[]) => act(async () => source.replace(snapshot(changed))) };
 }
 

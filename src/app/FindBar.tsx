@@ -2,10 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { describeFound, findDirectionOf } from './findPosition';
 import { CloseIcon, NextMatchIcon, PreviousMatchIcon } from './icons';
 import { isHandledByInputMethod } from './inputMethod';
+import { useMessages } from './MessagesContext';
 import { useCloseOnEscape } from './useCloseOnEscape';
 import type { FindInPage } from './useFindInPage';
 
 export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPanel: boolean }) {
+  const messages = useMessages();
   const { query, position, count, field, search, move, close } = find;
   const [text, setText] = useState(query);
 
@@ -13,14 +15,14 @@ export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPan
 
   return (
     <search
-      aria-label="この文書の中を探す"
+      aria-label={messages.findInDocument}
       className="absolute top-2 right-4 z-5 flex items-center gap-0.5 rounded-lg border border-line bg-surface py-1 pr-1 pl-2.5 shadow-lg print:hidden"
     >
       <input
         ref={field}
         value={text}
-        aria-label="探す語"
-        placeholder="この文書の中を探す"
+        aria-label={messages.findQuery}
+        placeholder={messages.findInDocument}
         className="w-44 outline-none"
         onChange={({ target, nativeEvent }) => {
           setText(target.value);
@@ -37,15 +39,15 @@ export function FindBar({ find, isBehindPanel }: { find: FindInPage; isBehindPan
         }}
       />
       <span role="status" className="min-w-[7em] px-1.5 text-right text-xs text-muted tabular-nums">
-        {describeFound(query, position, count)}
+        {describeFound(query, position, count, messages)}
       </span>
-      <FindButton label="前の一致（Shift+Enter）" isDisabled={count === 0} onClick={() => move('previous')}>
+      <FindButton label={messages.previousMatch + messages.inParentheses('Shift+Enter')} isDisabled={count === 0} onClick={() => move('previous')}>
         <PreviousMatchIcon />
       </FindButton>
-      <FindButton label="次の一致（Enter）" isDisabled={count === 0} onClick={() => move('next')}>
+      <FindButton label={messages.nextMatch + messages.inParentheses('Enter')} isDisabled={count === 0} onClick={() => move('next')}>
         <NextMatchIcon />
       </FindButton>
-      <FindButton label="検索を閉じる（Esc）" onClick={close}>
+      <FindButton label={messages.closeFind + messages.inParentheses('Esc')} onClick={close}>
         <CloseIcon />
       </FindButton>
     </search>

@@ -1,9 +1,11 @@
 import type { CSSProperties } from 'react';
 import { BOX, CURRENT_BOX, ROW_GAP, TWO_COLUMN_WIDTH, CONNECTOR_LENGTH } from '../core/hierarchyLayout';
 import { topOf, type HierarchyRelation, type UseCase } from '../core/model';
-import { describeNumbers } from '../core/numbering';
+import { groupNumbers } from '../core/numbering';
 import { findUseCase } from '../core/workspace';
+import type { Messages } from '../messages/messages';
 import { LEVELS } from './level';
+import { useMessages } from './MessagesContext';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 import { useReader } from './ReaderContext';
 
@@ -52,8 +54,9 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
 type CurrentBoxProps = { useCase: UseCase; place: CSSProperties; relation?: HierarchyRelation | null; onReturnToText?: () => void };
 
 export function CurrentBox({ useCase, place, relation = null, onReturnToText }: CurrentBoxProps) {
+  const messages = useMessages();
   const className = `absolute flex flex-col overflow-hidden rounded-lg border-2 border-current bg-surface px-2.5 py-1 ${useCase.level ? LEVELS[useCase.level].color : 'text-muted'}`;
-  const text = <BoxText useCase={useCase} note="閲覧中" />;
+  const text = <BoxText useCase={useCase} note={messages.reading} />;
   if (!onReturnToText) {
     return (
       <div className={className} style={place}>
@@ -62,29 +65,30 @@ export function CurrentBox({ useCase, place, relation = null, onReturnToText }: 
     );
   }
   return (
-    <button type="button" title={explanationOf(useCase, relation)} className={className} style={place} onClick={onReturnToText}>
+    <button type="button" title={explanationOf(useCase, relation, messages)} className={className} style={place} onClick={onReturnToText}>
       {text}
     </button>
   );
 }
 
 export function OtherUseCaseBox({ relation, useCase, place }: { relation: HierarchyRelation | null; useCase: UseCase; place: CSSProperties }) {
+  const messages = useMessages();
   const { navigate } = useReader();
   return (
     <button
       type="button"
-      title={explanationOf(useCase, relation)}
+      title={explanationOf(useCase, relation, messages)}
       className="absolute flex flex-col overflow-hidden rounded-lg border border-line bg-surface px-2 py-1 hover:border-accent"
       style={place}
       onClick={() => navigate(topOf(useCase.path))}
     >
-      <BoxText useCase={useCase} note={relation ? describeNumbers(relation.callingNumbers) : ''} />
+      <BoxText useCase={useCase} note={relation ? messages.callingNumbers(groupNumbers(relation.callingNumbers)) : ''} />
     </button>
   );
 }
 
-function explanationOf({ title }: UseCase, relation: HierarchyRelation | null): string {
-  return relation?.evidence === 'inferred' ? `${title}（ステップの中のリンクからの推定）` : title;
+function explanationOf({ title }: UseCase, relation: HierarchyRelation | null, messages: Messages): string {
+  return relation?.evidence === 'inferred' ? title + messages.inParentheses(messages.inferredFromStep) : title;
 }
 
 function BoxText({ useCase, note }: { useCase: UseCase; note: string }) {

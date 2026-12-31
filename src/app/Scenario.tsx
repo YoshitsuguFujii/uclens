@@ -3,6 +3,7 @@ import type { ExtensionLine, Step, UseCase } from '../core/model';
 import type { Branch, ScenarioLayout } from '../core/scenario';
 import { togglesBranch } from './branches';
 import { InlineMarkdown, Markdown } from './Markdown';
+import { useMessages } from './MessagesContext';
 
 export type BranchDisclosure = { isOpen: (branchId: string) => boolean; toggle: (branchId: string) => void };
 
@@ -14,6 +15,7 @@ type ScenarioFlowProps = {
 };
 
 export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioFlowProps) {
+  const messages = useMessages();
   return (
     <>
       <ol>
@@ -42,7 +44,7 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
       {branches && branches.atAnyStep.length > 0 && (
         <div className="gutter-row mt-2 border-t border-dashed border-line pt-3">
           <div className="col-start-2 min-w-0">
-            <div data-find-skip className="font-semibold">どのステップでも</div>
+            <div data-find-skip className="font-semibold">{messages.atAnyStep}</div>
             <BranchList list={branches.atAnyStep} useCase={useCase} disclosure={disclosure} />
           </div>
         </div>

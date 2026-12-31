@@ -1,4 +1,4 @@
-import { LEVEL_ORDER, type Level, type NamedDirectory, type SupportingDocument, type UseCase } from './model';
+import { LEVEL_ORDER, type Level, type Scope, type SupportingDocument, type UseCase } from './model';
 
 export type LevelGroup = { level: Level | null; useCases: UseCase[] };
 
@@ -9,7 +9,7 @@ export function groupByLevel(useCases: UseCase[]): LevelGroup[] {
 }
 
 /** useCases はレベルの高い順。useCases と documents は直下のもので、下のカテゴリの分は children に入る。 */
-export type DirectoryNode = NamedDirectory & { useCases: UseCase[]; documents: SupportingDocument[]; children: DirectoryNode[] };
+export type DirectoryNode = Scope & { useCases: UseCase[]; documents: SupportingDocument[]; children: DirectoryNode[] };
 
 /** いちばん上はスコープ。documents のうち、カテゴリに置かれていないものは入れない。 */
 export function buildDirectoryTree(useCases: UseCase[], documents: SupportingDocument[]): DirectoryNode[] {
@@ -46,7 +46,7 @@ function nodesAt(depth: number, useCases: UseCase[], documents: SupportingDocume
   });
 }
 
-function directoriesTo(document: UseCase | SupportingDocument): NamedDirectory[] {
+function directoriesTo(document: UseCase | SupportingDocument): Scope[] {
   const placement = document.kind === 'useCase' ? document : document.placement;
   return placement ? [placement.scope, ...placement.category] : [];
 }

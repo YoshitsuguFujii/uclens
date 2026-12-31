@@ -51,11 +51,7 @@ export function describeExtensionId(id: string): Pick<ExtensionLine, 'kind' | 'a
   };
 }
 
-export function describeNumbers(numbers: string[]): string {
+export function groupNumbers(numbers: string[]): { steps: string[]; extensions: string[] } {
   const steps = numbers.filter((number) => /^\d+$/.test(number));
-  const extensions = numbers.filter((number) => !steps.includes(number));
-  return [
-    ...(steps.length > 0 ? [`ステップ ${steps.join('・')}`] : []),
-    ...(extensions.length > 0 ? [`拡張 ${extensions.join('・')}`] : []),
-  ].join('、');
+  return { steps, extensions: numbers.filter((number) => !steps.includes(number)) };
 }

@@ -1,3 +1,5 @@
+import type { Messages } from '../messages/messages';
+
 /** Range の位置は、DOM が書き換わると動くので、値で持つ。 */
 export type MatchStart = { node: Node; offset: number };
 
@@ -26,8 +28,8 @@ export function matchIndexToMoveTo(direction: FindDirection, { kind, index }: St
   return (kind === 'at' ? index + 1 : index) % count;
 }
 
-export function describeFound(query: string, position: FindPosition, count: number): string {
+export function describeFound(query: string, position: FindPosition, count: number, { noMatch, matchCount }: Pick<Messages, 'noMatch' | 'matchCount'>): string {
   if (query.trim() === '') return '';
-  if (count === 0) return '見つかりません';
-  return position.kind === 'at' ? `${position.index + 1} / ${count}` : `${count} 件`;
+  if (count === 0) return noMatch;
+  return position.kind === 'at' ? `${position.index + 1} / ${count}` : matchCount(count);
 }

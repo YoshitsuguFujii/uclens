@@ -3,7 +3,7 @@ import { readFrontMatter, bodySource } from './frontMatter';
 import { readLevelField } from './levelField';
 import { directoryOf } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
-import { fieldsOf, type Field, type Level, type ParsedDocument, type Section } from './model';
+import { fieldsOf, type Field, type Level, type ParsedDocument, type Section, type UnparsedReason } from './model';
 import { describeExtensionId, END_OF_USE_CASE_ID, endOfNumber, EXTENSION_ID, isAutoNumbered, unreadableNumber, USE_CASE_ID } from './numbering';
 import {
   dedent,
@@ -131,7 +131,7 @@ function parseSection(part: OutlinePart, index: number, parts: OutlinePart[]): S
   const isFirstOfRole = parts.findIndex((other) => other.heading !== null && headingRole(other.heading) === role) === index;
   if (role && isFirstOfRole) {
     const result = role === 'mainScenario' ? parseSteps(heading, lines) : parseExtensions(heading, lines);
-    if (typeof result !== 'string') return [result];
+    if ('heading' in result) return [result];
     return [{ ...markdownSection(heading, lines), unparsed: { reason: result, line: part.startLine } }];
   }
   return parseOtherSection(heading, lines);
@@ -145,7 +145,7 @@ function widthOf(text: string): number {
   return text.replaceAll('\t', ' '.repeat(CODE_INDENT)).length;
 }
 
-function parseSteps(heading: string, lines: string[]): Section | string {
+function parseSteps(heading: string, lines: string[]): Section | UnparsedReason {
   // Markdown と同じく、前のステップの本文より左にある番号を、並んだステップとする
   let textColumn = CODE_INDENT;
   const block = readNumberedLines(lines, {
@@ -157,8 +157,8 @@ function parseSteps(heading: string, lines: string[]): Section | string {
     },
     unreadable: unreadableNumber,
   });
-  if (typeof block === 'string') return block;
-  if (block.items.length === 0) return '番号の付いたステップが無い';
+  if ('kind' in block) return block;
+  if (block.items.length === 0) return { kind: 'noSteps' };
 
   const usesPosition = isAutoNumbered(block.items.map(({ id }) => id));
   const steps = block.items.map(({ id, text, detail }, index) => ({
@@ -167,11 +167,11 @@ function parseSteps(heading: string, lines: string[]): Section | string {
     detail,
   }));
   const duplicate = findDuplicate(steps.map(({ number }) => number));
-  if (duplicate) return `ステップ ${duplicate} が 2 回以上ある`;
+  if (duplicate) return { kind: 'repeatedStep', number: duplicate };
   return { kind: 'steps', heading, lead: block.lead, steps, tail: block.tail };
 }
 
-function parseExtensions(heading: string, lines: string[]): Section | string {
+function parseExtensions(heading: string, lines: string[]): Section | UnparsedReason {
   const block = readNumberedLines(lines, {
     match: (line) => {
       const [, id, text] = EXTENSION_LINE.exec(line) ?? [];
@@ -184,15 +184,15 @@ function parseExtensions(heading: string, lines: string[]): Section | string {
       return id !== null && /[A-Za-z]/.test(id) ? id : null;
     },
   });
-  if (typeof block === 'string') return block;
-  if (block.items.length === 0) return '番号の付いた拡張が無い';
+  if ('kind' in block) return block;
+  if (block.items.length === 0) return { kind: 'noExtensions' };
 
   const ids = block.items.map(({ id }) => id);
   const duplicate = findDuplicate(ids);
-  if (duplicate) return `${duplicate} が 2 回以上ある`;
+  if (duplicate) return { kind: 'repeatedExtension', id: duplicate };
   const items = block.items.map((item) => ({ ...item, ...describeExtensionId(item.id) }));
   const orphan = items.find(({ branch }) => !ids.includes(branch));
-  if (orphan) return `${orphan.id} の元になる ${orphan.branch} が無い`;
+  if (orphan) return { kind: 'missingBranch', id: orphan.id, branch: orphan.branch };
   return { kind: 'extensions', heading, lead: block.lead, lines: items, tail: block.tail };
 }
 

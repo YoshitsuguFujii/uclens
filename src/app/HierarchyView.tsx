@@ -4,6 +4,7 @@ import { BOX, layOutHierarchy, type HierarchyBox } from '../core/hierarchyLayout
 import { findUseCase } from '../core/workspace';
 import { fitInto } from './figureTransform';
 import { CurrentBox, OtherUseCaseBox } from './HierarchyMap';
+import { useMessages } from './MessagesContext';
 import { useReader } from './ReaderContext';
 import { useCloseOnEscape } from './useCloseOnEscape';
 import { usePanAndZoom } from './usePanAndZoom';
@@ -13,6 +14,7 @@ const MARGIN = { x: 28, y: 28 };
 type HierarchyViewProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };
 
 export function HierarchyView({ currentPath, isBehindPanel, onClose }: HierarchyViewProps) {
+  const messages = useMessages();
   const { workspace } = useReader();
   const { boxes, lines, width, height } = useMemo(() => layOutHierarchy(hierarchyAround(workspace.relations, currentPath), currentPath), [workspace, currentPath]);
   const corners = [
@@ -23,7 +25,7 @@ export function HierarchyView({ currentPath, isBehindPanel, onClose }: Hierarchy
   useCloseOnEscape(isBehindPanel, onClose);
 
   return (
-    <section aria-label="全体の階層" className="absolute inset-0 bg-surface select-none print:hidden">
+    <section aria-label={messages.wholeHierarchy} className="absolute inset-0 bg-surface select-none print:hidden">
       <div
         ref={area}
         // hidden だと、Tab で領域の外の UC に移ったときに、ブラウザが中身をずらす

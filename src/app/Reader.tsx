@@ -13,6 +13,7 @@ import { LocalGraph, WholeGraph } from './GraphView';
 import { HierarchyView } from './HierarchyView';
 import { arrivalOf, goBack, goForward, isFigure, leaveFigure, startHistory, visit, type Figure, type History, type Place } from './history';
 import type { Host } from './host';
+import { useMessages } from './MessagesContext';
 import { QuickOpen } from './QuickOpen';
 import { ReaderContext } from './ReaderContext';
 import { ReadingMenu } from './ReadingMenu';
@@ -35,6 +36,7 @@ const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 're
 type ReaderProps = { workspace: Workspace; entryPath: string; host: Host; onExport: (() => void) | null; onShowTravelMenu: ((travel: Travel) => void) | null; children: ReactNode };
 
 export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu, children }: ReaderProps) {
+  const messages = useMessages();
   const usesBrowserHistory = host === 'exportedHtml';
   const [history, setHistory] = useState(() => startHistory((usesBrowserHistory ? placeInBrowser() : null) ?? topOf(entryPath)));
   const [view, setView] = useState<ScenarioView>('flow');
@@ -197,11 +199,7 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
                 />
               )}
               {document?.kind === 'document' && <DocumentView key={path} document={document} pane={pane} />}
-              {!document && (
-                <p className="pt-10 text-center text-muted">
-                  このファイルは、移動されたか削除されました（{path}）。左の一覧から、ほかの文書を選んでください。
-                </p>
-              )}
+              {!document && <p className="pt-10 text-center text-muted">{messages.documentGone(path)}</p>}
               {shownPane !== 'text' && (
                 <div className="relative -mx-7 min-h-80 flex-1 print:hidden">
                   {shownPane === 'graph' ? (
