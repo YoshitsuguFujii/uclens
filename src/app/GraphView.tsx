@@ -17,11 +17,18 @@ const EDGE_STYLES: Record<GraphEdge['kind'], { label: string; className: string;
   reference: { label: '参照', className: 'stroke-muted/60' },
 };
 
-type GraphViewProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };
+type ShownGraphProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };
 
-export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProps) {
-  const { workspace, openDocument } = useReader();
+export function WholeGraph(props: ShownGraphProps) {
+  const { workspace } = useReader();
   const graph = useMemo(() => buildGraph(workspace), [workspace]);
+  return <GraphView {...props} graph={graph} label="文書のつながり" />;
+}
+
+type GraphViewProps = ShownGraphProps & { graph: Graph; label: string };
+
+function GraphView({ graph, label, currentPath, isBehindPanel, onClose }: GraphViewProps) {
+  const { openDocument } = useReader();
   const layout = useMemo(() => layOutGraph(graph), [graph]);
   const area = useRef<SVGSVGElement>(null);
   const [transform, setTransform] = useState<GraphTransform | null>(null);
@@ -65,7 +72,7 @@ export function GraphView({ currentPath, isBehindPanel, onClose }: GraphViewProp
   });
 
   return (
-    <section aria-label="文書のつながり" className="absolute inset-0 z-5 bg-surface select-none print:hidden">
+    <section aria-label={label} className="absolute inset-0 z-5 bg-surface select-none print:hidden">
       <svg ref={area} className={`size-full touch-none ${grabbedAt ? 'cursor-grabbing **:cursor-grabbing' : 'cursor-grab'}`} onPointerDown={grab}>
         {transform && (
           <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>

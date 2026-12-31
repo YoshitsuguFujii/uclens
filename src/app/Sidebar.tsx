@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { filterDocuments, isFiltering, NO_FILTER } from '../core/filter';
 import type { SupportingDocument, UseCase } from '../core/model';
 import { buildDirectoryTree, groupByLevel, hasCategories, pruneDirectoryTree, type DirectoryNode } from '../core/tree';
@@ -6,7 +6,6 @@ import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
-import { DocumentIcon, GraphIcon } from './icons';
 import { DocumentTile, FolderTile } from './IconTile';
 import type { Host } from './host';
 import { KindFilter } from './KindFilter';
@@ -14,14 +13,14 @@ import { LEVELS } from './level';
 import { Logo } from './Logo';
 import { UNREADABLE_EXPLANATION } from './Markdown';
 import { useReader } from './ReaderContext';
-import { SegmentedControl } from './SegmentedControl';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
+import { ViewSwitch } from './ViewSwitch';
 
-type SidebarProps = { currentPath: string; host: Host; isGraphOpen: boolean; onOpenGraph: () => void; onCloseGraph: () => void };
+type SidebarProps = { currentPath: string; host: Host; isWholeGraphOpen: boolean; onOpenWholeGraph: () => void; onCloseWholeGraph: () => void };
 
-export function Sidebar({ currentPath, host, isGraphOpen, onOpenGraph, onCloseGraph }: SidebarProps) {
+export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph, onCloseWholeGraph }: SidebarProps) {
   const { workspace, filter, setFilter } = useReader();
   const tree = useRef<HTMLElement>(null);
   const isCategorized = hasCategories(workspace.useCases);
@@ -47,15 +46,7 @@ export function Sidebar({ currentPath, host, isGraphOpen, onOpenGraph, onCloseGr
       <div data-tauri-drag-region className={`flex h-[38px] flex-none items-center pr-2.5 ${host === 'app' ? 'pb-1.5 pl-[82px]' : 'pl-2.5'}`}>
         <Logo />
         <span className={`ml-auto flex ${host === 'app' ? 'mt-1.5' : ''}`}>
-          <SegmentedControl
-            label="本文とグラフの切り替え"
-            options={[
-              { value: 'text', label: <ViewLabel icon={<DocumentIcon />} name="本文" /> },
-              { value: 'graph', label: <ViewLabel icon={<GraphIcon />} name="グラフ" /> },
-            ]}
-            selected={isGraphOpen ? 'graph' : 'text'}
-            onSelect={(shown) => (shown === 'graph' ? onOpenGraph() : onCloseGraph())}
-          />
+          <ViewSwitch graph={{ isOpen: isWholeGraphOpen, open: onOpenWholeGraph, close: onCloseWholeGraph }} />
         </span>
       </div>
       <div className="flex-none border-b border-line px-2.5 pb-2.5">
@@ -119,16 +110,6 @@ export function Sidebar({ currentPath, host, isGraphOpen, onOpenGraph, onCloseGr
       </nav>
       <TagList />
     </aside>
-  );
-}
-
-function ViewLabel({ icon, name }: { icon: ReactNode; name: string }) {
-  // 切り替えの既定の余白のままだと、アプリでは、ロゴの横に収まらない
-  return (
-    <span className="-mx-1 flex items-center gap-[3px]">
-      {icon}
-      {name}
-    </span>
   );
 }
 
