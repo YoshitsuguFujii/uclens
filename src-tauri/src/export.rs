@@ -3,6 +3,8 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::failure::{Failure, WriteFailure};
+use crate::messages::Messages;
 use crate::workspace::{Root, Snapshot, UnloadedEntry, UnloadedReason, is_document, is_markdown, is_skipped_directory};
 
 const VIEWER: &str = include_str!("../../dist-viewer/viewer.html");
@@ -17,25 +19,25 @@ pub struct Omitted {
 
 impl Omitted {
     /// アプリのダイアログは途中で切るので、サイドバーに出ない outside_root を先に並べる。
-    pub fn notices(&self) -> Vec<String> {
-        let unreadable = self.unreadable.iter().map(|path| format!("読めなかったため、HTML に入っていません: {path}"));
-        let outside_root =
-            self.outside_root.iter().map(|path| format!("開いた場所の外を指すリンクのため、HTML に入っていません: {path}"));
+    pub fn notices(&self, messages: &Messages) -> Vec<String> {
+        let unreadable = self.unreadable.iter().map(|path| format!("{}: {path}", messages.omitted_as_unreadable));
+        let outside_root = self.outside_root.iter().map(|path| format!("{}: {path}", messages.omitted_as_outside_root));
         outside_root.chain(unreadable).collect()
     }
 }
 
 /// 開いた場所を、1 つの HTML に書き出す。output が既にあれば置き換える。
-pub fn write_html(root: &Root, output: &Path) -> Result<Omitted, String> {
+pub fn write_html(root: &Root, output: &Path) -> Result<Omitted, Failure> {
     if is_markdown(output) {
-        return Err(format!("Markdown のファイルには書き出しません: {}", output.display()));
+        return Err(Failure::MarkdownNotOverwritten(output.to_path_buf()));
     }
     let snapshot = root.load()?;
     if snapshot.files.is_empty() {
-        return Err(format!("読み込めた Markdown のファイルがありません: {}", root.opened_path().display()));
+        return Err(Failure::NothingToExport(root.opened_path().to_path_buf()));
     }
     let omitted = omitted(&snapshot.unloaded, root);
-    replace_file(output, &embed(&shareable(snapshot, root))).map_err(|error| describe(output, &error))?;
+    replace_file(output, &embed(&shareable(snapshot, root)))
+        .map_err(|error| Failure::Unwritable(output.to_path_buf(), WriteFailure::from(error)))?;
     Ok(omitted)
 }
 
@@ -90,19 +92,10 @@ fn replace_file(output: &Path, text: &str) -> io::Result<()> {
     result
 }
 
-fn describe(output: &Path, error: &io::Error) -> String {
-    let reason = match error.kind() {
-        io::ErrorKind::NotFound => "書き出す先のディレクトリがありません".to_owned(),
-        io::ErrorKind::PermissionDenied => "書き出す先に書く権限がありません".to_owned(),
-        io::ErrorKind::IsADirectory => "書き出す先がディレクトリです".to_owned(),
-        _ => format!("書き出せません（{error}）"),
-    };
-    format!("{reason}: {}", output.display())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::messages::{EN, JA};
     use serde_json::{Value, json};
     use std::os::unix::fs::{PermissionsExt, symlink};
     use std::path::PathBuf;
@@ -272,10 +265,17 @@ mod tests {
         let omitted = Omitted { unreadable: vec!["壊れた.md".to_owned()], outside_root: vec!["共有.md".to_owned()] };
 
         assert_eq!(
-            omitted.notices(),
+            omitted.notices(&JA),
             [
                 "開いた場所の外を指すリンクのため、HTML に入っていません: 共有.md",
                 "読めなかったため、HTML に入っていません: 壊れた.md"
+            ]
+        );
+        assert_eq!(
+            omitted.notices(&EN),
+            [
+                "Not included in the HTML because it links outside the open location: 共有.md",
+                "Not included in the HTML because it could not be read: 壊れた.md"
             ]
         );
     }
@@ -286,12 +286,14 @@ mod tests {
         let root = Root::open(&directory).unwrap();
         let failure = |output: PathBuf| write_html(&root, &output).unwrap_err();
 
-        assert!(failure(temporary.path().join("無い/out.html")).starts_with("書き出す先のディレクトリがありません"));
-        assert!(failure(temporary.path().to_path_buf()).starts_with("書き出す先がディレクトリです"));
-        assert!(failure(directory.join("UC-001.md")).starts_with("Markdown のファイルには書き出しません"));
+        let unwritable = |path: &Path, reason| Failure::Unwritable(path.to_path_buf(), reason);
+        let without_directory = temporary.path().join("無い/out.html");
+        assert_eq!(failure(without_directory.clone()), unwritable(&without_directory, WriteFailure::NoDirectory));
+        assert_eq!(failure(temporary.path().to_path_buf()), unwritable(temporary.path(), WriteFailure::IsDirectory));
+        assert_eq!(failure(directory.join("UC-001.md")), Failure::MarkdownNotOverwritten(directory.join("UC-001.md")));
         let link = temporary.path().join("link.html");
         symlink(&directory, &link).unwrap();
-        assert!(failure(link.clone()).starts_with("書き出す先がディレクトリです"));
+        assert_eq!(failure(link.clone()), unwritable(&link, WriteFailure::IsDirectory));
         assert!(link.is_symlink());
         assert_eq!(fs::read_to_string(directory.join("UC-001.md")).unwrap(), "本文");
     }
@@ -329,7 +331,7 @@ mod tests {
         let result = write_html(&Root::open(&directory).unwrap(), &locked);
         set_flag("nouchg");
 
-        assert!(result.unwrap_err().starts_with("書き出す先に書く権限がありません"));
+        assert_eq!(result.unwrap_err(), Failure::Unwritable(locked.clone(), WriteFailure::NoPermission));
         assert_eq!(fs::read_to_string(&locked).unwrap(), "前の HTML");
         assert_eq!(names_in(&outputs), ["locked.html"]);
     }
@@ -362,7 +364,7 @@ mod tests {
 
         let result = write_html(&Root::open(&directory).unwrap(), &output);
 
-        assert!(result.unwrap_err().starts_with("読み込めた Markdown のファイルがありません"));
+        assert_eq!(result.unwrap_err(), Failure::NothingToExport(directory.canonicalize().unwrap()));
         assert!(!output.exists());
     }
 }

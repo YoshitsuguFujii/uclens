@@ -5,30 +5,59 @@ use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 use crate::export;
+use crate::failure::Failure;
+use crate::messages::Messages;
 use crate::workspace::Root;
 use crate::{MAIN_WINDOW, escape_controls};
 
 const EXPORT_HTML: &str = "export-html";
+/// Tauri の既定のメニューでの名前。
+const FILE_MENU: &str = "File";
 
-pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+pub fn build(app: &AppHandle, messages: &Messages) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::default(app)?;
-    // 名前とキーは、上の帯のボタンの説明にも出る。変えるときは TopBar.tsx も変える
-    let export = MenuItem::with_id(app, EXPORT_HTML, "HTML として書き出す…", true, Some("Cmd+Shift+E"))?;
+    // 上の帯のボタンの説明にも、同じ名前とキーが出る。変えるときは、src/messages の exportHtml と TopBar.tsx も変える
+    let export = MenuItem::with_id(app, EXPORT_HTML, messages.export_menu_item, true, Some("Cmd+Shift+E"))?;
     match file_submenu(&menu)? {
-        Some(submenu) => {
-            submenu.set_text("ファイル")?;
-            submenu.prepend_items(&[&export, &PredefinedMenuItem::separator(app)?])?;
-        }
+        Some(submenu) => submenu.prepend_items(&[&export, &PredefinedMenuItem::separator(app)?])?,
         // 書き出しのキーはこの項目が受けるので、既定のメニューの見出しが変わっても出す
-        None => menu.insert(&Submenu::with_items(app, "ファイル", true, &[&export])?, 1)?,
+        None => menu.insert(&Submenu::with_items(app, FILE_MENU, true, &[&export])?, 1)?,
     }
+    translate(menu.items()?, messages)?;
     Ok(menu)
+}
+
+/// 既定のメニューの項目には、名前のほかに見分けるものが無い。
+fn translate(items: Vec<MenuItemKind<Wry>>, messages: &Messages) -> tauri::Result<()> {
+    for item in items {
+        match item {
+            MenuItemKind::Submenu(submenu) => {
+                if let Some(name) = translated_name(&submenu.text()?, messages) {
+                    submenu.set_text(name)?;
+                }
+                translate(submenu.items()?, messages)?;
+            }
+            MenuItemKind::Predefined(item) => {
+                if let Some(name) = translated_name(&item.text()?, messages) {
+                    item.set_text(name)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// 名前の中の `&` は、macOS では使わない、キーで選ぶ文字の印。
+fn translated_name(name: &str, messages: &Messages) -> Option<&'static str> {
+    let name = name.replace('&', "");
+    messages.default_menu_names.iter().find(|(english, _)| *english == name).map(|(_, translated)| *translated)
 }
 
 fn file_submenu(menu: &Menu<Wry>) -> tauri::Result<Option<Submenu<Wry>>> {
     for item in menu.items()? {
         if let MenuItemKind::Submenu(submenu) = item
-            && submenu.text()? == "File"
+            && submenu.text()? == FILE_MENU
         {
             return Ok(Some(submenu));
         }
@@ -41,21 +70,24 @@ pub fn is_export(event: &MenuEvent) -> bool {
 }
 
 /// 保存先を選ばせて書き出す。保存先のパスを画面から受け取らないように、ダイアログもここで出す。
-pub fn export_html(app: &AppHandle, opened: Result<Root, String>) {
+pub fn export_html(app: &AppHandle, messages: &'static Messages, opened: Result<Root, Failure>) {
     let root = match opened {
         Ok(root) => root,
-        Err(message) => return show_failure(app, message),
+        Err(failure) => return show_failure(app, messages, &failure),
     };
     let handle = app.clone();
     app.dialog().file().set_file_name(default_file_name(&root)).add_filter("HTML", &["html"]).save_file(move |chosen| {
         let Some(chosen) = chosen else { return };
-        let written = chosen.into_path().map_err(|error| error.to_string()).and_then(|output| export::write_html(&root, &output));
-        match written.map(|omitted| omission_message(&omitted.notices())) {
+        let written = chosen
+            .into_path()
+            .map_err(|error| Failure::UnusableOutput(error.to_string()))
+            .and_then(|output| export::write_html(&root, &output));
+        match written.map(|omitted| omission_message(&omitted.notices(messages), messages)) {
             Ok(None) => {}
             Ok(Some(message)) => {
-                show_message(&handle, "書き出しましたが、HTML に入っていないものがあります", message, MessageDialogKind::Warning);
+                show_message(&handle, messages.exported_with_omissions, message, MessageDialogKind::Warning);
             }
-            Err(message) => show_failure(&handle, message),
+            Err(failure) => show_failure(&handle, messages, &failure),
         }
     });
 }
@@ -70,17 +102,17 @@ fn default_file_name(root: &Root) -> String {
 }
 
 /// ダイアログはスクロールできないので、多いときは残りの件数だけを出す。
-fn omission_message(notices: &[String]) -> Option<String> {
+fn omission_message(notices: &[String], messages: &Messages) -> Option<String> {
     let (shown, rest) = notices.split_at(notices.len().min(10));
     let mut message = shown.iter().map(|notice| escape_controls(notice)).collect::<Vec<_>>().join("\n");
     if !rest.is_empty() {
-        message += &format!("\nほか {} 件", rest.len());
+        message += &format!("\n{}", (messages.and_more)(rest.len()));
     }
     (!message.is_empty()).then_some(message)
 }
 
-fn show_failure(app: &AppHandle, message: String) {
-    show_message(app, "HTML に書き出せませんでした", message, MessageDialogKind::Error);
+fn show_failure(app: &AppHandle, messages: &Messages, failure: &Failure) {
+    show_message(app, messages.export_failed, failure.describe(messages), MessageDialogKind::Error);
 }
 
 fn show_message(app: &AppHandle, title: &str, message: String, kind: MessageDialogKind) {
@@ -94,6 +126,7 @@ fn show_message(app: &AppHandle, title: &str, message: String, kind: MessageDial
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::messages::{EN, JA};
     use std::fs;
     use tempfile::TempDir;
 
@@ -101,15 +134,24 @@ mod tests {
     fn 入らなかったものの知らせは_10_件までを並べ_残りは件数だけを出す() {
         let notices: Vec<String> = (1..=12).map(|number| format!("{number}.md")).collect();
 
-        assert_eq!(omission_message(&[]), None);
-        assert_eq!(omission_message(&notices[..2]).unwrap(), "1.md\n2.md");
-        assert_eq!(omission_message(&notices[..10]).unwrap(), notices[..10].join("\n"));
-        assert_eq!(omission_message(&notices).unwrap(), format!("{}\nほか 2 件", notices[..10].join("\n")));
+        assert_eq!(omission_message(&[], &JA), None);
+        assert_eq!(omission_message(&notices[..2], &JA).unwrap(), "1.md\n2.md");
+        assert_eq!(omission_message(&notices[..10], &JA).unwrap(), notices[..10].join("\n"));
+        assert_eq!(omission_message(&notices, &JA).unwrap(), format!("{}\nほか 2 件", notices[..10].join("\n")));
+        assert_eq!(omission_message(&notices, &EN).unwrap(), format!("{}\nand 2 more", notices[..10].join("\n")));
     }
 
     #[test]
     fn 入らなかったものの知らせでは_ファイルの名前に入った改行を_見える書き方に変える() {
-        assert_eq!(omission_message(&["a\n偽の行.md".to_owned()]).unwrap(), r"a\n偽の行.md");
+        assert_eq!(omission_message(&["a\n偽の行.md".to_owned()], &JA).unwrap(), r"a\n偽の行.md");
+    }
+
+    #[test]
+    fn 既定のメニューの名前は_キーの印を除いて訳し_英語と_訳の無い名前は変えない() {
+        assert_eq!(translated_name("C&lose Window", &JA), Some("ウインドウを閉じる"));
+        assert_eq!(translated_name("Edit", &JA), Some("編集"));
+        assert_eq!(translated_name("New Item", &JA), None);
+        assert_eq!(translated_name("Edit", &EN), None);
     }
 
     #[test]

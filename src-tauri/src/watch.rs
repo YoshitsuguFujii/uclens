@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use notify::event::{Event, EventKind, ModifyKind};
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 
+use crate::failure::Failure;
 use crate::workspace::{Root, is_markdown};
 
 /// 1 回の保存で何度も届く通知を、まとめてから知らせる。
@@ -15,7 +16,7 @@ const QUIET: Duration = Duration::from_millis(120);
 const LONGEST_WAIT: Duration = Duration::from_secs(1);
 
 /// 範囲の中の変化を知らせる。戻り値を捨てると、監視も終わる。
-pub fn watch(root: &Root, on_change: impl Fn() + Send + 'static) -> Result<RecommendedWatcher, String> {
+pub fn watch(root: &Root, on_change: impl Fn() + Send + 'static) -> Result<RecommendedWatcher, Failure> {
     let (sender, receiver) = mpsc::channel();
     let mut filter = ChangeFilter::new(root.clone());
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<Event>| {
@@ -24,12 +25,12 @@ pub fn watch(root: &Root, on_change: impl Fn() + Send + 'static) -> Result<Recom
             let _ = sender.send(());
         }
     })
-    .map_err(describe)?;
+    .map_err(cannot_watch)?;
     let mode = match root {
         Root::Directory(_) => RecursiveMode::Recursive,
         Root::File { .. } => RecursiveMode::NonRecursive,
     };
-    watcher.watch(root.directory(), mode).map_err(describe)?;
+    watcher.watch(root.directory(), mode).map_err(cannot_watch)?;
 
     thread::spawn(move || {
         while receiver.recv().is_ok() {
@@ -75,8 +76,8 @@ impl ChangeFilter {
     }
 }
 
-fn describe(error: notify::Error) -> String {
-    format!("ファイルの変更を監視できません（{error}）")
+fn cannot_watch(error: notify::Error) -> Failure {
+    Failure::CannotWatch(error.to_string())
 }
 
 #[cfg(test)]

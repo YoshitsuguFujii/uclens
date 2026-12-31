@@ -12,8 +12,17 @@ struct Finished {
 }
 
 fn export(directory: &Path, arguments: &[&str]) -> Finished {
-    let output =
-        Command::new(env!("CARGO_BIN_EXE_uclens")).arg("--export").args(arguments).current_dir(directory).output().unwrap();
+    export_in("ja_JP.UTF-8", directory, arguments)
+}
+
+fn export_in(locale: &str, directory: &Path, arguments: &[&str]) -> Finished {
+    let output = Command::new(env!("CARGO_BIN_EXE_uclens"))
+        .arg("--export")
+        .args(arguments)
+        .current_dir(directory)
+        .env("LC_ALL", locale)
+        .output()
+        .unwrap();
     Finished {
         code: output.status.code(),
         stdout: String::from_utf8(output.stdout).unwrap(),
@@ -79,6 +88,18 @@ fn 書き出せなければ_理由を標準エラーに出して_1_で終わる(
 
     assert_eq!((code, stdout.as_str(), stderr.as_str()), (Some(1), "", "uclens: 見つかりません: 無い\n"));
     assert!(!work.path().join("out.html").exists());
+}
+
+#[test]
+fn 英語のロケールでは_入らなかったものの知らせも_失敗の理由も_英語で出す() {
+    let work = hut();
+    fs::write(work.path().join("hut/壊れた文字.md"), b"\xff\xfe").unwrap();
+
+    let stderr = |arguments: &[&str]| export_in("en_US.UTF-8", work.path(), arguments).stderr;
+
+    assert_eq!(stderr(&["hut", "out.html"]), "uclens: Not included in the HTML because it could not be read: 壊れた文字.md\n");
+    assert_eq!(stderr(&["missing", "out.html"]), "uclens: Not found: missing\n");
+    assert_eq!(stderr(&["hut"]), "uclens: --export takes two arguments: the location to open and the output\n");
 }
 
 #[test]
