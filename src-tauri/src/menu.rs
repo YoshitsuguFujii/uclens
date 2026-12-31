@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
+use tauri::menu::{AboutMetadata, HELP_SUBMENU_ID, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu, WINDOW_SUBMENU_ID};
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
@@ -11,58 +11,77 @@ use crate::workspace::Root;
 use crate::{MAIN_WINDOW, escape_controls};
 
 const EXPORT_HTML: &str = "export-html";
-/// Tauri の既定のメニューでの名前。
-const FILE_MENU: &str = "File";
 
+/// 並びと役割は、Tauri の `Menu::default` と同じ。既定の名前は、起動のしかたで変わるアプリの名前を含むので、
+/// 作ってから名前を見分けて訳すのではなく、訳した名前で作る。
 pub fn build(app: &AppHandle, messages: &Messages) -> tauri::Result<Menu<Wry>> {
-    let menu = Menu::default(app)?;
-    // キーは、上の帯のボタンの説明にも出る。変えるときは TopBar.tsx も変える
-    let export = MenuItem::with_id(app, EXPORT_HTML, messages.export_menu_item, true, Some("Cmd+Shift+E"))?;
-    match file_submenu(&menu)? {
-        Some(submenu) => submenu.prepend_items(&[&export, &PredefinedMenuItem::separator(app)?])?,
-        // 書き出しのキーはこの項目が受けるので、既定のメニューの見出しが変わっても出す
-        None => menu.insert(&Submenu::with_items(app, FILE_MENU, true, &[&export])?, 1)?,
-    }
-    translate(menu.items()?, messages)?;
-    Ok(menu)
-}
-
-/// 既定のメニューの項目には、名前のほかに見分けるものが無い。
-fn translate(items: Vec<MenuItemKind<Wry>>, messages: &Messages) -> tauri::Result<()> {
-    for item in items {
-        match item {
-            MenuItemKind::Submenu(submenu) => {
-                if let Some(name) = translated_name(&submenu.text()?, messages) {
-                    submenu.set_text(name)?;
-                }
-                translate(submenu.items()?, messages)?;
-            }
-            MenuItemKind::Predefined(item) => {
-                if let Some(name) = translated_name(&item.text()?, messages) {
-                    item.set_text(name)?;
-                }
-            }
-            _ => {}
-        }
-    }
-    Ok(())
-}
-
-/// 名前の中の `&` は、macOS では使わない、キーで選ぶ文字の印。
-fn translated_name(name: &str, messages: &Messages) -> Option<&'static str> {
-    let name = name.replace('&', "");
-    messages.default_menu_names.iter().find(|(english, _)| *english == name).map(|(_, translated)| *translated)
-}
-
-fn file_submenu(menu: &Menu<Wry>) -> tauri::Result<Option<Submenu<Wry>>> {
-    for item in menu.items()? {
-        if let MenuItemKind::Submenu(submenu) = item
-            && submenu.text()? == FILE_MENU
-        {
-            return Ok(Some(submenu));
-        }
-    }
-    Ok(None)
+    let names = &messages.menu;
+    let separator = || PredefinedMenuItem::separator(app);
+    let about = AboutMetadata {
+        name: Some(app.package_info().name.clone()),
+        version: Some(app.package_info().version.to_string()),
+        copyright: app.config().bundle.copyright.clone(),
+        ..Default::default()
+    };
+    Menu::with_items(
+        app,
+        &[
+            &Submenu::with_items(
+                app,
+                &app.package_info().name,
+                true,
+                &[
+                    &PredefinedMenuItem::about(app, Some(names.about), Some(about))?,
+                    &separator()?,
+                    &PredefinedMenuItem::services(app, Some(names.services))?,
+                    &separator()?,
+                    &PredefinedMenuItem::hide(app, Some(names.hide))?,
+                    &PredefinedMenuItem::hide_others(app, Some(names.hide_others))?,
+                    &separator()?,
+                    &PredefinedMenuItem::quit(app, Some(names.quit))?,
+                ],
+            )?,
+            &Submenu::with_items(
+                app,
+                names.file,
+                true,
+                &[
+                    // キーは、上の帯のボタンの説明にも出る。変えるときは TopBar.tsx も変える
+                    &MenuItem::with_id(app, EXPORT_HTML, names.export, true, Some("Cmd+Shift+E"))?,
+                    &separator()?,
+                    &PredefinedMenuItem::close_window(app, Some(names.close_window))?,
+                ],
+            )?,
+            &Submenu::with_items(
+                app,
+                names.edit,
+                true,
+                &[
+                    &PredefinedMenuItem::undo(app, Some(names.undo))?,
+                    &PredefinedMenuItem::redo(app, Some(names.redo))?,
+                    &separator()?,
+                    &PredefinedMenuItem::cut(app, Some(names.cut))?,
+                    &PredefinedMenuItem::copy(app, Some(names.copy))?,
+                    &PredefinedMenuItem::paste(app, Some(names.paste))?,
+                    &PredefinedMenuItem::select_all(app, Some(names.select_all))?,
+                ],
+            )?,
+            &Submenu::with_items(app, names.view, true, &[&PredefinedMenuItem::fullscreen(app, Some(names.full_screen))?])?,
+            &Submenu::with_id_and_items(
+                app,
+                WINDOW_SUBMENU_ID,
+                names.window,
+                true,
+                &[
+                    &PredefinedMenuItem::minimize(app, Some(names.minimize))?,
+                    &PredefinedMenuItem::maximize(app, Some(names.zoom))?,
+                    &separator()?,
+                    &PredefinedMenuItem::close_window(app, Some(names.close_window))?,
+                ],
+            )?,
+            &Submenu::with_id_and_items(app, HELP_SUBMENU_ID, names.help, true, &[])?,
+        ],
+    )
 }
 
 pub fn is_export(event: &MenuEvent) -> bool {
@@ -144,14 +163,6 @@ mod tests {
     #[test]
     fn 入らなかったものの知らせでは_ファイルの名前に入った改行を_見える書き方に変える() {
         assert_eq!(omission_message(&["a\n偽の行.md".to_owned()], &JA).unwrap(), r"a\n偽の行.md");
-    }
-
-    #[test]
-    fn 既定のメニューの名前は_キーの印を除いて訳し_英語と_訳の無い名前は変えない() {
-        assert_eq!(translated_name("C&lose Window", &JA), Some("ウインドウを閉じる"));
-        assert_eq!(translated_name("Edit", &JA), Some("編集"));
-        assert_eq!(translated_name("New Item", &JA), None);
-        assert_eq!(translated_name("Edit", &EN), None);
     }
 
     #[test]

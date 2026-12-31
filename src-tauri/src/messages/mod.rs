@@ -27,13 +27,36 @@ pub struct Messages {
     pub omitted_as_outside_root: &'static str,
     pub export_arguments: &'static str,
 
-    /// 上の帯のボタンの説明（src/messages の exportHtml）と、同じ文にする。
-    pub export_menu_item: &'static str,
-    /// Tauri の既定のメニューの、英語の名前と訳。
-    pub default_menu_names: &'static [(&'static str, &'static str)],
+    pub menu: MenuNames,
     pub exported_with_omissions: &'static str,
     pub export_failed: &'static str,
     pub and_more: fn(usize) -> String,
+}
+
+#[derive(Debug)]
+pub struct MenuNames {
+    pub about: &'static str,
+    pub services: &'static str,
+    pub hide: &'static str,
+    pub hide_others: &'static str,
+    pub quit: &'static str,
+    pub file: &'static str,
+    /// 上の帯のボタンの説明（src/messages の exportHtml）と、同じ文にする。
+    pub export: &'static str,
+    pub close_window: &'static str,
+    pub edit: &'static str,
+    pub undo: &'static str,
+    pub redo: &'static str,
+    pub cut: &'static str,
+    pub copy: &'static str,
+    pub paste: &'static str,
+    pub select_all: &'static str,
+    pub view: &'static str,
+    pub full_screen: &'static str,
+    pub window: &'static str,
+    pub minimize: &'static str,
+    pub zoom: &'static str,
+    pub help: &'static str,
 }
 
 const ALL: [&Messages; 2] = [&en::MESSAGES, &ja::MESSAGES];

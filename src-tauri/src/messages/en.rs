@@ -1,4 +1,4 @@
-use super::Messages;
+use super::{MenuNames, Messages};
 
 pub const MESSAGES: Messages = Messages {
     language: "en",
@@ -23,8 +23,29 @@ pub const MESSAGES: Messages = Messages {
     omitted_as_outside_root: "Not included in the HTML because it links outside the open location",
     export_arguments: "--export takes two arguments: the location to open and the output",
 
-    export_menu_item: "Export to HTML…",
-    default_menu_names: &[],
+    menu: MenuNames {
+        about: "About UC Lens",
+        services: "Services",
+        hide: "Hide UC Lens",
+        hide_others: "Hide Others",
+        quit: "Quit UC Lens",
+        file: "File",
+        export: "Export to HTML…",
+        close_window: "Close Window",
+        edit: "Edit",
+        undo: "Undo",
+        redo: "Redo",
+        cut: "Cut",
+        copy: "Copy",
+        paste: "Paste",
+        select_all: "Select All",
+        view: "View",
+        full_screen: "Toggle Full Screen",
+        window: "Window",
+        minimize: "Minimize",
+        zoom: "Zoom",
+        help: "Help",
+    },
     exported_with_omissions: "Exported, but the HTML does not include everything",
     export_failed: "Could not export to HTML",
     and_more: |count| format!("and {count} more"),
