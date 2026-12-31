@@ -49,14 +49,22 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
   );
 }
 
-export function CurrentBox({ useCase, place }: { useCase: UseCase; place: CSSProperties }) {
+type CurrentBoxProps = { useCase: UseCase; place: CSSProperties; onReturnToText?: () => void };
+
+export function CurrentBox({ useCase, place, onReturnToText }: CurrentBoxProps) {
+  const className = `absolute flex flex-col overflow-hidden rounded-lg border-2 border-current bg-surface px-2.5 py-1 ${useCase.level ? LEVELS[useCase.level].color : 'text-muted'}`;
+  const text = <BoxText useCase={useCase} note="閲覧中" />;
+  if (!onReturnToText) {
+    return (
+      <div className={className} style={place}>
+        {text}
+      </div>
+    );
+  }
   return (
-    <div
-      className={`absolute overflow-hidden rounded-lg border-2 border-current bg-surface px-2.5 py-1 ${useCase.level ? LEVELS[useCase.level].color : 'text-muted'}`}
-      style={place}
-    >
-      <BoxText useCase={useCase} note="閲覧中" />
-    </div>
+    <button type="button" title={useCase.title} className={className} style={place} onClick={onReturnToText}>
+      {text}
+    </button>
   );
 }
 

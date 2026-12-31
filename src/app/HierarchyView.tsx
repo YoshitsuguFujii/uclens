@@ -41,7 +41,7 @@ export function HierarchyView({ currentPath, isBehindPanel, onClose }: Hierarchy
               ))}
             </svg>
             {boxes.map((box, index) => (
-              <UseCaseBox key={index} box={box} isCurrent={box.node.path === currentPath} />
+              <UseCaseBox key={index} box={box} isCurrent={box.node.path === currentPath} onReturnToText={onClose} />
             ))}
           </div>
         )}
@@ -50,10 +50,10 @@ export function HierarchyView({ currentPath, isBehindPanel, onClose }: Hierarchy
   );
 }
 
-function UseCaseBox({ box: { node, x, y, width }, isCurrent }: { box: HierarchyBox; isCurrent: boolean }) {
+function UseCaseBox({ box: { node, x, y, width }, isCurrent, onReturnToText }: { box: HierarchyBox; isCurrent: boolean; onReturnToText: () => void }) {
   const { workspace } = useReader();
   const useCase = findUseCase(workspace, node.path);
   if (!useCase) return null;
   const place = { left: x, top: y, width, height: BOX.height };
-  return isCurrent ? <CurrentBox useCase={useCase} place={place} /> : <OtherUseCaseBox useCase={useCase} relation={node.relation} place={place} />;
+  return isCurrent ? <CurrentBox useCase={useCase} place={place} onReturnToText={onReturnToText} /> : <OtherUseCaseBox useCase={useCase} relation={node.relation} place={place} />;
 }

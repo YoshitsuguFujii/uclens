@@ -93,6 +93,15 @@ it('書き出した HTML の戻るボタンは、ブラウザの履歴も戻す'
   expect(backButton().disabled).toBe(true);
 });
 
+it('書き出した HTML の右クリックは、ブラウザのメニューに任せる', async () => {
+  await openApp('exportedHtml');
+  const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+
+  await act(async () => document.querySelector('main')?.dispatchEvent(event));
+
+  expect(event.defaultPrevented).toBe(false);
+});
+
 it('書き出した HTML では、マウスの戻るボタンはブラウザに任せ、二重に戻さない', async () => {
   const go = vi.spyOn(window.history, 'go');
   await openApp('exportedHtml');
@@ -167,6 +176,19 @@ it('書き出した HTML を、上位も下位も無い UC の階層を指す UR
   await openApp('exportedHtml');
 
   expect([title(), document.querySelector('main [aria-pressed="true"]')?.textContent]).toEqual(['荷上げを頼む', '本文']);
+});
+
+it('書き出した HTML を、上位も下位も無い UC の階層を指す URL で開いて読み進めたあと、文書の中を探す欄を開いても、読んでいた位置のままにする', async () => {
+  window.history.replaceState(null, '', '#UC-010.md?view=hierarchy');
+  await openApp('exportedHtml');
+  const main = document.querySelector('main');
+  if (!main) throw new Error('本文が無い');
+  main.scrollTop = 120;
+
+  await act(async () => document.querySelector<HTMLElement>('header [aria-label^="この文書の中を探す"]')?.click());
+
+  expect(document.querySelector('search')).not.toBeNull();
+  expect(main.scrollTop).toBe(120);
 });
 
 it('書き出した HTML を読み込み直したあとは、ブラウザの履歴のいまの位置が指していた文書を開き、履歴を積み増さない', async () => {

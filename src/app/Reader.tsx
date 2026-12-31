@@ -52,6 +52,7 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
   const isWholeGraphOpen = place.kind === 'wholeGraph';
   const isInHierarchy = hasHierarchy(workspace.relations, path);
   const shownPane = document ? paneOf(place, isInHierarchy) : 'text';
+  const isFigureShown = isWholeGraphOpen || shownPane !== 'text';
   const openBranch = useCallback((key: string) => setOpenBranches((current) => new Set(current).add(key)), []);
   const find = useFindInPage(main, (id) => openBranch(branchKey(path, id)));
 
@@ -61,7 +62,6 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
     const arrival = arrivalOf(history);
     if (arrival.kind === 'restore') main.current.scrollTop = arrival.scrollTop;
     else if (!reveal(main.current, arrival.destination) && arrival.whenNotFound === 'top') main.current.scrollTop = 0;
-    if (isFigure(history.current.place)) return;
     // 検索の欄を使いながら移ったときは、続けて次の一致へ移れるように、欄にフォーカスを残す
     if (!(main.current.ownerDocument.activeElement instanceof HTMLInputElement)) main.current.focus({ preventScroll: true });
   }, [history]);
@@ -69,9 +69,9 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
   const showText = useCallback(() => {
     const leavingScrollTop = main.current?.scrollTop ?? 0;
     // 本文の inert が外れてからでないと、フォーカスを移せない
-    flushSync(() => setHistory((current) => (isFigure(current.current.place) ? leaveFigure(current, leavingScrollTop) : current)));
+    if (isFigureShown) flushSync(() => setHistory((current) => leaveFigure(current, leavingScrollTop)));
     main.current?.focus({ preventScroll: true });
-  }, []);
+  }, [isFigureShown]);
 
   const context = useMemo(() => {
     const navigate = (destination: Destination) => {
@@ -222,7 +222,7 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
   );
 }
 
-/** 上位・下位の関係が無い UC の階層を指す場所では、見せる階層が無いので、本文を見せる。 */
+/** URL や、開いている間のファイルの変更で、上位・下位の関係が無い UC の階層を指すことがある。 */
 function paneOf({ kind }: Place, isInHierarchy: boolean): DocumentPane {
   if (kind === 'graph') return 'graph';
   return kind === 'hierarchy' && isInHierarchy ? 'hierarchy' : 'text';
@@ -245,7 +245,6 @@ function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => 
   });
 }
 
-/** マウスの横にある、戻る・進むのボタン。 */
 function useMouseTravelButtons(isEnabled: boolean, { onBack, onForward }: Travel) {
   useEffect(() => {
     if (!isEnabled) return;

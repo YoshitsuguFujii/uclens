@@ -39,9 +39,19 @@ describe('ある UC を含む階層', () => {
     expect([hasHierarchy(called, '案内'), hasHierarchy(called, '予約')]).toEqual([false, true]);
   });
 
-  it('互いを上位とする UC があっても、同じ UC の下に、その UC を繰り返さない', () => {
+  describe('互いを上位とする UC があるとき', () => {
     const loop = [above('予約', '宿泊'), above('宿泊', '予約')];
 
-    expect(outlineOf(hierarchyAround(loop, '予約'))).toEqual({ 予約: { 宿泊: {} } });
+    it('同じ UC の下に、その UC を繰り返さない', () => {
+      expect(outlineOf(hierarchyAround(loop, '予約'))).toEqual({ 宿泊: { 予約: {} } });
+    });
+
+    it('その下の UC から見ても、互いを上位とする UC を欠かさない', () => {
+      expect(outlineOf(hierarchyAround([...loop, above('予約', '検索')], '検索'))).toEqual({ 宿泊: { 予約: { 検索: {} } } });
+    });
+
+    it('その下の UC に、ほかの上位もあれば、どちらの上位からも並べる', () => {
+      expect(outlineOf(hierarchyAround([...loop, above('予約', '検索'), above('案内', '検索')], '検索'))).toEqual({ 案内: { 検索: {} }, 宿泊: { 予約: { 検索: {} } } });
+    });
   });
 });

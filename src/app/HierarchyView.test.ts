@@ -85,7 +85,7 @@ it.each([
   expect(paneButtons().map(({ textContent }) => textContent)).toEqual(['本文', 'グラフ']);
 });
 
-it('UC を押すと、その UC の本文を開く', async () => {
+it('ほかの UC を押すと、その UC の本文を開く', async () => {
   await openHierarchy();
 
   await click(box('出発する'));
@@ -93,12 +93,24 @@ it('UC を押すと、その UC の本文を開く', async () => {
   expect([title(), isOpen()]).toEqual(['出発する', false]);
 });
 
-it('Esc で、読んでいた UC の本文に戻る', async () => {
+it.each<[string, () => Promise<unknown>]>([
+  ['Esc', () => send(window, new KeyboardEvent('keydown', { key: 'Escape' }))],
+  ['読んでいる UC を押すこと', () => click(box('小屋に泊まる'))],
+])('%sで、読んでいた UC の本文に戻る', async (_, close) => {
   await openHierarchy();
 
-  await send(window, new KeyboardEvent('keydown', { key: 'Escape' }));
+  await close();
 
   expect([title(), isOpen()]).toEqual(['小屋に泊まる', false]);
+});
+
+it('ステップの中のリンクから推定した上位・下位だけ、UC に乗せたときの説明で、推定だと知らせる', async () => {
+  await act(async () =>
+    source.replace({ ...snapshot, files: [...snapshot.files, { path: 'UC-6.md', text: '# UC-6: 荷物を預ける\n\n- 上位の UC: [UC-1](UC-1.md)\n\n## 主成功シナリオ\n\n1. 預ける。' }] }),
+  );
+  await openHierarchy();
+
+  expect([box('予約する').title, box('荷物を預ける').title]).toEqual(['予約する（ステップの中のリンクからの推定）', '荷物を預ける']);
 });
 
 it('領域より幅の広い階層は、縮小して全体を収め、ホイールを上へ回すと拡大する', async () => {

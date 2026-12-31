@@ -78,6 +78,10 @@ describe('移った先で見せる位置', () => {
     expect(arrivalOf(visit(from, destination, 120))).toEqual({ kind: 'reveal', destination, whenNotFound });
   });
 
+  it('図は、本文を読み進めた位置を持ち越さず、先頭から見せる', () => {
+    expect(arrivalOf(visit(startHistory(page('a.md')), { kind: 'graph', path: 'a.md' }, 120))).toEqual({ kind: 'restore', scrollTop: 0 });
+  });
+
   it('最初の文書は、先頭から見せる', () => {
     expect(arrivalOf(from)).toEqual({ kind: 'reveal', destination: page('a.md'), whenNotFound: 'top' });
   });

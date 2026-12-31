@@ -48,10 +48,11 @@ const find = (selector: string): HTMLElement => {
 const title = () => find('main h1').textContent;
 const open = (path: string) => act(async () => find(`aside nav button[title="${path}"]`).click());
 const press = (key: string, target: EventTarget = window) => act(async () => target.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey: true, bubbles: true })));
-const rightClick = async (target: EventTarget) => {
+const rightClick = async (target: EventTarget, selectWord = () => {}) => {
   const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
   await act(async () => {
     target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }));
+    selectWord();
     target.dispatchEvent(event);
   });
   return { isSystemMenuShown: !event.defaultPrevented };
@@ -105,6 +106,12 @@ it('右クリックのメニューは、移れる向きだけを選べて、「�
   await act(async () => shownMenu?.onBack?.());
 
   expect(title()).toBe('案内');
+});
+
+it('右クリックで WebKit がその場所の語を選んでも、戻る・進むのメニューを出す', async () => {
+  await rightClick(find('main h1'), () => document.getSelection()?.selectAllChildren(find('main h1')));
+
+  expect(shownMenu).not.toBeNull();
 });
 
 it('文字を選んでから右クリックしたときと、入力欄では、コピーなどを使えるように、OS のメニューに任せる', async () => {
