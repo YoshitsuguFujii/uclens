@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 
 use crate::messages::Messages;
 
-/// 開く・監視する・書き出すのどれかに失敗した理由。利用者に見せるときに、describe で文にする。
 #[derive(Clone, Debug, PartialEq)]
 pub enum Failure {
     NothingOpened,
@@ -66,7 +65,7 @@ impl Failure {
             Self::NotMarkdown(path) => at(messages.not_markdown, path),
             Self::ChangedAfterOpening(path) => at(messages.changed_after_opening, path),
             Self::CannotWatch(reason) => (messages.cannot_watch)(reason),
-            Self::UnusableOutput(reason) => (messages.cannot_write)(reason),
+            Self::UnusableOutput(reason) => reason.clone(),
             Self::MarkdownNotOverwritten(path) => at(messages.markdown_not_overwritten, path),
             Self::NothingToExport(path) => at(messages.nothing_to_export, path),
             Self::Unwritable(path, reason) => at(&reason.describe(messages), path),
@@ -143,7 +142,7 @@ mod tests {
                 "ファイルの変更を監視できません（limit）",
                 "Could not watch for file changes (limit)",
             ),
-            (Failure::UnusableOutput("bad URL".to_owned()), "書き出せません（bad URL）", "Could not write the output (bad URL)"),
+            (Failure::UnusableOutput("bad URL".to_owned()), "bad URL", "bad URL"),
             (
                 Failure::MarkdownNotOverwritten(path()),
                 "Markdown のファイルには書き出しません: docs/a.md",

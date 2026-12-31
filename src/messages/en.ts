@@ -2,7 +2,6 @@ import type { UnparsedReason } from '../core/model';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** 訳の無い言語にも出す。ここの項目が、どの言語にも要る文言になる。 */
 export const en = {
   useCases: 'Use cases',
   supportingDocuments: 'Supporting documents',
@@ -11,11 +10,10 @@ export const en = {
   back: 'Back',
   forward: 'Forward',
 
-  /** 前の言葉に続けて書く。 */
+  /** 前の言葉との間の空白も、ここに含める。 */
   inParentheses: (text: string) => ` (${text})`,
   list: (items: string[]) => items.join(', '),
-  /** 文書に書かれた項目名の後ろに、区切りを付ける。 */
-  fieldLabel: (label: string) => `${label}:`,
+  fieldLabel: (labelInDocument: string) => `${labelInDocument}:`,
 
   nothingOpened: {
     title: 'No location to read was given',
@@ -135,12 +133,12 @@ export const en = {
   callingNumbers: ({ steps, extensions }: { steps: string[]; extensions: string[] }) =>
     [
       ...(steps.length > 0 ? [`${steps.length === 1 ? 'Step' : 'Steps'} ${steps.join(', ')}`] : []),
-      ...(extensions.length > 0 ? [`${extensions.length === 1 ? 'Extension' : 'Extensions'} ${extensions.join(', ')}`] : []),
+      ...(extensions.length > 0 ? [`${extensions.length === 1 ? 'Ext.' : 'Exts.'} ${extensions.join(', ')}`] : []),
     ].join('; '),
 
   image: { before: '[Image: ', after: ']' },
   blockedLinks: {
-    outside: { label: 'Out of range', explanation: 'It is outside the loaded location, so it cannot be opened' },
+    outside: { label: 'Outside', explanation: 'It is outside the loaded location, so it cannot be opened' },
     missing: { label: 'Broken link', explanation: 'The linked file does not exist' },
     unverifiable: { label: 'Not included', explanation: 'It is not included in this HTML, or it is written as an absolute path, so it cannot be opened' },
     external: { label: 'External', explanation: 'External pages are not opened' },

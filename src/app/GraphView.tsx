@@ -12,9 +12,9 @@ const NAMES_SHOWN_FROM_SCALE = 0.8;
 const SMALLEST_DOT_RATIO = 0.5;
 const FADE = 'transition-opacity duration-150 ease-out motion-reduce:transition-none';
 
-const EDGE_STYLES: Record<GraphEdge['kind'], { label: 'parentAndChild' | 'reference'; className: string; dashes?: string }> = {
-  hierarchy: { label: 'parentAndChild', className: 'stroke-muted' },
-  reference: { label: 'reference', className: 'stroke-muted/60', dashes: '3 3' },
+const EDGE_STYLES: Record<GraphEdge['kind'], { messageKey: 'parentAndChild' | 'reference'; className: string; dashes?: string }> = {
+  hierarchy: { messageKey: 'parentAndChild', className: 'stroke-muted' },
+  reference: { messageKey: 'reference', className: 'stroke-muted/60', dashes: '3 3' },
 };
 
 type ShownGraphProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };
@@ -193,12 +193,12 @@ function Legend() {
   const messages = useMessages();
   return (
     <ul className="pointer-events-none absolute bottom-3 left-4 flex gap-4 bg-surface text-xs text-muted">
-      {Object.values(EDGE_STYLES).map(({ label, className, dashes }) => (
-        <li key={label} className="flex items-center gap-1.5">
+      {Object.values(EDGE_STYLES).map(({ messageKey, className, dashes }) => (
+        <li key={messageKey} className="flex items-center gap-1.5">
           <svg width="22" height="2" aria-hidden>
             <line x2="22" y1="1" y2="1" className={className} strokeDasharray={dashes} />
           </svg>
-          {messages[label]}
+          {messages[messageKey]}
         </li>
       ))}
     </ul>

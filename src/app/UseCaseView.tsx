@@ -9,6 +9,7 @@ import { headlineFields } from './headlineFields';
 import { LevelMark, LEVELS } from './level';
 import { InlineMarkdown, Markdown } from './Markdown';
 import { useMessages } from './MessagesContext';
+import { scopeName } from './scopeName';
 import { SegmentedControl } from './SegmentedControl';
 import { ViewSwitch, type PaneChoice } from './ViewSwitch';
 
@@ -105,7 +106,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
           {primaryActor.label}: <InlineMarkdown source={primaryActor.text} document={useCase} />
         </span>
       )}
-      {!hasScopeField && <span data-find-skip>{messages.scope(useCase.scope.name ?? messages.useCases)}</span>}
+      {!hasScopeField && <span data-find-skip>{messages.scope(scopeName(useCase.scope, messages))}</span>}
       {children}
     </div>
   );

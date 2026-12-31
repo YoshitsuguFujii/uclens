@@ -64,7 +64,6 @@ const type = (selector: string, text: string) =>
     field.dispatchEvent(new InputEvent('input', { bubbles: true }));
   });
 
-/** 画面に出る文字と、読み上げや吹き出しに使う属性。 */
 const shownTexts = () =>
   [container, ...container.querySelectorAll('*')].flatMap((element) => [
     ...[...element.childNodes].flatMap((node) => (node.nodeType === Node.TEXT_NODE ? [node.textContent ?? ''] : [])),
@@ -91,7 +90,7 @@ it('英語で開くと、一覧・本文・図・探す欄・設定のどれに�
   await open(loaded(LIBRARY, UNLOADED), 'en');
   expect(document.documentElement.lang).toBe('en');
   const main = () => container.querySelector('main')?.textContent;
-  expect(main()).toMatch(/Broken link.*Out of range.*External.*Unavailable.*\[Image: a\.png\]/s);
+  expect(main()).toMatch(/Broken link.*Outside.*External.*Unavailable.*\[Image: a\.png\]/s);
   expect(japaneseTexts()).toEqual([]);
 
   await click('aside nav [title="UC-2.md"]');
@@ -123,6 +122,8 @@ it('英語で開くと、一覧・本文・図・探す欄・設定のどれに�
   await type('search input', 'zzz');
   expect(container.querySelector('search')?.textContent).toBe('Not found');
   await click('header [aria-label="Text size and width"]');
+  expect(container.querySelector('header [aria-label="Text width"]')?.textContent).toBe('NarrowStandardWide');
+  expect(japaneseTexts()).toEqual([]);
   await click('aside [aria-label="Filter by kind"] button');
   await click('aside [title="Filter the list by “desk”"]');
   expect(container.querySelector('aside [role="status"]')?.textContent).toBe('1 of 3 use cases');
@@ -137,13 +138,15 @@ it('読み込んだ場所の名前が分からなければ、スコープに、�
   await click('main header button[aria-expanded]');
   await press('p');
 
-  const texts = shownTexts();
-  expect(texts).toContain('Scope: Use cases');
-  // パンくず・一覧の見出し・図の境界・探す欄の結果
-  expect(texts.filter((text) => text === 'Use cases')).toHaveLength(4);
+  const textOf = (selector: string) => container.querySelector(selector)?.textContent;
+  expect(textOf('main header')).toContain('Scope: Use cases');
+  expect(textOf('header nav')).toContain('Use cases');
+  expect(textOf('aside nav [aria-expanded]')).toBe('Use cases');
+  expect(textOf('figure')).toContain('Use cases');
+  expect(textOf('[role="dialog"] li')).toContain('Use cases');
 });
 
-it('読む場所や文書が無いとき、読み込めなかったときの知らせも、英語で出す', async () => {
+it('読む場所や文書が無いとき、読み込めなかったとき、渡された場所を開けなかったときの知らせも、英語で出す', async () => {
   const texts: string[] = [];
   const show = async (key: string, result: LoadResult) => {
     await act(async () => root.unmount());

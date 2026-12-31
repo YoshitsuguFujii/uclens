@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { UnparsedReason } from '../core/model';
+import { LEVEL_ORDER, type UnparsedReason } from '../core/model';
+import { parseUseCase } from '../core/testing';
 import { MESSAGES, pickLanguage } from './messages';
 
 it.each([
@@ -15,12 +16,12 @@ it.each([
   expect(pickLanguage(preferred)).toBe(language);
 });
 
-describe('上位の UC で下位を呼ぶ番号', () => {
+describe('上位の UC で下位を呼ぶ番号を、数に合わせた呼び名で、それぞれの言語で書く', () => {
   it.each([
     ['ステップが 1 つ', { steps: ['2'], extensions: [] }, 'ステップ 2', 'Step 2'],
     ['ステップが 2 つ以上', { steps: ['2', '4'], extensions: [] }, 'ステップ 2・4', 'Steps 2, 4'],
-    ['拡張が 2 つ以上', { steps: [], extensions: ['2a1', '*a1'] }, '拡張 2a1・*a1', 'Extensions 2a1, *a1'],
-    ['ステップと拡張', { steps: ['2'], extensions: ['3a'] }, 'ステップ 2、拡張 3a', 'Step 2; Extension 3a'],
+    ['拡張が 2 つ以上', { steps: [], extensions: ['2a1', '*a1'] }, '拡張 2a1・*a1', 'Exts. 2a1, *a1'],
+    ['ステップと拡張', { steps: ['2'], extensions: ['3a'] }, 'ステップ 2、拡張 3a', 'Step 2; Ext. 3a'],
     ['無い', { steps: [], extensions: [] }, '', ''],
   ])('%s', (_, numbers, japanese, english) => {
     expect(MESSAGES.ja.callingNumbers(numbers)).toBe(japanese);
@@ -41,6 +42,13 @@ it.each<[UnparsedReason, string, string]>([
 ])('読み取れなかった理由 %o を、それぞれの言語の文にする', (reason, japanese, english) => {
   expect(MESSAGES.ja.unparsedReason(reason)).toBe(japanese);
   expect(MESSAGES.en.unparsedReason(reason)).toBe(english);
+});
+
+it.each(['ja', 'en'] as const)('画面に出るレベルの名前とたとえは、レベルの欄に書いても、そのレベルとして読める: %s', (language) => {
+  for (const level of LEVEL_ORDER) {
+    const { name, metaphor } = MESSAGES[language].levels[level];
+    for (const written of [name, metaphor]) expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${written}`).level, written).toBe(level);
+  }
 });
 
 it('英語の件数は、1 件のときだけ単数で書く', () => {

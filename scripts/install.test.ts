@@ -147,10 +147,15 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
 });
 
 describe.runIf(process.platform === 'darwin')('コマンドと install.sh が出す文の言語', () => {
-  /** defaults は、macOS の「defaults read -g AppleLanguages」の代わり。 */
-  function outputs(variables: Record<string, string>, osLanguages: string[] = []) {
-    const list = `(\n${osLanguages.map((tag) => `    "${tag}"`).join(',\n')}\n)`;
-    writeExecutable(join(work, 'bin/defaults'), osLanguages.length > 0 ? `cat <<'LIST'\n${list}\nLIST` : 'exit 1');
+  type MacLanguages = { system?: string[]; app?: string[] };
+
+  function stubMacLanguages({ system, app }: MacLanguages) {
+    const print = (languages: string[] | undefined) => (languages ? `printf '(\\n    "%s"\\n)\\n' '${languages.join('",\n    "')}'` : 'exit 1');
+    writeExecutable(join(work, 'bin/defaults'), `case "$2" in\n-g) ${print(system)} ;;\ncom.yoshitsugufujii.uclens) ${print(app)} ;;\nesac`);
+  }
+
+  function outputs(variables: Record<string, string>, macLanguages: MacLanguages) {
+    stubMacLanguages(macLanguages);
     writeExecutable(command(), 'echo other');
     const run = (path: string, args: string[]) => {
       const { stdout, stderr } = spawnSync(path, args, { env: commandEnvironment({ HOME: home, ...variables }), encoding: 'utf8' });
@@ -170,14 +175,18 @@ describe.runIf(process.platform === 'darwin')('コマンドと install.sh が出
   });
 
   it.each([
-    ['ロケールが日本語なら、日本語', { LANG: 'ja_JP.UTF-8' }, ['en-US'], inJapanese],
-    ['ロケールが英語なら、英語', { LANG: 'en_US.UTF-8' }, ['ja-JP'], inEnglish],
-    ['LC_ALL は、LANG より先に効く', { LC_ALL: 'ja_JP.UTF-8', LANG: 'en_US.UTF-8' }, [], inJapanese],
-    ['ロケールが対応していない言語なら、英語', { LANG: 'fr_FR.UTF-8' }, ['ja-JP'], inEnglish],
-    ['ロケールが無ければ、OS の言語', {}, ['fr-FR', 'ja-JP', 'en-US'], inJapanese],
-    ['ロケールも OS の言語も分からなければ、英語', {}, [], inEnglish],
-  ])('%s', (_, variables, osLanguages, expected) => {
-    expect(outputs(variables, osLanguages)).toEqual(expected());
+    ['OS の言語が英語でも、ロケールが日本語なら、日本語', { LANG: 'ja_JP.UTF-8' }, { system: ['en-US'] }, inJapanese],
+    ['OS の言語が日本語でも、ロケールが英語なら、英語', { LANG: 'en_US.UTF-8' }, { system: ['ja-JP'] }, inEnglish],
+    ['大文字のロケールも、同じ言語とみなす', { LANG: 'JA_JP.UTF-8' }, {}, inJapanese],
+    ['LC_MESSAGES は、LANG より先に効く', { LC_MESSAGES: 'ja_JP.UTF-8', LANG: 'en_US.UTF-8' }, {}, inJapanese],
+    ['LC_ALL は、LC_MESSAGES より先に効く', { LC_ALL: 'en_US.UTF-8', LC_MESSAGES: 'ja_JP.UTF-8' }, {}, inEnglish],
+    ['空の LC_ALL は、無いものとする', { LC_ALL: '', LANG: 'ja_JP.UTF-8' }, {}, inJapanese],
+    ['OS の言語が日本語でも、ロケールが対応していない言語なら、英語', { LANG: 'fr_FR.UTF-8' }, { system: ['ja-JP'] }, inEnglish],
+    ['ロケールが無ければ、OS の言語', {}, { system: ['fr-FR', 'ja-JP', 'en-US'] }, inJapanese],
+    ['ロケールが無く、アプリだけに選んだ言語があれば、OS の言語より先に使う', {}, { system: ['ja-JP'], app: ['en-US'] }, inEnglish],
+    ['ロケールも OS の言語も分からなければ、英語', {}, {}, inEnglish],
+  ])('%s', (_, variables, macLanguages, expected) => {
+    expect(outputs(variables, macLanguages)).toEqual(expected());
   });
 });
 

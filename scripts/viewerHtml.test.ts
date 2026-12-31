@@ -30,10 +30,9 @@ describe('書き出す HTML の土台', () => {
 
   afterAll(() => rmSync(output, { recursive: true }));
 
-  /** languages は、ブラウザに設定した、読みたい言語の順。 */
-  function openHtml(snapshot: WorkspaceSnapshot, languages: string[]) {
+  function openHtml(snapshot: WorkspaceSnapshot, preferredLanguages: string[]) {
     stubMissingInJsdom();
-    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(preferredLanguages);
     // 前に開いた HTML で読んでいた文書が、URL に残っている
     window.history.replaceState(null, '', '/');
     document.open();

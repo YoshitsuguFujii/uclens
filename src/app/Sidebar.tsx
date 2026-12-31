@@ -14,6 +14,7 @@ import { LEVELS } from './level';
 import { Logo } from './Logo';
 import { useMessages } from './MessagesContext';
 import { useReader } from './ReaderContext';
+import { scopeName } from './scopeName';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
@@ -96,9 +97,9 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
           {isCategorized ? (
             <CategorizedScopes scopes={scopes} currentPath={currentPath} />
           ) : (
-            scopes.map(({ directory, name, useCases }) => (
-              <Group key={directory} id={directory} label={name ?? messages.useCases} title={directoryTitle(directory)} indent={0}>
-                <LevelGroups directory={directory} useCases={useCases} currentPath={currentPath} />
+            scopes.map(({ useCases, ...scope }) => (
+              <Group key={scope.directory} id={scope.directory} label={scopeName(scope, messages)} title={directoryTitle(scope.directory)} indent={0}>
+                <LevelGroups directory={scope.directory} useCases={useCases} currentPath={currentPath} />
               </Group>
             ))
           )}
@@ -128,8 +129,8 @@ function showCurrentRow(tree: HTMLElement | null) {
 
 function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
   const messages = useMessages();
-  return scopes.map(({ directory, name, useCases, children }) => (
-    <Group key={directory} id={directory} label={name ?? messages.useCases} title={directoryTitle(directory)} indent={0}>
+  return scopes.map(({ useCases, children, ...scope }) => (
+    <Group key={scope.directory} id={scope.directory} label={scopeName(scope, messages)} title={directoryTitle(scope.directory)} indent={0}>
       <DocumentRows documents={useCases} indent={1} currentPath={currentPath} />
       {children.map((category) => (
         <div key={category.directory} className="py-[3px] pl-[20px] [--arm:7px] [--joint:16px]">

@@ -66,7 +66,6 @@ fn export_html(app: AppHandle) {
     menu::export_html(&app, state.messages, opened);
 }
 
-/// 画面を、メニューやダイアログと同じ言語で表示させる。
 #[tauri::command]
 fn display_language(state: State<'_, AppState>) -> &'static str {
     state.messages.language

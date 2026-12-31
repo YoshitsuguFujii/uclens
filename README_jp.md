@@ -199,7 +199,7 @@ examples/      試すためのサンプル（日本語と英語）
 fixtures/      架空の UC（日本語）。テストと開発に使う
 ```
 
-表示する言語を足すときは、`src/messages/`・`src-tauri/src/messages/`・`cli/uclens`・`scripts/install.sh` に文言を、`src-tauri/Info.plist` に言語のコードを足す。訳の無い文言は英語で出る。
+表示する言語を足すときは、`src/messages/`・`src-tauri/src/messages/`・`cli/uclens`・`scripts/install.sh` に文言を、`src-tauri/Info.plist` に言語のコードを足す。
 
 ## ライセンス
 

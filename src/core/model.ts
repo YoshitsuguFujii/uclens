@@ -40,7 +40,6 @@ export function fieldsOf(sections: Section[]): Field[] {
   return sections.flatMap((section) => (section.kind === 'fields' ? section.fields : []));
 }
 
-/** ステップか拡張として読めなかった理由。 */
 export type UnparsedReason =
   | { kind: 'noSteps' | 'noExtensions' | 'paragraphBetweenNumbers' | 'commentInNumbers' | 'unclosedCodeBlock' }
   | { kind: 'repeatedStep' | 'unreadableNumber'; number: string }
@@ -81,7 +80,7 @@ export type ParsedDocument = PlainDocument | ParsedUseCase;
 /** directory は、読み込んだ場所からの相対パス。 */
 export type NamedDirectory = { directory: string; name: string };
 
-/** name は、読み込んだ場所の名前が分からず、スコープの名前も書かれていなければ null。 */
+/** name は、読み込んだ場所そのものがスコープで、その場所の名前が分からないときに null。 */
 export type Scope = { directory: string; name: string | null };
 
 /** category は、スコープより下のディレクトリを、外側から並べたもの。レベルのディレクトリは含まない。 */

@@ -3,6 +3,7 @@ import type { PlainDocument, UseCase } from '../core/model';
 import type { Messages } from '../messages/messages';
 import { BackIcon, ExportIcon, FindIcon, ForwardIcon } from './icons';
 import { useMessages } from './MessagesContext';
+import { scopeName } from './scopeName';
 import { keyLabelOf, withKeyLabel, type KeyEnvironment } from './shortcuts';
 
 type TopBarProps = {
@@ -54,10 +55,9 @@ export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, on
 function breadcrumbs(document: UseCase | PlainDocument, messages: Messages): string[] {
   if (document.kind === 'document') return [messages.supportingDocuments];
   const { scope, category, level } = document;
-  const scopeName = scope.name ?? messages.useCases;
   // レベルは題名の下にも出るので、場所を示すカテゴリがあれば、そちらを優先する
-  if (category.length > 0) return [scopeName, ...category.map(({ name }) => name)];
-  return [scopeName, ...(level ? [messages.levels[level].name] : [])];
+  if (category.length > 0) return [scopeName(scope, messages), ...category.map(({ name }) => name)];
+  return [scopeName(scope, messages), ...(level ? [messages.levels[level].name] : [])];
 }
 
 function TravelButton({ label, onClick, children }: { label: string; onClick: (() => void) | null; children: ReactNode }) {

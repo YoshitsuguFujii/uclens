@@ -4,7 +4,7 @@ mod ja;
 /// 1 つの言語の文言。訳がそろっていない言語は、英語を元にして `Messages { 訳した項目, ..en::MESSAGES }` と書く。
 #[derive(Debug)]
 pub struct Messages {
-    /// 言語タグの、地域より前の部分（ja-JP なら ja）。画面にも渡し、同じ言語で表示させる。
+    /// 言語タグの、地域より前の部分（ja-JP なら ja）。
     pub language: &'static str,
 
     pub nothing_opened: &'static str,
@@ -27,8 +27,9 @@ pub struct Messages {
     pub omitted_as_outside_root: &'static str,
     pub export_arguments: &'static str,
 
+    /// 上の帯のボタンの説明（src/messages の exportHtml）と、同じ文にする。
     pub export_menu_item: &'static str,
-    /// Tauri の既定のメニューの、英語の名前と訳。`&` は除いて比べる。ここに無い名前は、英語のまま出る。
+    /// Tauri の既定のメニューの、英語の名前と訳。
     pub default_menu_names: &'static [(&'static str, &'static str)],
     pub exported_with_omissions: &'static str,
     pub export_failed: &'static str,
@@ -38,23 +39,21 @@ pub struct Messages {
 const ALL: [&Messages; 2] = [&en::MESSAGES, &ja::MESSAGES];
 
 impl Messages {
-    /// アプリの画面とメニューに使う。OS の設定だけで決める。
     pub fn for_app() -> &'static Self {
         Self::pick(&os_languages())
     }
 
-    /// ターミナルに出す文に使う。cli/uclens と scripts/install.sh も、同じ順で決める。
+    /// cli/uclens と scripts/install.sh も、同じ順で決める。
     pub fn for_terminal() -> &'static Self {
         Self::from_environment(|name| std::env::var(name).ok()).unwrap_or_else(Self::for_app)
     }
 
-    /// `ja_JP.UTF-8` のような、ロケールの環境変数から決める。どれも無ければ None。
     fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Option<&'static Self> {
         let locale = ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().filter_map(variable).find(|value| !value.is_empty())?;
         Some(Self::pick(&[locale]))
     }
 
-    /// preferred は、読みたい順に並んだ言語。どれにも対応していなければ、英語にする。
+    /// preferred は、読みたい順に並んだ言語。
     fn pick(preferred: &[String]) -> &'static Self {
         let supported = |tag: &String| {
             let language = tag.split(['-', '_', '.', '@']).next().unwrap_or_default();
@@ -89,6 +88,7 @@ mod tests {
             (&["ja-JP", "en-JP"][..], "ja"),
             (&["en-US", "ja-JP"], "en"),
             (&["fr-FR", "ja-JP", "en-US"], "ja"),
+            (&["JA-jp"], "ja"),
             (&["fr-FR", "zh-Hans-CN"], "en"),
             (&[], "en"),
         ] {

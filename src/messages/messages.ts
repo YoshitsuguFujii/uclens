@@ -8,7 +8,7 @@ export const MESSAGES = { en, ja } satisfies Record<string, Messages>;
 
 export type Language = keyof typeof MESSAGES;
 
-/** preferred は、読みたい順に並んだ言語タグ（ja-JP など）。どれにも対応していなければ、英語にする。 */
+/** preferred は、読みたい順に並んだ言語タグ（ja-JP など）。 */
 export function pickLanguage(preferred: readonly string[]): Language {
   return preferred.map(primaryLanguage).find(isSupported) ?? 'en';
 }

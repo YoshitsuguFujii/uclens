@@ -16,7 +16,7 @@ const FILE_MENU: &str = "File";
 
 pub fn build(app: &AppHandle, messages: &Messages) -> tauri::Result<Menu<Wry>> {
     let menu = Menu::default(app)?;
-    // 上の帯のボタンの説明にも、同じ名前とキーが出る。変えるときは、src/messages の exportHtml と TopBar.tsx も変える
+    // キーは、上の帯のボタンの説明にも出る。変えるときは TopBar.tsx も変える
     let export = MenuItem::with_id(app, EXPORT_HTML, messages.export_menu_item, true, Some("Cmd+Shift+E"))?;
     match file_submenu(&menu)? {
         Some(submenu) => submenu.prepend_items(&[&export, &PredefinedMenuItem::separator(app)?])?,

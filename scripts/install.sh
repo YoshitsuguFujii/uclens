@@ -47,9 +47,10 @@ main() {
 language() {
     local preferred=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} tag
     if [ -z "$preferred" ]; then
-        preferred=$(defaults read -g AppleLanguages 2>/dev/null | tr -d '(",)') || preferred=
+        # アプリだけに選んだ言語があれば、そちらを使う
+        preferred=$(defaults read com.yoshitsugufujii.uclens AppleLanguages 2>/dev/null || defaults read -g AppleLanguages 2>/dev/null) || preferred=
     fi
-    for tag in $preferred; do
+    for tag in $(echo "$preferred" | tr -d '(",)' | tr '[:upper:]' '[:lower:]'); do
         case $tag in
             ja | ja[-_.@]*) echo ja; return ;;
             en | en[-_.@]*) echo en; return ;;
