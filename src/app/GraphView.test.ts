@@ -615,6 +615,26 @@ describe('点にポインターを乗せる', () => {
     expect(fadedLines()).toEqual(noneFaded);
   });
 
+  it('乗せた点とつながる文書どうしの間の線も、薄くしない', async () => {
+    const link = (path: string) => `[${path}](${path})`;
+    await act(async () =>
+      source.replace({
+        ...snapshot,
+        files: [
+          { path: '案内.md', text: `# 案内\n\n${link('料金.md')} ${link('地図.md')}` },
+          { path: '料金.md', text: `# 料金\n\n${link('地図.md')} ${link('規約.md')}` },
+          { path: '地図.md', text: '# 地図' },
+          { path: '規約.md', text: '# 規約' },
+        ],
+      }),
+    );
+    await click(GRAPH_BUTTON);
+
+    await hover('案内.md');
+
+    expect([isDimmedOrHidden(lineBetween('料金.md', '地図.md')), isDimmedOrHidden(lineBetween('料金.md', '規約.md'))]).toEqual([false, true]);
+  });
+
   it('名前を消す倍率でも、乗せた点とつながる点の名前は表示する', async () => {
     await click(GRAPH_BUTTON);
     await turnWheel(1000);
@@ -747,6 +767,18 @@ describe('読んでいる文書のグラフ', () => {
 
     const heightOf = (path: string) => Number(/translate\(\S+ (\S+)\)/.exec(groupTransformOf(find(dot(path))))?.[1]) * scaleIn(find(`${LOCAL_GRAPH} > svg > g`).getAttribute('transform') ?? '');
     expect(Math.abs(heightOf('UC-1.md') - heightOf('UC-2.md'))).toBeGreaterThanOrEqual(40);
+  });
+
+  it('どれも読んでいる文書とつながるので、点に乗せても、乗せた点とつながらない文書や線を薄くしない', async () => {
+    const linkTo = (path: string, title: string) => ({ path, text: `# ${title}\n\n[一覧](一覧.md)` });
+    await act(async () => source.replace({ ...snapshot, files: [{ path: '一覧.md', text: '# 一覧' }, linkTo('料金.md', '料金'), linkTo('案内.md', '案内')] }));
+    await click('aside nav button[title="一覧.md"]');
+    await click(LOCAL_GRAPH_BUTTON);
+
+    await pointer('pointerover', find(dot('料金.md')));
+
+    const marks = [...dots().map(({ parentElement }) => parentElement), ...container.querySelectorAll(`${LOCAL_GRAPH} text, ${LOCAL_GRAPH} > svg > g > line`)];
+    expect(marks.filter(isDimmedOrHidden)).toEqual([]);
   });
 
   it('全体のグラフを開いて閉じると、本文に戻る', async () => {
