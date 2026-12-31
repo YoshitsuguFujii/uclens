@@ -111,6 +111,8 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
   const onBack = history.back.length > 0 ? () => travel(-1) : null;
   const onForward = history.forward.length > 0 ? () => travel(1) : null;
   useTravelMenu(onShowTravelMenu, { onBack, onForward });
+  // 書き出した HTML では、ブラウザがこのボタンで移るので、受けると二重に移る
+  useMouseTravelButtons(!usesBrowserHistory, { onBack, onForward });
 
   const openFind = () => {
     setOpenPanel(null);
@@ -238,6 +240,20 @@ function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => 
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
+  });
+}
+
+/** マウスの横にある、戻る・進むのボタン。 */
+function useMouseTravelButtons(isEnabled: boolean, { onBack, onForward }: Travel) {
+  useEffect(() => {
+    if (!isEnabled) return;
+    const handle = (event: MouseEvent) => {
+      if (event.button !== 3 && event.button !== 4) return;
+      event.preventDefault();
+      (event.button === 3 ? onBack : onForward)?.();
+    };
+    window.addEventListener('mouseup', handle);
+    return () => window.removeEventListener('mouseup', handle);
   });
 }
 

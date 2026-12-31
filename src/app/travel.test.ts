@@ -75,6 +75,19 @@ it('入力欄では、⌘← でカーソルを動かせるように、文書を
   expect(title()).toBe('料金');
 });
 
+it('マウスの戻るボタンで前の文書に戻り、進むボタンで進む。ほかのボタンでは移らない', async () => {
+  const release = (button: number) => act(async () => find('main').dispatchEvent(new MouseEvent('mouseup', { button, bubbles: true, cancelable: true })));
+  await open('料金.md');
+
+  await release(3);
+  expect(title()).toBe('案内');
+  await release(0);
+  expect(title()).toBe('案内');
+  await release(4);
+
+  expect(title()).toBe('料金');
+});
+
 it('右クリックのメニューは、移れる向きだけを選べて、「戻る」で前の文書に戻る', async () => {
   await open('料金.md');
 

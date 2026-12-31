@@ -93,6 +93,16 @@ it('書き出した HTML の戻るボタンは、ブラウザの履歴も戻す'
   expect(backButton().disabled).toBe(true);
 });
 
+it('書き出した HTML では、マウスの戻るボタンはブラウザに任せ、二重に戻さない', async () => {
+  const go = vi.spyOn(window.history, 'go');
+  await openApp('exportedHtml');
+  await openFromList('UC-011宿泊を予約する');
+
+  await act(async () => window.dispatchEvent(new MouseEvent('mouseup', { button: 3, cancelable: true })));
+
+  expect(go).not.toHaveBeenCalled();
+});
+
 it('書き出した HTML で URL の # の後ろを書き換えると、その文書に移り、ブラウザの戻るで前の文書に戻る', async () => {
   await openApp('exportedHtml');
 
