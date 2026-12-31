@@ -2,7 +2,7 @@
 
 [日本語はこちら](README_jp.md)
 
-A macOS desktop app for reading use cases written in Markdown, in the style of [Alistair Cockburn](https://link.amazon/B02pWa1gE).
+A macOS desktop app for reading use cases written in Markdown, in the style of [Alistair Cockburn](https://en.wikipedia.org/wiki/Alistair_Cockburn). For how to write them, see [*Writing Effective Use Cases*](https://link.amazon/B02pWa1gE) (Amazon Associates link to the Japanese edition).
 
 ![Extensions shown as branches under the steps of the main success scenario](docs/images/en/extensions.png)
 
@@ -199,7 +199,3 @@ fixtures/      Fictional use cases in Japanese, for tests and development
 ## License
 
 [MIT](./LICENSE)
-
----
-
-The link on Alistair Cockburn's name is an Amazon Associates link to the Japanese edition of *Writing Effective Use Cases*.

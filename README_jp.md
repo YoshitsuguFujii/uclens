@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[アリスター・コーバーン（Alistair Cockburn）](https://link.amazon/B02pWa1gE)の書き方で書かれた Markdown のユースケース（UC）を読む、macOS のデスクトップアプリ。
+[アリスター・コーバーン（Alistair Cockburn）](https://en.wikipedia.org/wiki/Alistair_Cockburn)の書き方で書かれた Markdown のユースケース（UC）を読む、macOS のデスクトップアプリ。書き方は『[ユースケース実践ガイド](https://link.amazon/B02pWa1gE)』を参照（Amazon アソシエイトのリンク）。
 
 ![主成功シナリオのステップの下に、対応する拡張が枝で並ぶ画面](docs/images/ja/extensions.png)
 
@@ -199,7 +199,3 @@ fixtures/      架空の UC（日本語）。テストと開発に使う
 ## ライセンス
 
 [MIT](./LICENSE)
-
----
-
-アリスター・コーバーンの名前のリンクは、『ユースケース実践ガイド』の Amazon アソシエイトのリンク。
