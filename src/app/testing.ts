@@ -18,7 +18,7 @@ export function renderUseCase(
   const [useCase] = workspace.useCases;
   if (!useCase) throw new Error('UC として読めていない');
   const disclosure = { isOpen: () => isOpen, toggle: () => {} };
-  const page = createElement(UseCasePage, { useCase, view, onViewChange: () => {}, disclosure, diagramDisclosure: { isOpen: isDiagramOpen, toggle: () => {} } });
+  const page = createElement(UseCasePage, { useCase, view, onViewChange: () => {}, disclosure, diagramDisclosure: { isOpen: isDiagramOpen, toggle: () => {} }, localGraph: { isOpen: false, open: () => {}, close: () => {} } });
   return renderInReader(workspace, page);
 }
 

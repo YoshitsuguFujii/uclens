@@ -57,9 +57,7 @@ const press = (key: string, options: KeyboardEventInit = {}) => act(async () => 
 const pointer = (type: string, target: EventTarget, options: PointerEventInit = {}) => act(async () => target.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, ...options })));
 const send = (target: EventTarget, event: Event) => act(async () => target.dispatchEvent(event));
 
-const VIEW_SWITCH = 'aside [aria-label="本文とグラフの切り替え"]';
-const TEXT_BUTTON = `${VIEW_SWITCH} button:first-child`;
-const GRAPH_BUTTON = `${VIEW_SWITCH} button:last-child`;
+const GRAPH_BUTTON = 'aside [data-tauri-drag-region] button';
 const GRAPH = '[aria-label="文書のつながり"]';
 const isGraphOpen = () => container.querySelector(GRAPH) !== null;
 const isGraphButtonPressed = () => find(GRAPH_BUTTON).getAttribute('aria-pressed') === 'true';
@@ -93,14 +91,14 @@ const isDimmedOrHidden = (element: Element | null) => /(^|\s)opacity-/.test(elem
 const isHidden = (element: Element) => element.classList.contains('opacity-0');
 
 const closingWays: [string, () => Promise<unknown>][] = [
-  ['「本文」のボタン', () => click(TEXT_BUTTON)],
+  ['もう一度「全体グラフ」のボタンを押すこと', () => click(GRAPH_BUTTON)],
   ['Esc', () => press('Escape')],
   ['読んでいる文書の点', () => click(dot('UC-1.md'))],
   ['一覧の、読んでいる文書の行', () => click('aside nav [aria-current]')],
 ];
 
 describe('開閉', () => {
-  it('等倍で収まるときは、「グラフ」のボタンを押すと、すべての文書の点と名前を表示する', async () => {
+  it('等倍で収まるときは、「全体グラフ」のボタンを押すと、すべての文書の点と名前を表示する', async () => {
     await click(GRAPH_BUTTON);
 
     expect(isGraphButtonPressed()).toBe(true);
@@ -131,7 +129,7 @@ describe('開閉', () => {
     await click(GRAPH_BUTTON);
     expect(find('main').hasAttribute('inert')).toBe(true);
 
-    await click(TEXT_BUTTON);
+    await click(GRAPH_BUTTON);
 
     expect(find('main').hasAttribute('inert')).toBe(false);
   });
@@ -354,7 +352,7 @@ describe('拡大と縮小', () => {
     await act(async () => source.replace({ ...snapshot, files: [...snapshot.files, { path: '索引.md', text: '# 索引' }] }));
 
     const afterAdded = transform();
-    await click(TEXT_BUTTON);
+    await click(GRAPH_BUTTON);
     await click(GRAPH_BUTTON);
     expect(afterAdded).toBe(transform());
   });
@@ -642,5 +640,142 @@ describe('点にポインターを乗せる', () => {
     await act(async () => source.replace({ ...snapshot, files: snapshot.files.filter(({ path }) => path !== '料金.md') }));
 
     expect(fadedDots()).toEqual([]);
+  });
+});
+
+describe('読んでいる文書のグラフ', () => {
+  const SWITCH = 'main [aria-label="本文とグラフの切り替え"]';
+  const LOCAL_TEXT_BUTTON = `${SWITCH} button:first-child`;
+  const LOCAL_GRAPH_BUTTON = `${SWITCH} button:last-child`;
+  const LOCAL_GRAPH = '[aria-label="この文書のつながり"]';
+  const isLocalGraphOpen = () => container.querySelector(LOCAL_GRAPH) !== null;
+  // jsdom は CSS を当てないので、隠す印の有無だけを見る
+  const isShown = (element: Element | null | undefined) => element != null && element.closest('.hidden, .invisible') === null;
+  const elementWithText = (selector: string, text: string) => [...container.querySelectorAll(selector)].find(({ textContent }) => textContent === text);
+  const replaceFile = (path: string, text: string) => act(async () => source.replace({ ...snapshot, files: snapshot.files.map((file) => (file.path === path ? { path, text } : file)) }));
+
+  it.each([
+    ['ユースケース', 'UC-1.md', ['UC-2.md', 'UC-1.md']],
+    ['補助資料', '料金.md', ['案内.md', '料金.md']],
+  ])('%sの「グラフ」を押すと、その文書と、直接つながる文書だけの点を表示する', async (_, path, around) => {
+    await click(`aside nav button[title="${path}"]`);
+
+    await click(LOCAL_GRAPH_BUTTON);
+
+    expect(find(LOCAL_GRAPH_BUTTON).getAttribute('aria-pressed')).toBe('true');
+    expect(pathsOf(dots())).toEqual(around);
+  });
+
+  it('ユースケースのグラフの間は、番号と題名を残して、シナリオと、右の上位・下位の図を隠す', async () => {
+    const shown = () => ({
+      id: isShown(elementWithText('main header div', 'UC-1')),
+      title: isShown(container.querySelector('main h1')),
+      scenario: isShown(elementWithText('main h2', '主成功シナリオ')),
+      relations: isShown(container.querySelector('[aria-label="ほかの文書との関係"]')),
+    });
+    expect(shown()).toEqual({ id: true, title: true, scenario: true, relations: true });
+
+    await click(LOCAL_GRAPH_BUTTON);
+
+    expect(shown()).toEqual({ id: true, title: true, scenario: false, relations: false });
+  });
+
+  it('補助資料のグラフの間は、題名を残して、題名の後ろの文章を隠す', async () => {
+    const shown = () => ({ title: isShown(container.querySelector('main h1')), text: isShown(elementWithText('main p', '料金')) });
+    await click('aside nav button[title="案内.md"]');
+    expect(shown()).toEqual({ title: true, text: true });
+
+    await click(LOCAL_GRAPH_BUTTON);
+
+    expect(shown()).toEqual({ title: true, text: false });
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ['「本文」のボタン', () => click(LOCAL_TEXT_BUTTON)],
+    ['Esc', () => press('Escape')],
+    ['読んでいる文書の点', () => click(dot('UC-1.md'))],
+    ['一覧の、読んでいる文書の行', () => click('aside nav [aria-current]')],
+  ])('%sで本文に戻り、キーでスクロールできるように、本文にフォーカスを移す', async (_, close) => {
+    await click(LOCAL_GRAPH_BUTTON);
+    find('aside input').focus();
+
+    await close();
+
+    expect([title(), isLocalGraphOpen()]).toEqual(['小屋を営む', false]);
+    expect(isShown(elementWithText('main h2', '主成功シナリオ'))).toBe(true);
+    expect(document.activeElement).toBe(find('main'));
+  });
+
+  it('点・一覧・戻るボタンのどれで文書を移っても、移った先の本文を表示する', async () => {
+    await click(LOCAL_GRAPH_BUTTON);
+    await click(dot('UC-2.md'));
+    expect([title(), isLocalGraphOpen()]).toEqual(['宿泊を予約する', false]);
+
+    await click(LOCAL_GRAPH_BUTTON);
+    await click('aside nav button[title="料金.md"]');
+    expect([title(), isLocalGraphOpen()]).toEqual(['料金', false]);
+
+    await click(LOCAL_GRAPH_BUTTON);
+    await click('header [aria-label^="戻る"]');
+    expect([title(), isLocalGraphOpen()]).toEqual(['宿泊を予約する', false]);
+  });
+
+  it('題名の下から、同じ文書のステップへのリンクをたどると、本文に戻る', async () => {
+    await replaceFile('UC-1.md', '# UC-1: 小屋を営む\n\n- 主アクター: ステップ 1 の登山者\n\n## 主成功シナリオ\n\n1. [UC-2](UC-2.md)');
+    await click(LOCAL_GRAPH_BUTTON);
+
+    await click('main header a');
+
+    expect(isLocalGraphOpen()).toBe(false);
+  });
+
+  it('同じ高さに並ぶ長い名前の文書でも、名前どうしが重ならないように、点を上下に離す', async () => {
+    const upper = (id: string, name: string) => ({ path: `${id}.md`, text: `# ${id}: ${name}\n\n- レベル: 要約\n\n## 主成功シナリオ\n\n1. 頼む。\n\n[一覧](一覧.md)` });
+    await act(async () =>
+      source.replace({
+        ...snapshot,
+        files: [
+          upper('UC-1', '釣り場と釣果を記録し、仲間と共有して次の釣りに生かす'),
+          upper('UC-2', '釣り人が安心して使い続けられるようにサービスを運営する'),
+          { path: '一覧.md', text: '# 一覧' },
+        ],
+      }),
+    );
+    await click('aside nav button[title="一覧.md"]');
+
+    await click(LOCAL_GRAPH_BUTTON);
+
+    const heightOf = (path: string) => Number(/translate\(\S+ (\S+)\)/.exec(groupTransformOf(find(dot(path))))?.[1]) * scaleIn(find(`${LOCAL_GRAPH} > svg > g`).getAttribute('transform') ?? '');
+    expect(Math.abs(heightOf('UC-1.md') - heightOf('UC-2.md'))).toBeGreaterThanOrEqual(40);
+  });
+
+  it('全体のグラフを開いて閉じると、本文に戻る', async () => {
+    await click(LOCAL_GRAPH_BUTTON);
+
+    await click(GRAPH_BUTTON);
+    expect([isGraphOpen(), isLocalGraphOpen()]).toEqual([true, false]);
+    await click(GRAPH_BUTTON);
+
+    expect([isGraphOpen(), isLocalGraphOpen()]).toEqual([false, false]);
+  });
+
+  it('文書の中を探す欄とは、同時に開かない', async () => {
+    const isFindOpen = () => container.querySelector('search') !== null;
+    await press('f', { metaKey: true });
+    await click(LOCAL_GRAPH_BUTTON);
+    expect([isLocalGraphOpen(), isFindOpen()]).toEqual([true, false]);
+
+    await press('f', { metaKey: true });
+
+    expect([isLocalGraphOpen(), isFindOpen()]).toEqual([false, true]);
+  });
+
+  it('開いている間に、読んでいる文書のファイルが消えたら、グラフではなく、消えたことを知らせる', async () => {
+    await click(LOCAL_GRAPH_BUTTON);
+
+    await act(async () => source.replace({ ...snapshot, files: snapshot.files.filter(({ path }) => path !== 'UC-1.md') }));
+
+    expect(isLocalGraphOpen()).toBe(false);
+    expect(find('main').textContent).toContain('移動されたか削除されました（UC-1.md）');
   });
 });

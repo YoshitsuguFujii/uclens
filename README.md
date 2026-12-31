@@ -104,9 +104,11 @@ Markdown files that are not use cases open in the same window.
 
 ### See everything at once
 
-Click 「グラフ」 next to the logo to see all the documents as dots and the links between them as lines. Use cases with higher goals drift toward the top, and subfunctions toward the bottom. Scroll to zoom and drag to move. Point at a dot to fade everything except that document and the documents linked to it, and click a dot to open that document. The dot with a ring is the document you are reading.
+Click 「全体グラフ」 (whole graph) next to the logo to see all the documents as dots and the links between them as lines. Use cases with higher goals drift toward the top, and subfunctions toward the bottom. Scroll to zoom and drag to move. Point at a dot to fade everything except that document and the documents linked to it, and click a dot to open that document. The dot with a ring is the document you are reading. Click 「全体グラフ」 again to go back to the text.
 
 ![Documents as dots, with lines for parent and child use cases and for references](docs/images/en/graph.png)
+
+To see only the document you are reading and the documents directly linked to it, click 「グラフ」 (graph) in the switch above its title. The graph replaces the text below the title. Click a dot to open the text of that document, or click 「本文」 (text) to go back to the text of the document you were reading.
 
 ### Find a use case
 

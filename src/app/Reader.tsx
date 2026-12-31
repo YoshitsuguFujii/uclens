@@ -7,7 +7,7 @@ import { findDocument, type Workspace } from '../core/workspace';
 import { branchKey, branchesToOpen } from './branches';
 import { DocumentView } from './DocumentView';
 import { FindBar } from './FindBar';
-import { WholeGraph } from './GraphView';
+import { LocalGraph, WholeGraph } from './GraphView';
 import { arrivalOf, goBack, goForward, startHistory, visit, type History } from './history';
 import type { Host } from './host';
 import { QuickOpen } from './QuickOpen';
@@ -37,15 +37,17 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState(NO_FILTER);
   const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
-  const [wholeGraphOpenedAt, setWholeGraphOpenedAt] = useState<History | null>(null);
+  const [openedGraph, setOpenedGraph] = useState<{ kind: 'whole' | 'local'; openedAt: History } | null>(null);
   const [readingSettings, setReadingSettings] = useReadingSettings();
   const main = useRef<HTMLElement>(null);
   const keyEnvironment = { host, isMac: navigator.userAgent.includes('Mac') };
 
-  // 文書を移ると履歴が変わるので、どの移り方でもグラフは閉じる
-  const isWholeGraphOpen = wholeGraphOpenedAt === history;
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
+  // 文書を移ると履歴が変わるので、どの移り方でもグラフは閉じる
+  const shownGraph = openedGraph?.openedAt === history ? openedGraph.kind : null;
+  const isWholeGraphOpen = shownGraph === 'whole';
+  const isLocalGraphOpen = shownGraph === 'local' && document !== undefined;
   const openBranch = useCallback((key: string) => setOpenBranches((current) => new Set(current).add(key)), []);
   const find = useFindInPage(main, (id) => openBranch(branchKey(path, id)));
 
@@ -61,7 +63,7 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
 
   const closeGraph = useCallback(() => {
     // 本文の inert が外れてからでないと、フォーカスを移せない
-    flushSync(() => setWholeGraphOpenedAt(null));
+    flushSync(() => setOpenedGraph(null));
     main.current?.focus({ preventScroll: true });
   }, []);
 
@@ -97,12 +99,12 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   };
   const openFind = () => {
     setOpenPanel(null);
-    setWholeGraphOpenedAt(null);
+    setOpenedGraph(null);
     find.open();
   };
-  const openWholeGraph = () => {
+  const openGraph = (kind: 'whole' | 'local') => {
     find.close();
-    setWholeGraphOpenedAt(history);
+    setOpenedGraph({ kind, openedAt: history });
   };
   useShortcuts(keyEnvironment, (shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
@@ -124,10 +126,12 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
     toggle: () => setOpenDiagrams((current) => toggled(current, path)),
   };
 
+  const localGraph = { isOpen: isLocalGraphOpen, open: () => openGraph('local'), close: closeGraph };
+
   return (
     <ReaderContext value={context}>
       <div className="flex h-full print:block">
-        <Sidebar currentPath={path} host={host} isWholeGraphOpen={isWholeGraphOpen} onOpenWholeGraph={openWholeGraph} onCloseWholeGraph={closeGraph} />
+        <Sidebar currentPath={path} host={host} isWholeGraphOpen={isWholeGraphOpen} onOpenWholeGraph={() => openGraph('whole')} onCloseWholeGraph={closeGraph} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}
@@ -150,7 +154,13 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
           />
           {children}
           <div className="relative min-h-0 flex-1">
-            <main ref={main} tabIndex={-1} inert={isWholeGraphOpen} className="h-full overflow-auto px-7 pt-6 pb-24 outline-none print:overflow-visible print:p-0">
+            <main
+              ref={main}
+              tabIndex={-1}
+              inert={isWholeGraphOpen}
+              // スクロールバーの分をいつも空けないと、本文とグラフを切り替えたときに、題名が横へ動く
+              className={`h-full overflow-auto px-7 pt-6 [scrollbar-gutter:stable] outline-none print:block print:overflow-visible print:p-0 ${isLocalGraphOpen ? 'flex flex-col' : 'pb-24'}`}
+            >
               {document?.kind === 'useCase' && (
                 <UseCasePage
                   key={path}
@@ -159,13 +169,19 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
                   onViewChange={setView}
                   disclosure={branchDisclosure}
                   diagramDisclosure={diagramDisclosure}
+                  localGraph={localGraph}
                 />
               )}
-              {document?.kind === 'document' && <DocumentView key={path} document={document} />}
+              {document?.kind === 'document' && <DocumentView key={path} document={document} localGraph={localGraph} />}
               {!document && (
                 <p className="pt-10 text-center text-muted">
                   このファイルは、移動されたか削除されました（{path}）。左の一覧から、ほかの文書を選んでください。
                 </p>
+              )}
+              {isLocalGraphOpen && (
+                <div className="relative -mx-7 min-h-80 flex-1 print:hidden">
+                  <LocalGraph currentPath={path} isBehindPanel={openPanel !== null} onClose={closeGraph} />
+                </div>
               )}
             </main>
             {isWholeGraphOpen && <WholeGraph currentPath={path} isBehindPanel={openPanel !== null} onClose={closeGraph} />}

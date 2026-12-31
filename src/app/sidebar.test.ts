@@ -436,7 +436,7 @@ describe('タグの一覧', () => {
 
     it('本文の題名の下には経路をすべて表示し、押すとそのタグで一覧を絞り込む', async () => {
       await openApp(files);
-      expect(textsOf('main header [aria-pressed]')).toEqual(['機能/予約/変更', '電話']);
+      expect(textsOf('main header [aria-label="タグ"] [aria-pressed]')).toEqual(['機能/予約/変更', '電話']);
 
       await click('main header', '機能/予約/変更');
 

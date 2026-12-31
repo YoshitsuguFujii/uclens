@@ -426,14 +426,14 @@ describe('ほかの文書へ移ったとき', () => {
 
     await press('[', { metaKey: true });
 
-    expect(element('main').textContent).toBe('予約');
+    expect(element('main .markdown').textContent).toBe('予約');
     expect(document.activeElement).toBe(field());
   });
 
   it('検索の欄を使っていなければ、本文にフォーカスを移す', async () => {
     await openSecondDocument();
 
-    expect(element('main').textContent).toBe('二つ目');
+    expect(element('main .markdown').textContent).toBe('二つ目');
     expect(document.activeElement).toBe(element('main'));
   });
 });
@@ -461,7 +461,7 @@ describe('ユースケースを探す欄を開いている間', () => {
     await press('[', { metaKey: true });
 
     expect(document.querySelector('[role=dialog]')).not.toBeNull();
-    expect(element('main').textContent).toBe('二つ目');
+    expect(element('main .markdown').textContent).toBe('二つ目');
   });
 });
 

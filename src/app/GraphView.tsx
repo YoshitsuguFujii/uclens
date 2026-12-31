@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { buildGraph, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
-import { layOutGraph, type GraphLayout, type GraphPoint } from '../core/graphLayout';
+import { buildGraph, neighborhoodOf, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
+import { layOutGraph, makeRoomForNames, type GraphLayout, type GraphPoint, type NameSize } from '../core/graphLayout';
 import { centerOf, fitInto, zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
 import { isHandledByInputMethod } from './inputMethod';
 import { LEVELS } from './level';
@@ -22,14 +22,28 @@ type ShownGraphProps = { currentPath: string; isBehindPanel: boolean; onClose: (
 export function WholeGraph(props: ShownGraphProps) {
   const { workspace } = useReader();
   const graph = useMemo(() => buildGraph(workspace), [workspace]);
-  return <GraphView {...props} graph={graph} label="文書のつながり" />;
+  const layout = useMemo(() => layOutGraph(graph), [graph]);
+  return <GraphView {...props} graph={graph} layout={layout} label="文書のつながり" />;
 }
 
-type GraphViewProps = ShownGraphProps & { graph: Graph; label: string };
+export function LocalGraph(props: ShownGraphProps) {
+  const { workspace } = useReader();
+  const { currentPath } = props;
+  const graph = useMemo(() => neighborhoodOf(buildGraph(workspace), currentPath), [workspace, currentPath]);
+  const layout = useMemo(() => makeRoomForNames(layOutGraph(graph), nameSizesOf(graph)), [graph]);
+  return <GraphView {...props} graph={graph} layout={layout} label="この文書のつながり" />;
+}
 
-function GraphView({ graph, label, currentPath, isBehindPanel, onClose }: GraphViewProps) {
+/** 名前は、縮小しても画面の上の大きさが変わらないので、名前を出すいちばん小さい倍率でも重ならない大きさにする。 */
+function nameSizesOf({ nodes }: Graph): Map<string, NameSize> {
+  const widthOnScreen = (label: string) => [...label].reduce((width, character) => width + (character > '\u00ff' ? 11 : 7), 0);
+  return new Map(nodes.map(({ path, label }) => [path, { width: widthOnScreen(label) / NAMES_SHOWN_FROM_SCALE, height: 44 / NAMES_SHOWN_FROM_SCALE }]));
+}
+
+type GraphViewProps = ShownGraphProps & { graph: Graph; layout: GraphLayout; label: string };
+
+function GraphView({ graph, layout, label, currentPath, isBehindPanel, onClose }: GraphViewProps) {
   const { openDocument } = useReader();
-  const layout = useMemo(() => layOutGraph(graph), [graph]);
   const area = useRef<SVGSVGElement>(null);
   const [transform, setTransform] = useState<GraphTransform | null>(null);
   const { grabbedAt, grab, wasDragged } = useDrag((dx, dy) => setTransform((current) => current && { ...current, x: current.x + dx, y: current.y + dy }));

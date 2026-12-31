@@ -6,6 +6,7 @@ import { tagKey } from '../core/tags';
 import { unreadablePaths } from '../core/workspace';
 import { Group, indentation } from './Group';
 import { GroupDisclosureContext, useDisclosureUnderFilter } from './groupDisclosure';
+import { GraphIcon } from './icons';
 import { DocumentTile, FolderTile } from './IconTile';
 import type { Host } from './host';
 import { KindFilter } from './KindFilter';
@@ -16,7 +17,6 @@ import { useReader } from './ReaderContext';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
-import { ViewSwitch } from './ViewSwitch';
 
 type SidebarProps = { currentPath: string; host: Host; isWholeGraphOpen: boolean; onOpenWholeGraph: () => void; onCloseWholeGraph: () => void };
 
@@ -42,11 +42,19 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
 
   return (
     <aside className="flex w-[330px] flex-none flex-col border-r border-line bg-side print:hidden">
-      {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。ボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる。切り替えは上げずに、右の帯のボタンと高さをそろえる */}
+      {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。ボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる。「全体グラフ」は上げずに、右の帯のボタンと高さをそろえる */}
       <div data-tauri-drag-region className={`flex h-[38px] flex-none items-center pr-2.5 ${host === 'app' ? 'pb-1.5 pl-[82px]' : 'pl-2.5'}`}>
         <Logo />
         <span className={`ml-auto flex ${host === 'app' ? 'mt-1.5' : ''}`}>
-          <ViewSwitch graph={{ isOpen: isWholeGraphOpen, open: onOpenWholeGraph, close: onCloseWholeGraph }} />
+          <button
+            type="button"
+            aria-pressed={isWholeGraphOpen}
+            className="flex h-6 items-center gap-1 rounded-md border border-line bg-surface px-2 text-xs text-muted hover:bg-hover aria-pressed:bg-selected aria-pressed:text-ink"
+            onClick={isWholeGraphOpen ? onCloseWholeGraph : onOpenWholeGraph}
+          >
+            <GraphIcon />
+            全体グラフ
+          </button>
         </span>
       </div>
       <div className="flex-none border-b border-line px-2.5 pb-2.5">

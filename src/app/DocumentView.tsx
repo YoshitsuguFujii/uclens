@@ -1,12 +1,21 @@
 import type { PlainDocument } from '../core/model';
 import { DocumentTags } from './DocumentTags';
 import { Markdown, MarkdownWithTitle } from './Markdown';
+import { ViewSwitch, type GraphDisclosure } from './ViewSwitch';
 
-export function DocumentView({ document }: { document: PlainDocument }) {
+export function DocumentView({ document, localGraph }: { document: PlainDocument; localGraph: GraphDisclosure }) {
   return (
     <article className="reading reading-document">
-      {document.tags.length > 0 ? (
-        <MarkdownWithTitle source={document.source} document={document} belowTitle={<DocumentTags document={document} />} />
+      <div className="mb-3 print:hidden">
+        <ViewSwitch graph={localGraph} />
+      </div>
+      {document.tags.length > 0 || localGraph.isOpen ? (
+        <MarkdownWithTitle
+          source={document.source}
+          document={document}
+          belowTitle={<DocumentTags document={document} />}
+          isTitleOnly={localGraph.isOpen}
+        />
       ) : (
         <Markdown source={document.source} document={document} />
       )}

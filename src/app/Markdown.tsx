@@ -12,8 +12,8 @@ export function Markdown({ source, document }: MarkdownProps) {
   return <div className="markdown">{useRendered(renderMarkdown, source, document)}</div>;
 }
 
-/** 見出し 1 が無ければ、belowTitle を先頭に置く。 */
-export function MarkdownWithTitle({ source, document, belowTitle }: MarkdownProps & { belowTitle: ReactNode }) {
+/** 見出し 1 が無ければ、belowTitle を先頭に置く。isTitleOnly でも、印刷では題名の後ろも出す。 */
+export function MarkdownWithTitle({ source, document, belowTitle, isTitleOnly }: MarkdownProps & { belowTitle: ReactNode; isTitleOnly: boolean }) {
   const { index } = useReader().workspace;
   const [throughTitle, afterTitle] = useMemo(() => {
     const { tree, links } = renderMarkdown(source, { document, index });
@@ -24,7 +24,7 @@ export function MarkdownWithTitle({ source, document, belowTitle }: MarkdownProp
     <>
       <div className="markdown">{throughTitle}</div>
       {belowTitle}
-      <div className="markdown mt-[1em]">{afterTitle}</div>
+      <div className={`markdown mt-[1em] ${isTitleOnly ? 'hidden print:block' : ''}`}>{afterTitle}</div>
     </>
   );
 }
