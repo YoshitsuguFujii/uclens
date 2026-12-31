@@ -108,7 +108,9 @@ Click 「全体グラフ」 (whole graph) next to the logo to see all the docume
 
 ![Documents as dots, with lines for parent and child use cases and for references](docs/images/en/graph.png)
 
-To see only the document you are reading and the documents directly linked to it, click 「グラフ」 (graph) in the switch above its title. The graph replaces the text below the title. Click a dot to open the text of that document, or click 「本文」 (text) to go back to the text of the document you were reading.
+### See what a document is linked to
+
+To see only the document you are reading and the documents directly linked to it, click 「グラフ」 (graph) in the switch above its title. The graph replaces the text, while the title and the details below it, such as the level and tags, stay. Click a dot to open the text of that document, or click 「本文」 (text) to go back to the text of the document you were reading.
 
 ### Find a use case
 

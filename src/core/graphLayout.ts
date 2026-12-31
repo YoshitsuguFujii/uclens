@@ -23,20 +23,17 @@ export function layOutGraph({ nodes, edges }: Graph): GraphLayout {
   return new Map(placed.map(({ path, x = 0, y = 0 }) => [path, { x, y }]));
 }
 
-/** 点と、その下に出る名前を合わせた大きさ。 */
-export type NameSize = { width: number; height: number };
-
 /** 名前が重なる点を、上下の並び順をなるべく保つように、下へずらす。 */
-export function makeRoomForNames(layout: GraphLayout, sizes: ReadonlyMap<string, NameSize>): GraphLayout {
+export function makeRoomForNames(layout: GraphLayout, nameWidths: ReadonlyMap<string, number>, dotAndNameHeight: number): GraphLayout {
   const fromTop = [...layout].sort(([, a], [, b]) => a.y - b.y);
-  const placed: (GraphPoint & NameSize & { path: string })[] = [];
+  const placed: (GraphPoint & { path: string; width: number })[] = [];
   for (const [path, { x, y }] of fromTop) {
-    const { width, height } = sizes.get(path) ?? { width: 0, height: 0 };
+    const width = nameWidths.get(path) ?? 0;
     const clearY = placed.reduce((below, other) => {
       const isBeside = Math.abs(x - other.x) >= (width + other.width) / 2;
-      return isBeside || Math.abs(below - other.y) >= height ? below : other.y + height;
+      return isBeside || Math.abs(below - other.y) >= dotAndNameHeight ? below : other.y + dotAndNameHeight;
     }, y);
-    placed.push({ path, x, y: clearY, width, height });
+    placed.push({ path, x, y: clearY, width });
     // 上から順に避けないと、避けた先で、すでに避けた点とまた重なる
     placed.sort((a, b) => a.y - b.y);
   }

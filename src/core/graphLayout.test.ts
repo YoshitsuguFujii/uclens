@@ -17,18 +17,18 @@ it('線でつながっていなければ、目的の高い UC ほど上に、補
 
 describe('名前の場所を空ける', () => {
   const makeRoom = (points: Record<string, GraphPoint>) => {
-    const sizes = new Map(Object.keys(points).map((path) => [path, { width: 100, height: 40 }]));
-    return Object.fromEntries(makeRoomForNames(new Map(Object.entries(points)), sizes));
+    const nameWidths = new Map(Object.keys(points).map((path) => [path, 100]));
+    return Object.fromEntries(makeRoomForNames(new Map(Object.entries(points)), nameWidths, 40));
   };
 
-  it('横も縦も名前の大きさより近い点は、下の点を、名前の高さだけ離れるまで下げる', () => {
+  it('横は名前の幅より、縦は点と名前の高さより近い点は、下の点を、点と名前の高さだけ離れるまで下げる', () => {
     expect(makeRoom({ 下: { x: 99, y: 39 }, 上: { x: 0, y: 0 } })).toEqual({ 上: { x: 0, y: 0 }, 下: { x: 99, y: 40 } });
   });
 
   it.each([
-    ['横', { x: 100, y: 0 }],
-    ['縦', { x: 0, y: 40 }],
-  ])('%sに名前の大きさだけ離れていれば、動かさない', (_, away) => {
+    ['横に名前の幅', { x: 100, y: 0 }],
+    ['縦に点と名前の高さ', { x: 0, y: 40 }],
+  ])('%sだけ離れていれば、動かさない', (_, away) => {
     expect(makeRoom({ 元: { x: 0, y: 0 }, 隣: away })).toEqual({ 元: { x: 0, y: 0 }, 隣: away });
   });
 

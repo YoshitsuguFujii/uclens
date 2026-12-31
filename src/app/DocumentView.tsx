@@ -14,7 +14,7 @@ export function DocumentView({ document, localGraph }: { document: PlainDocument
           source={document.source}
           document={document}
           belowTitle={<DocumentTags document={document} />}
-          isTitleOnly={localGraph.isOpen}
+          hidesAfterTitleOnScreen={localGraph.isOpen}
         />
       ) : (
         <Markdown source={document.source} document={document} />

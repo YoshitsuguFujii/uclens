@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { buildGraph, neighborhoodOf, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
-import { layOutGraph, makeRoomForNames, type GraphLayout, type GraphPoint, type NameSize } from '../core/graphLayout';
+import { layOutGraph, makeRoomForNames, type GraphLayout, type GraphPoint } from '../core/graphLayout';
 import { centerOf, fitInto, zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
 import { isHandledByInputMethod } from './inputMethod';
 import { LEVELS } from './level';
@@ -23,27 +23,27 @@ export function WholeGraph(props: ShownGraphProps) {
   const { workspace } = useReader();
   const graph = useMemo(() => buildGraph(workspace), [workspace]);
   const layout = useMemo(() => layOutGraph(graph), [graph]);
-  return <GraphView {...props} graph={graph} layout={layout} label="文書のつながり" fadesUnlinked />;
+  return <GraphView {...props} graph={graph} layout={layout} label="文書のつながり" emphasizesLinked />;
 }
 
 export function LocalGraph(props: ShownGraphProps) {
   const { workspace } = useReader();
   const { currentPath } = props;
   const graph = useMemo(() => neighborhoodOf(buildGraph(workspace), currentPath), [workspace, currentPath]);
-  const layout = useMemo(() => makeRoomForNames(layOutGraph(graph), nameSizesOf(graph)), [graph]);
-  return <GraphView {...props} graph={graph} layout={layout} label="この文書のつながり" fadesUnlinked={false} />;
+  const layout = useMemo(() => makeRoomForNames(layOutGraph(graph), nameWidthsOf(graph), 44 / NAMES_SHOWN_FROM_SCALE), [graph]);
+  // ほかを薄くすると、どれも読んでいる文書とつながるのに、関係が無いように見える
+  return <GraphView {...props} graph={graph} layout={layout} label="この文書のつながり" emphasizesLinked={false} />;
 }
 
-/** 名前は、縮小しても画面の上の大きさが変わらないので、名前を出すいちばん小さい倍率でも重ならない大きさにする。 */
-function nameSizesOf({ nodes }: Graph): Map<string, NameSize> {
+/** 名前は、縮小しても画面の上の大きさが変わらないので、名前を出すいちばん小さい倍率でも重ならない幅にする。 */
+function nameWidthsOf({ nodes }: Graph): Map<string, number> {
   const widthOnScreen = (label: string) => [...label].reduce((width, character) => width + (character > '\u00ff' ? 11 : 7), 0);
-  return new Map(nodes.map(({ path, label }) => [path, { width: widthOnScreen(label) / NAMES_SHOWN_FROM_SCALE, height: 44 / NAMES_SHOWN_FROM_SCALE }]));
+  return new Map(nodes.map(({ path, label }) => [path, widthOnScreen(label) / NAMES_SHOWN_FROM_SCALE]));
 }
 
-/** fadesUnlinked は、乗せた点とつながらない文書を薄くするか。どれも読んでいる文書とつながるグラフで薄くすると、関係が無いように見える。 */
-type GraphViewProps = ShownGraphProps & { graph: Graph; layout: GraphLayout; label: string; fadesUnlinked: boolean };
+type GraphViewProps = ShownGraphProps & { graph: Graph; layout: GraphLayout; label: string; emphasizesLinked: boolean };
 
-function GraphView({ graph, layout, label, fadesUnlinked, currentPath, isBehindPanel, onClose }: GraphViewProps) {
+function GraphView({ graph, layout, label, emphasizesLinked, currentPath, isBehindPanel, onClose }: GraphViewProps) {
   const { openDocument } = useReader();
   const area = useRef<SVGSVGElement>(null);
   const [transform, setTransform] = useState<GraphTransform | null>(null);
@@ -96,7 +96,7 @@ function GraphView({ graph, layout, label, fadesUnlinked, currentPath, isBehindP
               layout={layout}
               currentPath={currentPath}
               scale={transform.scale}
-              fadesUnlinked={fadesUnlinked}
+              emphasizesLinked={emphasizesLinked}
               onOpen={(path) => {
                 if (!wasDragged()) openDocument(path);
               }}
@@ -155,9 +155,9 @@ function useDrag(onMove: (dx: number, dy: number) => void) {
   };
 }
 
-type MarksProps = { graph: Graph; layout: GraphLayout; currentPath: string; scale: number; fadesUnlinked: boolean; onOpen: (path: string) => void };
+type MarksProps = { graph: Graph; layout: GraphLayout; currentPath: string; scale: number; emphasizesLinked: boolean; onOpen: (path: string) => void };
 
-function Marks({ graph: { nodes, edges }, layout, currentPath, scale, fadesUnlinked, onOpen }: MarksProps) {
+function Marks({ graph: { nodes, edges }, layout, currentPath, scale, emphasizesLinked, onOpen }: MarksProps) {
   const [pointed, setPointed] = useState<string | null>(null);
   // 開くときの動きの class を残すと、開いたままの文書の変更で並び順が変わった点・線・名前が、動きをやり直す
   // - 外すのは名前の動きの終わりなので、点の動きがそれより後に終わる時間にすると、途中の点が最後の位置へ跳ぶ
@@ -165,9 +165,9 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, fadesUnlin
   const settle = isOpening ? 'graph-settle' : '';
   // 乗せている間に文書が消えると、離れた知らせが届かない
   const hovered = nodes.some(({ path }) => path === pointed) ? pointed : null;
+  const isEmphasizing = emphasizesLinked && hovered !== null;
   const lit = new Set(hovered === null ? [] : neighborhoodOf({ nodes, edges }, hovered).nodes.map(({ path }) => path));
   const isLit = ({ source, target }: GraphEdge) => lit.has(source) && lit.has(target);
-  const isFading = fadesUnlinked && hovered !== null;
   const currentLast = nodes
     .flatMap((node) => {
       const point = layout.get(node.path);
@@ -187,7 +187,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, fadesUnlin
     if (path === hovered) return 'translate-y-1';
     if (lit.has(path)) return '';
     if (scale < NAMES_SHOWN_FROM_SCALE) return 'opacity-0';
-    return isFading ? 'opacity-15' : '';
+    return isEmphasizing ? 'opacity-15' : '';
   };
 
   return (
@@ -203,7 +203,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, fadesUnlin
             y1={from?.y}
             x2={to?.x}
             y2={to?.y}
-            className={`${settle} ${className} ${FADE} ${isFading && !isLit(edge) ? 'opacity-25' : ''}`}
+            className={`${settle} ${className} ${FADE} ${isEmphasizing && !isLit(edge) ? 'opacity-25' : ''}`}
             strokeDasharray={dashes}
             vectorEffect="non-scaling-stroke"
           />
@@ -216,7 +216,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, fadesUnlin
           style={isOpening ? { animationDelay: `${delayOf.get(node.path)}ms`, transformOrigin: `${center.x}px ${center.y}px` } : undefined}
         >
           <g
-            className={`${FADE} ${isFading && !lit.has(node.path) ? 'opacity-25' : ''}`}
+            className={`${FADE} ${isEmphasizing && !lit.has(node.path) ? 'opacity-25' : ''}`}
             transform={`translate(${x} ${y}) scale(${dotScale})`}
           >
             {isCurrent && (

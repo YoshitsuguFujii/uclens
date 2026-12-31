@@ -42,7 +42,7 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
 
   return (
     <aside className="flex w-[330px] flex-none flex-col border-r border-line bg-side print:hidden">
-      {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。ボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる。「全体グラフ」は上げずに、右の帯のボタンと高さをそろえる */}
+      {/* アプリでは、macOS の閉じる・しまうボタンが、この帯の左に重なる。macOS のボタンは帯の中央より少し上にあるので、ロゴも上げて高さをそろえる。「全体グラフ」は上げずに、右の帯のボタンと高さをそろえる */}
       <div data-tauri-drag-region className={`flex h-[38px] flex-none items-center pr-2.5 ${host === 'app' ? 'pb-1.5 pl-[82px]' : 'pl-2.5'}`}>
         <Logo />
         <span className={`ml-auto flex ${host === 'app' ? 'mt-1.5' : ''}`}>

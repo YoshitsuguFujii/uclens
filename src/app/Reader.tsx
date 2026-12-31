@@ -45,9 +45,9 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   const { path } = history.current.destination;
   const document = findDocument(workspace, path);
   // 文書を移ると履歴が変わるので、どの移り方でもグラフは閉じる
-  const shownGraph = openedGraph?.openedAt === history ? openedGraph.kind : null;
-  const isWholeGraphOpen = shownGraph === 'whole';
-  const isLocalGraphOpen = shownGraph === 'local' && document !== undefined;
+  const chosenGraph = openedGraph?.openedAt === history ? openedGraph.kind : null;
+  const isWholeGraphOpen = chosenGraph === 'whole';
+  const isLocalGraphOpen = chosenGraph === 'local' && document !== undefined;
   const openBranch = useCallback((key: string) => setOpenBranches((current) => new Set(current).add(key)), []);
   const find = useFindInPage(main, (id) => openBranch(branchKey(path, id)));
 

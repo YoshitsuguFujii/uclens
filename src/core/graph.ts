@@ -23,7 +23,7 @@ export function buildGraph({ useCases, plainDocuments, relations }: Workspace): 
   };
 }
 
-/** degree は、graph の値のまま。 */
+/** degree は数え直さない。点の大きさを、全体のグラフとそろえるため。 */
 export function neighborhoodOf({ nodes, edges }: Graph, path: string): Graph {
   const linked = edges.filter(({ source, target }) => source === path || target === path);
   const around = new Set([path, ...linked.flatMap(({ source, target }) => [source, target])]);
