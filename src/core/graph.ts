@@ -23,6 +23,16 @@ export function buildGraph({ useCases, plainDocuments, relations }: Workspace): 
   };
 }
 
+/** degree は、graph の値のまま。 */
+export function neighborhoodOf({ nodes, edges }: Graph, path: string): Graph {
+  const linked = edges.filter(({ source, target }) => source === path || target === path);
+  const around = new Set([path, ...linked.flatMap(({ source, target }) => [source, target])]);
+  return {
+    nodes: nodes.filter((node) => around.has(node.path)),
+    edges: edges.filter(({ source, target }) => around.has(source) && around.has(target)),
+  };
+}
+
 function edgeOf(relation: Relation): GraphEdge {
   if (relation.kind === 'reference') return { source: relation.from, target: relation.to, kind: 'reference' };
   return { source: relation.upper, target: relation.lower, kind: relation.evidence };

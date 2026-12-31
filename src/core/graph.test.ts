@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGraph } from './graph';
+import { buildGraph, neighborhoodOf } from './graph';
 import type { MarkdownFile, UnloadedEntry } from './snapshot';
 import { buildWorkspace } from './workspace';
 
@@ -77,4 +77,45 @@ it('degree は、向きを問わず、その文書につながる線の数にな
     ['b.md', 1],
     ['c.md', 1],
   ]);
+});
+
+describe('文書の周り', () => {
+  const graph = graphOf([
+    document('中心.md', '[先](参照先.md)'),
+    document('参照元.md', '[中心](中心.md) [先](参照先.md)'),
+    document('参照先.md', '[遠い](2つ先.md)'),
+    document('2つ先.md', ''),
+    document('孤立.md', ''),
+  ]);
+
+  it('その文書と、参照先・参照元だけを点にし、2 つ先の文書と、つながらない文書は外す', () => {
+    expect(neighborhoodOf(graph, '中心.md').nodes.map(({ path }) => path)).toEqual(['参照元.md', '参照先.md', '中心.md']);
+  });
+
+  it('線は、周りの文書どうしの間のものも残し、外した文書への線は除く', () => {
+    expect(neighborhoodOf(graph, '中心.md').edges.map(({ source, target }) => [source, target])).toEqual([
+      ['中心.md', '参照先.md'],
+      ['参照元.md', '中心.md'],
+      ['参照元.md', '参照先.md'],
+    ]);
+  });
+
+  it('degree は、外した文書への線も含めた、全体での線の数のままにする', () => {
+    expect(neighborhoodOf(graph, '中心.md').nodes.map(({ path, degree }) => [path, degree])).toEqual([
+      ['参照元.md', 2],
+      ['参照先.md', 3],
+      ['中心.md', 2],
+    ]);
+  });
+
+  it('つながりの無い文書では、その文書だけを点にする', () => {
+    const { nodes, edges } = neighborhoodOf(graph, '孤立.md');
+
+    expect(nodes.map(({ path }) => path)).toEqual(['孤立.md']);
+    expect(edges).toEqual([]);
+  });
+
+  it('グラフに無い文書では、点も線も無い', () => {
+    expect(neighborhoodOf(graph, '無い.md')).toEqual({ nodes: [], edges: [] });
+  });
 });
