@@ -146,6 +146,41 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
   });
 });
 
+describe.runIf(process.platform === 'darwin')('コマンドと install.sh が出す文の言語', () => {
+  /** defaults は、macOS の「defaults read -g AppleLanguages」の代わり。 */
+  function outputs(variables: Record<string, string>, osLanguages: string[] = []) {
+    const list = `(\n${osLanguages.map((tag) => `    "${tag}"`).join(',\n')}\n)`;
+    writeExecutable(join(work, 'bin/defaults'), osLanguages.length > 0 ? `cat <<'LIST'\n${list}\nLIST` : 'exit 1');
+    writeExecutable(command(), 'echo other');
+    const run = (path: string, args: string[]) => {
+      const { stdout, stderr } = spawnSync(path, args, { env: commandEnvironment({ HOME: home, ...variables }), encoding: 'utf8' });
+      return stdout + stderr;
+    };
+    return { help: run(REPOSITORY_COMMAND, ['--help']), missing: run(REPOSITORY_COMMAND, ['/無い']), install: run('/bin/bash', [INSTALL]) };
+  }
+  const inJapanese = () => ({
+    help: expect.stringMatching(/^使い方: uclens </),
+    missing: 'uclens: 見つかりません: /無い\n',
+    install: `${command()} に別のコマンドがあるので、止めました。\n`,
+  });
+  const inEnglish = () => ({
+    help: expect.stringMatching(/^Usage: uclens </),
+    missing: 'uclens: Not found: /無い\n',
+    install: `Stopped because there is another command at ${command()}.\n`,
+  });
+
+  it.each([
+    ['ロケールが日本語なら、日本語', { LANG: 'ja_JP.UTF-8' }, ['en-US'], inJapanese],
+    ['ロケールが英語なら、英語', { LANG: 'en_US.UTF-8' }, ['ja-JP'], inEnglish],
+    ['LC_ALL は、LANG より先に効く', { LC_ALL: 'ja_JP.UTF-8', LANG: 'en_US.UTF-8' }, [], inJapanese],
+    ['ロケールが対応していない言語なら、英語', { LANG: 'fr_FR.UTF-8' }, ['ja-JP'], inEnglish],
+    ['ロケールが無ければ、OS の言語', {}, ['fr-FR', 'ja-JP', 'en-US'], inJapanese],
+    ['ロケールも OS の言語も分からなければ、英語', {}, [], inEnglish],
+  ])('%s', (_, variables, osLanguages, expected) => {
+    expect(outputs(variables, osLanguages)).toEqual(expected());
+  });
+});
+
 describe.runIf(process.platform === 'darwin')('uclens コマンドが開くアプリ', () => {
   const openArguments = (path: string, variables: Record<string, string> = {}) =>
     execFileSync(path, [work], { env: commandEnvironment(variables), encoding: 'utf8' }).trim().split('\n');
