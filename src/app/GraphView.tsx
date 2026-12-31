@@ -1,14 +1,14 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { buildGraph, neighborhoodOf, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
 import { layOutGraph, makeRoomForNames, type GraphLayout, type GraphPoint } from '../core/graphLayout';
-import { centerOf, fitInto, zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
-import { isHandledByInputMethod } from './inputMethod';
+import { centerOf, fitInto } from './graphTransform';
 import { LEVELS } from './level';
 import { useReader } from './ReaderContext';
+import { useCloseOnEscape } from './useCloseOnEscape';
+import { usePanAndZoom } from './usePanAndZoom';
 
 const NAMES_SHOWN_FROM_SCALE = 0.8;
 const SMALLEST_DOT_RATIO = 0.5;
-const DRAG_THRESHOLD = 4;
 const FADE = 'transition-opacity duration-150 ease-out motion-reduce:transition-none';
 
 const EDGE_STYLES: Record<GraphEdge['kind'], { label: string; className: string; dashes?: string }> = {
@@ -46,46 +46,10 @@ type GraphViewProps = ShownGraphProps & { graph: Graph; layout: GraphLayout; lab
 
 function GraphView({ graph, layout, label, emphasizesLinked, currentPath, isBehindPanel, onClose }: GraphViewProps) {
   const { openDocument } = useReader();
-  const area = useRef<SVGSVGElement>(null);
-  const [transform, setTransform] = useState<GraphTransform | null>(null);
-  const { grabbedAt, grab, wasDragged } = useDrag((dx, dy) => setTransform((current) => current && { ...current, x: current.x + dx, y: current.y + dy }));
-
-  const showWhole = useEffectEvent(() => {
-    if (area.current) setTransform(fitInto(area.current.getBoundingClientRect(), [...layout.values()]));
-  });
   // 文書が増減すると配置が変わり、見ていた場所に点が残るとは限らない
   const documentPaths = graph.nodes.map(({ path }) => path).join('\n');
-  useLayoutEffect(() => showWhole(), [documentPaths]);
-
-  // React の onWheel では preventDefault が効かず、ブラウザ自身の拡大を止められない
-  useEffect(() => {
-    const element = area.current;
-    if (!element) return;
-    const zoom = (event: WheelEvent) => {
-      event.preventDefault();
-      const { left, top } = element.getBoundingClientRect();
-      const pointer = { x: event.clientX - left, y: event.clientY - top };
-      setTransform((current) => current && zoomAt(current, pointer, zoomFactorOf(event)));
-    };
-    // Safari は、これを止めないと、ピンチでページ全体を拡大し、wheel を届けない
-    const keepPageSize = (event: Event) => event.preventDefault();
-    element.addEventListener('wheel', zoom, { passive: false });
-    element.addEventListener('gesturestart', keepPageSize);
-    return () => {
-      element.removeEventListener('wheel', zoom);
-      element.removeEventListener('gesturestart', keepPageSize);
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || isBehindPanel || isHandledByInputMethod(event)) return;
-      event.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  });
+  const { area, transform, grabbedAt, grab, wasDragged } = usePanAndZoom<SVGSVGElement>((size) => fitInto(size, [...layout.values()]), documentPaths);
+  useCloseOnEscape(isBehindPanel, onClose);
 
   return (
     <section aria-label={label} className="absolute inset-0 z-5 bg-surface select-none print:hidden">
@@ -108,52 +72,6 @@ function GraphView({ graph, layout, label, emphasizesLinked, currentPath, isBehi
       <Legend />
     </section>
   );
-}
-
-function useDrag(onMove: (dx: number, dy: number) => void) {
-  const [grabbedAt, setGrabbedAt] = useState<GraphPoint | null>(null);
-  const hasDragged = useRef(false);
-  const moveBy = useEffectEvent(onMove);
-
-  // pointer capture を使うと、click が、押した点ではなく capture した要素に届く
-  useEffect(() => {
-    if (!grabbedAt) return;
-    let last = grabbedAt;
-    const stop = () => setGrabbedAt(null);
-    const release = ({ isPrimary }: PointerEvent) => {
-      if (isPrimary) stop();
-    };
-    const move = ({ isPrimary, buttons, clientX: x, clientY: y }: PointerEvent) => {
-      if (!isPrimary) return;
-      // メニューが開いたときや、ほかのボタンも押しているときは、離した知らせが届かないことがある
-      if (!(buttons & 1)) return stop();
-      if (!hasDragged.current && Math.hypot(x - last.x, y - last.y) < DRAG_THRESHOLD) return;
-      hasDragged.current = true;
-      moveBy(x - last.x, y - last.y);
-      last = { x, y };
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
-    };
-  }, [grabbedAt]);
-
-  return {
-    grabbedAt,
-    grab: ({ isPrimary, button, ctrlKey, clientX: x, clientY: y }: ReactPointerEvent) => {
-      if (!isPrimary) return;
-      hasDragged.current = false;
-      // macOS の Control+クリックは、左ボタンのまま、コンテキストメニューを開く
-      if (button !== 0 || ctrlKey) return;
-      setGrabbedAt({ x, y });
-    },
-    /** 離した直後の click からも、ドラッグの終わりかどうかが分かる。 */
-    wasDragged: () => hasDragged.current,
-  };
 }
 
 type MarksProps = { graph: Graph; layout: GraphLayout; currentPath: string; scale: number; emphasizesLinked: boolean; onOpen: (path: string) => void };
