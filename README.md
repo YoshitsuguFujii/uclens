@@ -59,7 +59,7 @@ If the app is already running, the same window switches to the new location.
 |---|---|
 | ⌘P | Find a use case by number, name, or tag |
 | ⌘F | Find text in the current document (Ctrl+F when an exported HTML file is opened on Windows or Linux) |
-| ⌘[ / ⌘] | Back / forward |
+| ⌘[ / ⌘], or ⌘← / ⌘→ | Back / forward (also in the right-click menu) |
 | ⌘+ / ⌘− / ⌘0 | Larger / smaller / default text |
 
 In an exported HTML file, only the find key works. The browser keeps the other keys.

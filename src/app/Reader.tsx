@@ -5,6 +5,7 @@ import { hasHierarchy } from '../core/hierarchy';
 import { topOf, type Destination } from '../core/model';
 import type { ScenarioView } from '../core/scenario';
 import { findDocument, type Workspace } from '../core/workspace';
+import type { Travel } from '../platform/fileSource';
 import { branchKey, branchesToOpen } from './branches';
 import { DocumentView } from './DocumentView';
 import { FindBar } from './FindBar';
@@ -26,13 +27,14 @@ import { UseCasePage } from './UseCasePage';
 import type { DocumentPane, PaneChoice } from './ViewSwitch';
 import { useFindInPage } from './useFindInPage';
 import { useReadingSettings } from './useReadingSettings';
+import { useTravelMenu } from './useTravelMenu';
 
 const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 'reset' } as const;
 
 /** children は、本文の上に出す知らせ。 */
-type ReaderProps = { workspace: Workspace; entryPath: string; host: Host; onExport: (() => void) | null; children: ReactNode };
+type ReaderProps = { workspace: Workspace; entryPath: string; host: Host; onExport: (() => void) | null; onShowTravelMenu: ((travel: Travel) => void) | null; children: ReactNode };
 
-export function Reader({ workspace, entryPath, host, onExport, children }: ReaderProps) {
+export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu, children }: ReaderProps) {
   const usesBrowserHistory = host === 'exportedHtml';
   const [history, setHistory] = useState(() => startHistory((usesBrowserHistory ? placeInBrowser() : null) ?? topOf(entryPath)));
   const [view, setView] = useState<ScenarioView>('flow');
@@ -106,6 +108,10 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
     const leavingScrollTop = main.current?.scrollTop ?? 0;
     arrive((step < 0 ? goBack : goForward)(history, leavingScrollTop));
   };
+  const onBack = history.back.length > 0 ? () => travel(-1) : null;
+  const onForward = history.forward.length > 0 ? () => travel(1) : null;
+  useTravelMenu(onShowTravelMenu, { onBack, onForward });
+
   const openFind = () => {
     setOpenPanel(null);
     showText();
@@ -150,8 +156,8 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
           <TopBar
             document={document}
             keyEnvironment={keyEnvironment}
-            onBack={history.back.length > 0 ? () => travel(-1) : null}
-            onForward={history.forward.length > 0 ? () => travel(1) : null}
+            onBack={onBack}
+            onForward={onForward}
             onFind={openFind}
             onExport={onExport}
             onQuickOpen={() => setOpenPanel('quickOpen')}
@@ -226,11 +232,16 @@ function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => 
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
       const shortcut = shortcutOf(event, environment);
-      if (!shortcut) return;
+      if (!shortcut || movesCaret(event)) return;
       event.preventDefault();
       run(shortcut);
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
   });
+}
+
+/** 入力欄の ⌘← と ⌘→ は、カーソルを行の端へ動かす。 */
+function movesCaret({ key, target }: KeyboardEvent): boolean {
+  return key.startsWith('Arrow') && target instanceof HTMLInputElement;
 }

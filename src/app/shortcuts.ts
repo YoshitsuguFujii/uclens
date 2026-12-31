@@ -50,8 +50,10 @@ function shortcutOfKey({ key, shiftKey }: KeyPress): Shortcut | null {
   if (shiftKey) return null;
   switch (key.toLowerCase()) {
     case '[':
+    case 'arrowleft':
       return 'back';
     case ']':
+    case 'arrowright':
       return 'forward';
     case 'p':
       return 'quickOpen';

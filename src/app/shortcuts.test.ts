@@ -12,6 +12,9 @@ const HTML_OUTSIDE_MAC: KeyEnvironment = { host: 'exportedHtml', isMac: false };
 it.each([
   ['⌘[', { ...COMMAND, key: '[' }, 'back'],
   ['⌘]', { ...COMMAND, key: ']' }, 'forward'],
+  ['⌘←', { ...COMMAND, key: 'ArrowLeft' }, 'back'],
+  ['⌘→', { ...COMMAND, key: 'ArrowRight' }, 'forward'],
+  ['⌘ の無い ←', { ...COMMAND, metaKey: false, key: 'ArrowLeft' }, null],
   ['⌘P', { ...COMMAND, key: 'p' }, 'quickOpen'],
   ['⌘F', { ...COMMAND, key: 'f' }, 'find'],
   ['CapsLock の入った ⌘P', { ...COMMAND, key: 'P' }, 'quickOpen'],
@@ -49,7 +52,7 @@ describe('書き出した HTML', () => {
     expect(shortcutOf(press, environment)).toBe(shortcut);
   });
 
-  it.each(['p', '[', ']', '+', '=', '-', '0'])('印刷・履歴の移動・拡大と縮小に使う %s のキーは、ブラウザに任せる', (key) => {
+  it.each(['p', '[', ']', 'ArrowLeft', 'ArrowRight', '+', '=', '-', '0'])('印刷・履歴の移動・拡大と縮小に使う %s のキーは、ブラウザに任せる', (key) => {
     expect(shortcutOf({ ...COMMAND, key }, HTML_ON_MAC)).toBeNull();
     expect(shortcutOf({ ...CONTROL, key }, HTML_OUTSIDE_MAC)).toBeNull();
   });

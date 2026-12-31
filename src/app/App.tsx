@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { entryDocument, unreadablePaths, type Workspace } from '../core/workspace';
-import type { FileSource } from '../platform/fileSource';
+import type { FileSource, Travel } from '../platform/fileSource';
 import type { Host } from './host';
 import { Reader } from './Reader';
 import { useWorkspace } from './useWorkspace';
@@ -8,12 +8,12 @@ import type { WorkspaceState } from './workspaceState';
 
 export function App({ source, host }: { source: FileSource; host: Host }) {
   const { state, dismissOpenError } = useWorkspace(source);
-  return <Screen state={state} host={host} onExport={source.exportHtml} onDismissOpenError={dismissOpenError} />;
+  return <Screen state={state} host={host} onExport={source.exportHtml} onShowTravelMenu={source.showTravelMenu} onDismissOpenError={dismissOpenError} />;
 }
 
-type ScreenProps = { state: WorkspaceState; host: Host; onExport: (() => void) | null; onDismissOpenError: () => void };
+type ScreenProps = { state: WorkspaceState; host: Host; onExport: (() => void) | null; onShowTravelMenu: ((travel: Travel) => void) | null; onDismissOpenError: () => void };
 
-export function Screen({ state, host, onExport, onDismissOpenError }: ScreenProps) {
+export function Screen({ state, host, onExport, onShowTravelMenu, onDismissOpenError }: ScreenProps) {
   switch (state.phase) {
     case 'loading':
       return null;
@@ -47,7 +47,7 @@ export function Screen({ state, host, onExport, onDismissOpenError }: ScreenProp
         );
       }
       return (
-        <Reader key={openedPath} workspace={workspace} entryPath={entryPath} host={host} onExport={onExport}>
+        <Reader key={openedPath} workspace={workspace} entryPath={entryPath} host={host} onExport={onExport} onShowTravelMenu={onShowTravelMenu}>
           {alerts}
         </Reader>
       );
