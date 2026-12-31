@@ -88,6 +88,15 @@ it('マウスの戻るボタンで前の文書に戻り、進むボタンで進�
   expect(title()).toBe('料金');
 });
 
+it('ユースケースを探す欄を開いている間は、マウスの戻るボタンでは移らない', async () => {
+  await open('料金.md');
+  await press('p');
+
+  await act(async () => window.dispatchEvent(new MouseEvent('mouseup', { button: 3, cancelable: true })));
+
+  expect(title()).toBe('料金');
+});
+
 it('右クリックのメニューは、移れる向きだけを選べて、「戻る」で前の文書に戻る', async () => {
   await open('料金.md');
 

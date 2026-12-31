@@ -110,9 +110,11 @@ export function Reader({ workspace, entryPath, host, onExport, onShowTravelMenu,
   };
   const onBack = history.back.length > 0 ? () => travel(-1) : null;
   const onForward = history.forward.length > 0 ? () => travel(1) : null;
-  useTravelMenu(onShowTravelMenu, { onBack, onForward });
+  // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
+  const travelOutsideField = openPanel === 'quickOpen' ? { onBack: null, onForward: null } : { onBack, onForward };
+  useTravelMenu(onShowTravelMenu, travelOutsideField);
   // 書き出した HTML では、ブラウザがこのボタンで移るので、受けると二重に移る
-  useMouseTravelButtons(!usesBrowserHistory, { onBack, onForward });
+  useMouseTravelButtons(!usesBrowserHistory, travelOutsideField);
 
   const openFind = () => {
     setOpenPanel(null);

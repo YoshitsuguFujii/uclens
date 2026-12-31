@@ -1,6 +1,8 @@
 mod export;
 mod menu;
 mod session;
+#[cfg(target_os = "macos")]
+mod swipe;
 mod watch;
 mod workspace;
 
@@ -131,6 +133,8 @@ fn run_app(path: Option<PathBuf>) {
         })
         .invoke_handler(tauri::generate_handler![load_workspace, export_html])
         .setup(move |app| {
+            #[cfg(target_os = "macos")]
+            swipe::forward_to_screen(app.handle());
             if let Some(path) = path {
                 open_root(app.handle(), &path);
             }
