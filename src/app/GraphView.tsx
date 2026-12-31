@@ -31,7 +31,8 @@ export function LocalGraph(props: ShownGraphProps) {
   const { currentPath } = props;
   const graph = useMemo(() => neighborhoodOf(buildGraph(workspace), currentPath), [workspace, currentPath]);
   const layout = useMemo(() => makeRoomForNames(layOutGraph(graph), nameWidthsOf(graph), 44 / NAMES_SHOWN_FROM_SCALE), [graph]);
-  // ほかを薄くすると、どれも読んでいる文書とつながるのに、関係が無いように見える
+  // - 目立たせるためにほかを薄くすると、どれも読んでいる文書とつながるのに、関係が無いように見える
+  // - つながる文書の名前を、名前を消す倍率でも出すと、間隔が足りずに重なる
   return <GraphView {...props} graph={graph} layout={layout} label="この文書のつながり" emphasizesLinked={false} />;
 }
 
@@ -166,7 +167,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, emphasizes
   // 乗せている間に文書が消えると、離れた知らせが届かない
   const hovered = nodes.some(({ path }) => path === pointed) ? pointed : null;
   const isEmphasizing = emphasizesLinked && hovered !== null;
-  const lit = new Set(hovered === null ? [] : neighborhoodOf({ nodes, edges }, hovered).nodes.map(({ path }) => path));
+  const lit = new Set(isEmphasizing ? neighborhoodOf({ nodes, edges }, hovered).nodes.map(({ path }) => path) : []);
   const isLit = ({ source, target }: GraphEdge) => lit.has(source) && lit.has(target);
   const currentLast = nodes
     .flatMap((node) => {

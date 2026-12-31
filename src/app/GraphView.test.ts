@@ -781,6 +781,16 @@ describe('読んでいる文書のグラフ', () => {
     expect(marks.filter(isDimmedOrHidden)).toEqual([]);
   });
 
+  it('名前を消す倍率では、間隔が足りずに重なるので、つながる点の名前は出さず、乗せた点の名前だけを表示する', async () => {
+    await click(LOCAL_GRAPH_BUTTON);
+    await send(find(`${LOCAL_GRAPH} svg`), new WheelEvent('wheel', { deltaY: 1000, bubbles: true, cancelable: true }));
+
+    await pointer('pointerover', find(dot('UC-1.md')));
+
+    const shownNames = [...container.querySelectorAll(`${LOCAL_GRAPH} text`)].filter((name) => !isDimmedOrHidden(name));
+    expect(textsOf(shownNames)).toEqual(['UC-1 小屋を営む']);
+  });
+
   it('開いている間に全体のグラフを開いて閉じると、読んでいる文書のグラフではなく、本文に戻る', async () => {
     await click(LOCAL_GRAPH_BUTTON);
 
