@@ -102,17 +102,17 @@ Markdown files that are not use cases open in the same window.
 
 ![A supporting document with a table](docs/images/en/supporting-document.png)
 
-### See everything at once
-
-Click 「全体グラフ」 (whole graph) next to the logo to see all the documents as dots and the links between them as lines. Use cases with higher goals drift toward the top, and subfunctions toward the bottom. Scroll to zoom and drag to move. Point at a dot to fade everything except that document and the documents linked to it, and click a dot to open that document. The dot with a ring is the document you are reading. Click 「全体グラフ」 again to go back to the text.
+### Whole graph
 
 ![Documents as dots, with lines for parent and child use cases and for references](docs/images/en/graph.png)
 
-### See what a document is linked to
+### Graph
 
-To see only the document you are reading and the documents directly linked to it, click 「グラフ」 (graph) in the switch above its title. The graph replaces the text, while the title and the details below it, such as the level and tags, stay. Click a dot to open the text of that document, or click 「本文」 (text) to go back to the text of the document you were reading.
+![The current use case and the documents directly linked to it, as dots and lines](docs/images/en/local-graph.png)
 
-For a use case that has a parent or child use case, the same switch also has 「階層」 (hierarchy). It shows the whole hierarchy that contains the use case, with higher goals at the top. Zoom and move it the same way as the graph, and click a use case to open its text. A use case whose parents are written down appears only under those parents. A use case that only calls it from a step does not count as its parent here.
+### Hierarchy
+
+![The whole hierarchy that contains the current use case, with higher goals at the top](docs/images/en/hierarchy.png)
 
 ### Find a use case
 
