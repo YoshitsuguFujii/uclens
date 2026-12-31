@@ -1,20 +1,22 @@
 import type { ReactNode } from 'react';
-import { DocumentIcon, GraphIcon } from './icons';
+import { DocumentIcon, GraphIcon, HierarchyIcon } from './icons';
 import { SegmentedControl } from './SegmentedControl';
 
-export type GraphDisclosure = { isOpen: boolean; open: () => void; close: () => void };
+export type DocumentPane = 'text' | 'graph' | 'hierarchy';
+export type PaneChoice = { shown: DocumentPane; show: (pane: DocumentPane) => void; hasHierarchy: boolean };
 
-export function ViewSwitch({ graph }: { graph: GraphDisclosure }) {
+export function ViewSwitch({ choice: { shown, show, hasHierarchy } }: { choice: PaneChoice }) {
   return (
     <div data-find-skip className="flex flex-none print:hidden">
       <SegmentedControl
-        label="本文とグラフの切り替え"
+        label="本文と図の切り替え"
         options={[
           { value: 'text', label: <ViewLabel icon={<DocumentIcon />} name="本文" /> },
           { value: 'graph', label: <ViewLabel icon={<GraphIcon />} name="グラフ" /> },
+          ...(hasHierarchy ? [{ value: 'hierarchy' as const, label: <ViewLabel icon={<HierarchyIcon />} name="階層" /> }] : []),
         ]}
-        selected={graph.isOpen ? 'graph' : 'text'}
-        onSelect={(shown) => (shown === 'graph' ? graph.open() : graph.close())}
+        selected={shown}
+        onSelect={show}
       />
     </div>
   );

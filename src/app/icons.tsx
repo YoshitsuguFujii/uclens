@@ -65,6 +65,12 @@ export const GraphIcon = () => (
   </Icon>
 );
 
+export const HierarchyIcon = () => (
+  <Icon width={12}>
+    <path strokeWidth="1.2" d="M4.4 1.4h3.2v2.8H4.4zM1 7.8h3.2v2.8H1zM7.8 7.8H11v2.8H7.8zM6 4.2V6M2.6 7.8V6h6.8v1.8" />
+  </Icon>
+);
+
 export const PreviousMatchIcon = () => (
   <Icon width={12}>
     <path d="M2 8l4-4 4 4" />

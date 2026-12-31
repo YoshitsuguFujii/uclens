@@ -2,6 +2,7 @@ import { topOf, type HierarchyRelation, type UseCase } from '../core/model';
 import { describeNumbers } from '../core/numbering';
 import { findUseCase } from '../core/workspace';
 import { LEVELS } from './level';
+import type { CSSProperties } from 'react';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 import { useReader } from './ReaderContext';
 
@@ -45,31 +46,38 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
           />
         ))}
       </svg>
-      {[...above.boxes, ...below.boxes].map((box) => (
-        <NeighborBox key={`${box.relation.upper}\n${box.relation.lower}`} {...box} />
+      {[...above.boxes, ...below.boxes].map(({ relation, useCase, x, y }) => (
+        <NeighborBox key={`${relation.upper}\n${relation.lower}`} relation={relation} useCase={useCase} place={{ ...BOX, left: x, top: y }} />
       ))}
-      <div
-        className={`absolute overflow-hidden rounded-lg border-2 border-current bg-surface px-2.5 py-1 ${current.level ? LEVELS[current.level].color : 'text-muted'}`}
-        style={{ ...CURRENT_BOX, left: CENTER - CURRENT_BOX.width / 2, top: above.height }}
-      >
-        <BoxText useCase={current} note="閲覧中" />
-      </div>
+      <CurrentBox useCase={current} place={{ ...CURRENT_BOX, left: CENTER - CURRENT_BOX.width / 2, top: above.height }} />
     </div>
   );
 }
 
-function NeighborBox({ relation, useCase, x, y }: Neighbor & Point) {
+export function CurrentBox({ useCase, place }: { useCase: UseCase; place: CSSProperties }) {
+  return (
+    <div
+      className={`absolute overflow-hidden rounded-lg border-2 border-current bg-surface px-2.5 py-1 ${useCase.level ? LEVELS[useCase.level].color : 'text-muted'}`}
+      style={place}
+    >
+      <BoxText useCase={useCase} note="閲覧中" />
+    </div>
+  );
+}
+
+/** relation が null なら、どのステップから呼ばれるかを出さない。 */
+export function NeighborBox({ relation, useCase, place }: { relation: HierarchyRelation | null; useCase: UseCase; place: CSSProperties }) {
   const { navigate } = useReader();
-  const isInferred = relation.evidence === 'inferred';
+  const isInferred = relation?.evidence === 'inferred';
   return (
     <button
       type="button"
       title={isInferred ? `${useCase.title}（ステップの中のリンクからの推定）` : useCase.title}
       className={`absolute flex flex-col overflow-hidden rounded-lg border bg-surface px-2 py-1 hover:border-accent ${isInferred ? 'border-dashed border-muted' : 'border-line'}`}
-      style={{ ...BOX, left: x, top: y }}
+      style={place}
       onClick={() => navigate(topOf(useCase.path))}
     >
-      <BoxText useCase={useCase} note={describeNumbers(relation.callingNumbers)} />
+      <BoxText useCase={useCase} note={relation ? describeNumbers(relation.callingNumbers) : ''} />
     </button>
   );
 }

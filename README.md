@@ -112,6 +112,8 @@ Click 「全体グラフ」 (whole graph) next to the logo to see all the docume
 
 To see only the document you are reading and the documents directly linked to it, click 「グラフ」 (graph) in the switch above its title. The graph replaces the text, while the title and the details below it, such as the level and tags, stay. Click a dot to open the text of that document, or click 「本文」 (text) to go back to the text of the document you were reading.
 
+For a use case that has a parent or child use case, the same switch also has 「階層」 (hierarchy). It shows the whole hierarchy that contains the use case, with higher goals at the top. Zoom and move it the same way as the graph, and click a use case to open its text.
+
 ### Find a use case
 
 Press ⌘P and type a number or part of a name or tag. Matches by number and name alone come before matches that need a tag.

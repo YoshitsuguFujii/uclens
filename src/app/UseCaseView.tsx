@@ -9,7 +9,7 @@ import { headlineFields } from './headlineFields';
 import { LevelMark, LEVELS } from './level';
 import { InlineMarkdown, Markdown } from './Markdown';
 import { SegmentedControl } from './SegmentedControl';
-import { ViewSwitch, type GraphDisclosure } from './ViewSwitch';
+import { ViewSwitch, type PaneChoice } from './ViewSwitch';
 
 export type UseCaseViewProps = {
   useCase: UseCase;
@@ -17,10 +17,10 @@ export type UseCaseViewProps = {
   onViewChange: (view: ScenarioView) => void;
   disclosure: BranchDisclosure;
   diagramDisclosure: { isOpen: boolean; toggle: () => void };
-  localGraph: GraphDisclosure;
+  pane: PaneChoice;
 };
 
-export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDisclosure, localGraph }: UseCaseViewProps) {
+export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDisclosure, pane }: UseCaseViewProps) {
   const layout = useMemo(() => layOutScenario(useCase, view), [useCase, view]);
   const headline = headlineFields(useCase);
   const actors = actorsOf(useCase);
@@ -31,7 +31,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
         <div className="col-start-2">
           <div className="flex items-center gap-3">
             <div className="text-[0.8em] text-muted tabular-nums">{useCase.id}</div>
-            <ViewSwitch graph={localGraph} />
+            <ViewSwitch choice={pane} />
           </div>
           <h1 className="mb-2 text-[1.8em] leading-[1.4] font-semibold">{useCase.title}</h1>
           <Headline useCase={useCase} fields={headline}>
@@ -51,7 +51,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
           {diagramDisclosure.isOpen && hasActors && <ActorDiagram useCase={useCase} actors={actors} />}
         </div>
       </header>
-      <div className={localGraph.isOpen ? 'hidden print:block' : undefined}>
+      <div className={pane.shown !== 'text' ? 'hidden print:block' : undefined}>
         {bodySections(useCase.sections, headline).map((section, index) => (
           <SectionView
             key={index}
@@ -108,7 +108,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
   );
 }
 
-type SectionViewProps = Omit<UseCaseViewProps, 'diagramDisclosure' | 'localGraph'> & { section: Section; layout: ScenarioLayout };
+type SectionViewProps = Omit<UseCaseViewProps, 'diagramDisclosure' | 'pane'> & { section: Section; layout: ScenarioLayout };
 
 function SectionView({ section, layout, useCase, view, onViewChange, disclosure }: SectionViewProps) {
   const hasExtensions = useCase.extensionIds.size > 0;

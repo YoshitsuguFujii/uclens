@@ -664,9 +664,9 @@ describe('全体のグラフで点にポインターを乗せる', () => {
 });
 
 describe('読んでいる文書のグラフ', () => {
-  const SWITCH = 'main [aria-label="本文とグラフの切り替え"]';
+  const SWITCH = 'main [aria-label="本文と図の切り替え"]';
   const LOCAL_TEXT_BUTTON = `${SWITCH} button:first-child`;
-  const LOCAL_GRAPH_BUTTON = `${SWITCH} button:last-child`;
+  const LOCAL_GRAPH_BUTTON = `${SWITCH} button:nth-child(2)`;
   const LOCAL_GRAPH = '[aria-label="この文書のつながり"]';
   const isLocalGraphOpen = () => container.querySelector(LOCAL_GRAPH) !== null;
   // jsdom は CSS を当てないので、隠す印の有無だけを見る

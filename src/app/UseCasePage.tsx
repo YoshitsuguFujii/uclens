@@ -14,7 +14,7 @@ export function UseCasePage(props: UseCaseViewProps) {
       <div className="reading reading-use-case xl:mx-auto">
         <UseCaseView {...props} />
       </div>
-      {hasRelations && <RelationsRail useCase={props.useCase} surroundings={surroundings} isHidden={props.localGraph.isOpen} />}
+      {hasRelations && <RelationsRail useCase={props.useCase} surroundings={surroundings} isHidden={props.pane.shown !== 'text'} />}
     </div>
   );
 }

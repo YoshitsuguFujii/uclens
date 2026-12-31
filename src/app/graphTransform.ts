@@ -6,13 +6,13 @@ export type GraphTransform = { x: number; y: number; scale: number };
 const MIN_SCALE = 0.03;
 const MAX_SCALE = 4;
 /** 点の下と左右にはみ出す名前の分も空ける。 */
-const MARGIN = { x: 90, y: 50 };
+const NAME_MARGIN = { x: 90, y: 50 };
 
-export function fitInto({ width, height }: { width: number; height: number }, points: GraphPoint[]): GraphTransform {
+export function fitInto({ width, height }: { width: number; height: number }, points: GraphPoint[], margin = NAME_MARGIN): GraphTransform {
   const { left, right, top, bottom } = extentOf(points);
   const center = centerOf(points);
-  const widthScale = (width - MARGIN.x * 2) / Math.max(right - left, 1);
-  const heightScale = (height - MARGIN.y * 2) / Math.max(bottom - top, 1);
+  const widthScale = (width - margin.x * 2) / Math.max(right - left, 1);
+  const heightScale = (height - margin.y * 2) / Math.max(bottom - top, 1);
   const scale = withinLimits(Math.min(widthScale, heightScale, 1));
   return { x: width / 2 - center.x * scale, y: height / 2 - center.y * scale, scale };
 }
