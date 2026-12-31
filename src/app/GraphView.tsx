@@ -12,9 +12,8 @@ const SMALLEST_DOT_RATIO = 0.5;
 const FADE = 'transition-opacity duration-150 ease-out motion-reduce:transition-none';
 
 const EDGE_STYLES: Record<GraphEdge['kind'], { label: string; className: string; dashes?: string }> = {
-  stated: { label: '上位・下位', className: 'stroke-muted' },
-  inferred: { label: '上位・下位（推定）', className: 'stroke-muted', dashes: '3 3' },
-  reference: { label: '参照', className: 'stroke-muted/60' },
+  hierarchy: { label: '上位・下位', className: 'stroke-muted' },
+  reference: { label: '参照', className: 'stroke-muted/60', dashes: '3 3' },
 };
 
 type ShownGraphProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };

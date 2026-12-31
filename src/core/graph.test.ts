@@ -30,8 +30,8 @@ describe('線の種類', () => {
   const lower = useCase('UC-2', 'ユーザー目的', '');
 
   it.each([
-    ['上位の UC の欄に書かれた関係は、上位から下位への stated', [upper, useCase('UC-2', 'ユーザー目的', '- 上位の UC: [UC-1](UC-1.md)')], 'UC-1.md', 'UC-2.md', 'stated'],
-    ['ステップの中のリンクだけなら、上位から下位への inferred', [useCase('UC-1', '要約', '', '[UC-2](UC-2.md)'), lower], 'UC-1.md', 'UC-2.md', 'inferred'],
+    ['上位の UC の欄に書かれた関係は、上位から下位への hierarchy', [upper, useCase('UC-2', 'ユーザー目的', '- 上位の UC: [UC-1](UC-1.md)')], 'UC-1.md', 'UC-2.md', 'hierarchy'],
+    ['ステップの中のリンクだけでも、上位から下位への hierarchy', [useCase('UC-1', '要約', '', '[UC-2](UC-2.md)'), lower], 'UC-1.md', 'UC-2.md', 'hierarchy'],
     ['補助資料からのリンクは、書いた文書からリンク先への reference', [upper, document('料金.md', '[UC-1](UC-1.md)')], '料金.md', 'UC-1.md', 'reference'],
   ])('%s', (_, files, source, target, kind) => {
     expect(graphOf(files).edges).toEqual([{ source, target, kind }]);

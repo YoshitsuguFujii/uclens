@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import type { HierarchyNode } from './hierarchy';
 import { BOX_HEIGHT, layOutHierarchy, type HierarchyLayout } from './hierarchyLayout';
 
-const node = (path: string, children: HierarchyNode[] = [], evidence: 'stated' | 'inferred' = 'stated'): HierarchyNode => ({
+const node = (path: string, children: HierarchyNode[] = []): HierarchyNode => ({
   path,
-  relation: { kind: 'hierarchy', upper: '', lower: path, evidence, callingNumbers: [] },
+  relation: null,
   children,
 });
 const boxOf = ({ boxes }: HierarchyLayout, path: string) => {
@@ -42,12 +42,12 @@ it('いちばん下の UC だけが並ぶところは、2 列に積む', () => {
 it.each([
   ['2 列に積む', []],
   ['横に並べる', [node('検索')]],
-])('%sところでは、推定した関係の線だけを、推定とする', (_, below) => {
-  const { boxes, lines } = layOutHierarchy([node('要約', [node('明記', below), node('推定', below, 'inferred')])], '要約');
-  const touching = (path: string) => {
+])('%sところでは、下のどの UC にも、線を 1 本ずつ届かせる', (_, below) => {
+  const { boxes, lines } = layOutHierarchy([node('要約', [node('予約', below), node('宿泊', below)])], '要約');
+  const linesTo = (path: string) => {
     const { x, y, width } = boxes.find((box) => box.node.path === path) ?? { x: NaN, y: NaN, width: NaN };
-    return lines.filter(({ x2, y2 }) => (y2 === y && x2 === x + width / 2) || (y2 === y + BOX_HEIGHT / 2 && (x2 === x || x2 === x + width))).map(({ isInferred }) => isInferred);
+    return lines.filter(({ x2, y2 }) => (y2 === y && x2 === x + width / 2) || (y2 === y + BOX_HEIGHT / 2 && (x2 === x || x2 === x + width)));
   };
 
-  expect([touching('明記'), touching('推定')]).toEqual([[false], [true]]);
+  expect([linesTo('予約').length, linesTo('宿泊').length]).toEqual([1, 1]);
 });

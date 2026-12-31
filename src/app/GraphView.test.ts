@@ -74,7 +74,7 @@ const lineBetween = (source: string, target: string) => {
   const ends = [source, target].map((path) => /translate\((.+?)\)/.exec(groupTransformOf(find(dot(path))))?.[1]).join(' ');
   return lines().find((line) => ['x1', 'y1', 'x2', 'y2'].map((name) => line.getAttribute(name)).join(' ') === ends) ?? null;
 };
-const inferredLine = () => lineBetween('UC-1.md', 'UC-2.md');
+const hierarchyLine = () => lineBetween('UC-1.md', 'UC-2.md');
 const referenceLine = () => lineBetween('案内.md', '料金.md');
 const transform = () => find(`${WHOLE_GRAPH} svg > g`).getAttribute('transform') ?? '';
 const scaleIn = (value: string) => Number(/scale\((.+)\)/.exec(value)?.[1]);
@@ -288,21 +288,15 @@ describe('開くときの動き', () => {
 });
 
 describe('線の描き分け', () => {
-  const statedLine = () => lineBetween('UC-1.md', 'UC-3.md');
+  beforeEach(() => click(WHOLE_GRAPH_BUTTON));
 
-  beforeEach(async () => {
-    const stated = { path: 'UC-3.md', text: '# UC-3: 食事を用意する\n\n- 上位の UC: [UC-1](UC-1.md)\n\n## 主成功シナリオ\n\n1. 料理人が献立を決める。' };
-    await act(async () => source.replace({ ...snapshot, files: [...snapshot.files, stated] }));
-    await click(WHOLE_GRAPH_BUTTON);
-  });
-
-  it('参照の線を、明記された上位・下位の線と、推定した上位・下位の線の下に描く', () => {
+  it('参照の線を、上位・下位の線の下に描く', () => {
     // 後に描いた線が上に重なる
-    expect(lines()).toEqual([referenceLine(), statedLine(), inferredLine()]);
+    expect(lines()).toEqual([referenceLine(), hierarchyLine()]);
   });
 
-  it('推定した上位・下位の線だけを、破線にする', () => {
-    expect(lines().filter((line) => line.hasAttribute('stroke-dasharray'))).toEqual([inferredLine()]);
+  it('参照の線だけを、点線にする', () => {
+    expect(lines().filter((line) => line.hasAttribute('stroke-dasharray'))).toEqual([referenceLine()]);
   });
 });
 
@@ -579,7 +573,7 @@ describe('ドラッグ', () => {
 describe('全体のグラフで点にポインターを乗せる', () => {
   const fadedDots = () => pathsOf(dots().filter((element) => isDimmedOrHidden(element.parentElement)));
   const fadedNames = () => textsOf(names().filter(isDimmedOrHidden));
-  const fadedLines = () => ({ inferred: isDimmedOrHidden(inferredLine()), reference: isDimmedOrHidden(referenceLine()) });
+  const fadedLines = () => ({ hierarchy: isDimmedOrHidden(hierarchyLine()), reference: isDimmedOrHidden(referenceLine()) });
   const hover = (path: string) => pointer('pointerover', find(dot(path)));
   const leave = (path: string) => pointer('pointerout', find(dot(path)));
 
@@ -601,10 +595,10 @@ describe('全体のグラフで点にポインターを乗せる', () => {
   });
 
   it.each([
-    ['始点', 'UC-1.md', { inferred: false, reference: true }],
-    ['終点', '料金.md', { inferred: true, reference: false }],
+    ['始点', 'UC-1.md', { hierarchy: false, reference: true }],
+    ['終点', '料金.md', { hierarchy: true, reference: false }],
   ])('線の%sに乗せている間だけ、その線はそのままで、乗せた点とつながらない文書の線を薄くする', async (_, path, faded) => {
-    const noneFaded = { inferred: false, reference: false };
+    const noneFaded = { hierarchy: false, reference: false };
     await click(WHOLE_GRAPH_BUTTON);
     expect(fadedLines()).toEqual(noneFaded);
 

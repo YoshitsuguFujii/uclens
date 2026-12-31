@@ -4,12 +4,12 @@ import type { Workspace } from './workspace';
 /** level は、レベルの書かれていない UC と、補助資料では null。 */
 export type GraphNode = { path: string; label: string; level: Level | null; kind: 'useCase' | 'document'; degree: number };
 
-export type GraphEdge = { source: string; target: string; kind: 'stated' | 'inferred' | 'reference' };
+export type GraphEdge = { source: string; target: string; kind: Relation['kind'] };
 
 /** 線は、1 組の文書に 1 本。 */
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[] };
 
-const EDGE_PRIORITY = ['stated', 'inferred', 'reference'] as const satisfies GraphEdge['kind'][];
+const EDGE_PRIORITY = ['hierarchy', 'reference'] as const satisfies GraphEdge['kind'][];
 
 export function buildGraph({ useCases, plainDocuments, relations }: Workspace): Graph {
   const edges = onePerPair(relations.map(edgeOf));
@@ -35,7 +35,7 @@ export function neighborhoodOf({ nodes, edges }: Graph, path: string): Graph {
 
 function edgeOf(relation: Relation): GraphEdge {
   if (relation.kind === 'reference') return { source: relation.from, target: relation.to, kind: 'reference' };
-  return { source: relation.upper, target: relation.lower, kind: relation.evidence };
+  return { source: relation.upper, target: relation.lower, kind: 'hierarchy' };
 }
 
 function onePerPair(edges: GraphEdge[]): GraphEdge[] {

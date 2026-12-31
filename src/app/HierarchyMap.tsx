@@ -14,7 +14,7 @@ const ROW_GAP = 10;
 const CONNECTOR_LENGTH = 16;
 
 type Point = { x: number; y: number };
-type Line = { from: Point; to: Point; isInferred: boolean };
+type Line = { from: Point; to: Point };
 type Neighbor = { relation: HierarchyRelation; useCase: UseCase };
 type Side = { boxes: (Neighbor & Point)[]; lines: Line[]; height: number };
 
@@ -33,7 +33,7 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
   return (
     <div className="relative" style={{ width: WIDTH, height: above.height + CURRENT_BOX.height + below.height }}>
       <svg className="absolute inset-0 size-full" aria-hidden>
-        {[...above.lines, ...below.lines].map(({ from, to, isInferred }, index) => (
+        {[...above.lines, ...below.lines].map(({ from, to }, index) => (
           <line
             key={index}
             x1={from.x}
@@ -42,7 +42,6 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
             y2={to.y}
             className="stroke-muted"
             strokeWidth="1.3"
-            strokeDasharray={isInferred ? '3 3' : undefined}
           />
         ))}
       </svg>
@@ -73,7 +72,7 @@ export function NeighborBox({ relation, useCase, place }: { relation: HierarchyR
     <button
       type="button"
       title={isInferred ? `${useCase.title}（ステップの中のリンクからの推定）` : useCase.title}
-      className={`absolute flex flex-col overflow-hidden rounded-lg border bg-surface px-2 py-1 hover:border-accent ${isInferred ? 'border-dashed border-muted' : 'border-line'}`}
+      className="absolute flex flex-col overflow-hidden rounded-lg border border-line bg-surface px-2 py-1 hover:border-accent"
       style={place}
       onClick={() => navigate(topOf(useCase.path))}
     >
@@ -111,15 +110,14 @@ function layOut(neighbors: Neighbor[], side: 'above' | 'below', top: number): Si
   }));
 
   const middle = (row: number) => firstRow + row * (BOX.height + ROW_GAP) + BOX.height / 2;
-  const isInferred = neighbors.every(({ relation }) => relation.evidence === 'inferred');
   const trunk = side === 'above' ? [isSingle ? firstRow + BOX.height : middle(0), top + height] : [top, isSingle ? firstRow : middle(rows - 1)];
   const [start = 0, end = 0] = trunk;
-  const lines: Line[] = [{ from: { x: CENTER, y: start }, to: { x: CENTER, y: end }, isInferred }];
+  const lines: Line[] = [{ from: { x: CENTER, y: start }, to: { x: CENTER, y: end } }];
   if (!isSingle) {
-    boxes.forEach(({ x, relation }, index) => {
+    boxes.forEach(({ x }, index) => {
       const y = middle(Math.floor(index / 2));
       const edge = x === 0 ? BOX.width : x;
-      lines.push({ from: { x: CENTER, y }, to: { x: edge, y }, isInferred: relation.evidence === 'inferred' });
+      lines.push({ from: { x: CENTER, y }, to: { x: edge, y } });
     });
   }
   return { boxes, lines, height };

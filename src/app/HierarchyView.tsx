@@ -36,8 +36,8 @@ export function HierarchyView({ currentPath, isBehindPanel, onClose }: Hierarchy
         {transform && (
           <div className="relative origin-top-left" style={{ width, height, transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}>
             <svg className="absolute inset-0 size-full" aria-hidden>
-              {lines.map(({ isInferred, ...ends }, index) => (
-                <line key={index} {...ends} className="stroke-muted" strokeWidth="1.3" strokeDasharray={isInferred ? '3 3' : undefined} />
+              {lines.map((line, index) => (
+                <line key={index} {...line} className="stroke-muted" strokeWidth="1.3" />
               ))}
             </svg>
             {boxes.map((box, index) => (
