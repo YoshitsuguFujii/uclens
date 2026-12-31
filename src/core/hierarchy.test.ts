@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { hierarchyAround, type HierarchyNode } from './hierarchy';
+import { hasHierarchy, hierarchyAround, type HierarchyNode } from './hierarchy';
 import type { HierarchyRelation, Relation } from './model';
 
 const above = (upper: string, lower: string): HierarchyRelation => ({ kind: 'hierarchy', upper, lower, evidence: 'stated', callingNumbers: ['1'] });
+const calling = (upper: string, lower: string): HierarchyRelation => ({ ...above(upper, lower), evidence: 'inferred' });
 type Outline = { [path: string]: Outline };
 const outlineOf = (nodes: HierarchyNode[]): Outline => Object.fromEntries(nodes.map(({ path, children }) => [path, outlineOf(children)]));
 
@@ -24,6 +25,18 @@ describe('ある UC を含む階層', () => {
     const shared = [above('予約', '本人確認'), above('宿泊', '本人確認')];
 
     expect(outlineOf(hierarchyAround(shared, '本人確認'))).toEqual({ 予約: { 本人確認: {} }, 宿泊: { 本人確認: {} } });
+  });
+
+  it('上位が書かれている UC は、手順の途中で呼ぶ UC の下には置かず、上位が書かれていない UC は、呼ぶ UC の下に置く', () => {
+    const called = [above('要約', '貸出'), above('要約', '予約'), calling('貸出', '予約'), calling('貸出', '本人確認')];
+
+    expect(outlineOf(hierarchyAround(called, '予約'))).toEqual({ 要約: { 貸出: { 本人確認: {} }, 予約: {} } });
+  });
+
+  it('上位が書かれている UC を呼ぶだけの UC には、見せる階層が無い', () => {
+    const called = [above('要約', '予約'), calling('案内', '予約')];
+
+    expect([hasHierarchy(called, '案内'), hasHierarchy(called, '予約')]).toEqual([false, true]);
   });
 
   it('互いを上位とする UC があっても、同じ UC の下に、その UC を繰り返さない', () => {
