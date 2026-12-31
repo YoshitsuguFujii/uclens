@@ -151,9 +151,7 @@ function Marks({ graph: { nodes, edges }, layout, currentPath, scale, emphasizes
               onPointerEnter={() => setPointed(node.path)}
               onPointerLeave={() => setPointed(null)}
               onClick={() => onOpen(node.path)}
-            >
-              <title>{node.path}</title>
-            </circle>
+            />
           </g>
         </g>
       ))}

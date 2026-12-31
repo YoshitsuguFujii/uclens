@@ -570,12 +570,6 @@ describe('全体のグラフで点にポインターを乗せる', () => {
   const hover = (path: string) => pointer('pointerover', find(dot(path)));
   const leave = (path: string) => pointer('pointerout', find(dot(path)));
 
-  it('乗せたときにブラウザが出す説明として、点に、その文書のパスを付けておく', async () => {
-    await click(WHOLE_GRAPH_BUTTON);
-
-    expect(find(`${dot('案内.md')} > title`).textContent).toBe('案内.md');
-  });
-
   it('名前を出す倍率では、つながらない点を薄くし、その名前も、消さずに薄くする。離すと戻す', async () => {
     await click(WHOLE_GRAPH_BUTTON);
 
