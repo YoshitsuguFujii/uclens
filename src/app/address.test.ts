@@ -11,9 +11,9 @@ it.each<[string, Place, string]>([
   ['グラフ', { kind: 'graph', path: 'UC-002.md' }, 'UC-002.md?view=graph'],
   ['階層', { kind: 'hierarchy', path: 'UC-002.md' }, 'UC-002.md?view=hierarchy'],
   ['全体グラフ', { kind: 'wholeGraph', path: 'UC-002.md' }, 'UC-002.md?view=whole-graph'],
-])('%sの場所を URL に置く形にし、その形から同じ場所を読み取る', (_, destination, address) => {
-  expect(addressOf(destination)).toBe(address);
-  expect(placeAt(`#${address}`)).toEqual(destination);
+])('%sの場所を URL に置く形にし、その形から同じ場所を読み取る', (_, place, address) => {
+  expect(addressOf(place)).toBe(address);
+  expect(placeAt(`#${address}`)).toEqual(place);
 });
 
 it.each([

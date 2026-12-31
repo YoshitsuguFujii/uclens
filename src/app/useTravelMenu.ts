@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import type { Travel } from '../platform/fileSource';
 
-/** show が null なら、ブラウザのメニューに任せる。 */
 export function useTravelMenu(show: ((travel: Travel) => void) | null, travel: Travel) {
   const showTravel = useEffectEvent(() => show?.(travel));
   const isEnabled = show !== null;

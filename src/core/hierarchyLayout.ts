@@ -4,20 +4,19 @@ export type HierarchyBox = { node: HierarchyNode; x: number; y: number; width: n
 export type HierarchyLine = { x1: number; y1: number; x2: number; y2: number };
 export type HierarchyLayout = { boxes: HierarchyBox[]; lines: HierarchyLine[]; width: number; height: number };
 
-export const BOX_HEIGHT = 62;
-const BOX_WIDTH = 128;
-const CURRENT_BOX_WIDTH = 220;
-const PAIR_WIDTH = 276;
-const PAIR_ROW = BOX_HEIGHT + 10;
-const TO_PAIR = 16;
+export const BOX = { width: 128, height: 62 };
+export const CURRENT_BOX = { width: 220, height: BOX.height };
+export const PAIR_WIDTH = 276;
+export const PAIR_ROW_GAP = 10;
+export const TO_PAIR = 16;
 const TO_BRANCHES = 28;
 const BRANCH_GAP = 22;
 
-/** 上の UC を、その下のまとまりの中央に置く。下に何も無い UC だけが並ぶところは、横に広がりすぎないように 2 列に積む。 */
+/** 下に何も無い UC だけが並ぶところは、横に広がりすぎないように 2 列に積む。 */
 export function layOutHierarchy(tops: HierarchyNode[], currentPath: string): HierarchyLayout {
   const boxes: HierarchyBox[] = [];
   const lines: HierarchyLine[] = [];
-  const boxWidthOf = ({ path }: HierarchyNode) => (path === currentPath ? CURRENT_BOX_WIDTH : BOX_WIDTH);
+  const boxWidthOf = ({ path }: HierarchyNode) => (path === currentPath ? CURRENT_BOX.width : BOX.width);
   const widthOf = (node: HierarchyNode): number => Math.max(boxWidthOf(node), isPaired(node) ? PAIR_WIDTH : rowWidthOf(node.children));
   const rowWidthOf = (nodes: HierarchyNode[]) => nodes.reduce((sum, node) => sum + widthOf(node), 0) + Math.max(nodes.length - 1, 0) * BRANCH_GAP;
 
@@ -26,19 +25,19 @@ export function layOutHierarchy(tops: HierarchyNode[], currentPath: string): Hie
     const width = boxWidthOf(node);
     boxes.push({ node, x: center - width / 2, y: top, width });
     if (node.children.length === 0) return;
-    if (isPaired(node)) placePairs(node.children, center, top + BOX_HEIGHT);
-    else placeBranches(node.children, center, top + BOX_HEIGHT);
+    if (isPaired(node)) placePairs(node.children, center, top + BOX.height);
+    else placeBranches(node.children, center, top + BOX.height);
   };
 
   const placePairs = (nodes: HierarchyNode[], center: number, top: number) => {
-    const middleOf = (index: number) => top + TO_PAIR + Math.floor(index / 2) * PAIR_ROW + BOX_HEIGHT / 2;
+    const middleOf = (index: number) => top + TO_PAIR + Math.floor(index / 2) * (BOX.height + PAIR_ROW_GAP) + BOX.height / 2;
     lines.push({ x1: center, y1: top, x2: center, y2: middleOf(nodes.length - 1) });
     nodes.forEach((node, index) => {
       const isLeft = index % 2 === 0;
       const y = middleOf(index);
-      const x = isLeft ? center - PAIR_WIDTH / 2 : center + PAIR_WIDTH / 2 - BOX_WIDTH;
-      boxes.push({ node, x, y: y - BOX_HEIGHT / 2, width: BOX_WIDTH });
-      lines.push({ x1: center, y1: y, x2: isLeft ? x + BOX_WIDTH : x, y2: y });
+      const x = isLeft ? center - PAIR_WIDTH / 2 : center + PAIR_WIDTH / 2 - BOX.width;
+      boxes.push({ node, x, y: y - BOX.height / 2, width: BOX.width });
+      lines.push({ x1: center, y1: y, x2: isLeft ? x + BOX.width : x, y2: y });
     });
   };
 
@@ -61,7 +60,7 @@ export function layOutHierarchy(tops: HierarchyNode[], currentPath: string): Hie
     place(top, left, 0);
     left += widthOf(top) + BRANCH_GAP;
   }
-  return { boxes, lines, width: rowWidthOf(tops), height: Math.max(...boxes.map(({ y }) => y)) + BOX_HEIGHT };
+  return { boxes, lines, width: rowWidthOf(tops), height: Math.max(...boxes.map(({ y }) => y)) + BOX.height };
 }
 
 function isPaired({ children }: HierarchyNode): boolean {

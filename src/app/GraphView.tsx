@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { buildGraph, neighborhoodOf, type Graph, type GraphEdge, type GraphNode } from '../core/graph';
 import { layOutGraph, makeRoomForNames, type GraphLayout, type GraphPoint } from '../core/graphLayout';
-import { centerOf, fitInto } from './graphTransform';
+import { centerOf, fitInto } from './figureTransform';
 import { LEVELS } from './level';
 import { useReader } from './ReaderContext';
 import { useCloseOnEscape } from './useCloseOnEscape';

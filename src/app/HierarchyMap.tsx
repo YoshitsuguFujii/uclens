@@ -1,17 +1,13 @@
+import type { CSSProperties } from 'react';
+import { BOX, CURRENT_BOX, PAIR_ROW_GAP, PAIR_WIDTH, TO_PAIR } from '../core/hierarchyLayout';
 import { topOf, type HierarchyRelation, type UseCase } from '../core/model';
 import { describeNumbers } from '../core/numbering';
 import { findUseCase } from '../core/workspace';
 import { LEVELS } from './level';
-import type { CSSProperties } from 'react';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 import { useReader } from './ReaderContext';
 
-const WIDTH = 276;
-const CENTER = WIDTH / 2;
-const BOX = { width: 128, height: 62 };
-const CURRENT_BOX = { width: 220, height: 62 };
-const ROW_GAP = 10;
-const CONNECTOR_LENGTH = 16;
+const CENTER = PAIR_WIDTH / 2;
 
 type Point = { x: number; y: number };
 type Line = { from: Point; to: Point };
@@ -31,7 +27,7 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
   const below = layOut(neighbors(lowers, 'lower'), 'below', above.height + CURRENT_BOX.height);
 
   return (
-    <div className="relative" style={{ width: WIDTH, height: above.height + CURRENT_BOX.height + below.height }}>
+    <div className="relative" style={{ width: PAIR_WIDTH, height: above.height + CURRENT_BOX.height + below.height }}>
       <svg className="absolute inset-0 size-full" aria-hidden>
         {[...above.lines, ...below.lines].map(({ from, to }, index) => (
           <line
@@ -46,7 +42,7 @@ export function HierarchyMap({ current, uppers, lowers }: HierarchyMapProps) {
         ))}
       </svg>
       {[...above.boxes, ...below.boxes].map(({ relation, useCase, x, y }) => (
-        <NeighborBox key={`${relation.upper}\n${relation.lower}`} relation={relation} useCase={useCase} place={{ ...BOX, left: x, top: y }} />
+        <OtherUseCaseBox key={`${relation.upper}\n${relation.lower}`} relation={relation} useCase={useCase} place={{ ...BOX, left: x, top: y }} />
       ))}
       <CurrentBox useCase={current} place={{ ...CURRENT_BOX, left: CENTER - CURRENT_BOX.width / 2, top: above.height }} />
     </div>
@@ -64,8 +60,7 @@ export function CurrentBox({ useCase, place }: { useCase: UseCase; place: CSSPro
   );
 }
 
-/** relation が null なら、どのステップから呼ばれるかを出さない。 */
-export function NeighborBox({ relation, useCase, place }: { relation: HierarchyRelation | null; useCase: UseCase; place: CSSProperties }) {
+export function OtherUseCaseBox({ relation, useCase, place }: { relation: HierarchyRelation | null; useCase: UseCase; place: CSSProperties }) {
   const { navigate } = useReader();
   const isInferred = relation?.evidence === 'inferred';
   return (
@@ -101,15 +96,15 @@ function layOut(neighbors: Neighbor[], side: 'above' | 'below', top: number): Si
 
   const isSingle = neighbors.length === 1;
   const rows = Math.ceil(neighbors.length / 2);
-  const height = rows * BOX.height + (rows - 1) * ROW_GAP + CONNECTOR_LENGTH;
-  const firstRow = side === 'above' ? top : top + CONNECTOR_LENGTH;
+  const height = rows * BOX.height + (rows - 1) * PAIR_ROW_GAP + TO_PAIR;
+  const firstRow = side === 'above' ? top : top + TO_PAIR;
   const boxes = neighbors.map((neighbor, index) => ({
     ...neighbor,
-    x: isSingle ? CENTER - BOX.width / 2 : index % 2 === 0 ? 0 : WIDTH - BOX.width,
-    y: firstRow + Math.floor(index / 2) * (BOX.height + ROW_GAP),
+    x: isSingle ? CENTER - BOX.width / 2 : index % 2 === 0 ? 0 : PAIR_WIDTH - BOX.width,
+    y: firstRow + Math.floor(index / 2) * (BOX.height + PAIR_ROW_GAP),
   }));
 
-  const middle = (row: number) => firstRow + row * (BOX.height + ROW_GAP) + BOX.height / 2;
+  const middle = (row: number) => firstRow + row * (BOX.height + PAIR_ROW_GAP) + BOX.height / 2;
   const trunk = side === 'above' ? [isSingle ? firstRow + BOX.height : middle(0), top + height] : [top, isSingle ? firstRow : middle(rows - 1)];
   const [start = 0, end = 0] = trunk;
   const lines: Line[] = [{ from: { x: CENTER, y: start }, to: { x: CENTER, y: end } }];

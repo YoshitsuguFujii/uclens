@@ -1,14 +1,14 @@
 import type { GraphPoint } from '../core/graphLayout';
 
 /** 図の中の点 p は、領域の左上から p * scale + (x, y) の位置に出る。 */
-export type GraphTransform = { x: number; y: number; scale: number };
+export type FigureTransform = { x: number; y: number; scale: number };
 
 const MIN_SCALE = 0.03;
 const MAX_SCALE = 4;
 /** 点の下と左右にはみ出す名前の分も空ける。 */
 const NAME_MARGIN = { x: 90, y: 50 };
 
-export function fitInto({ width, height }: { width: number; height: number }, points: GraphPoint[], margin = NAME_MARGIN): GraphTransform {
+export function fitInto({ width, height }: { width: number; height: number }, points: GraphPoint[], margin = NAME_MARGIN): FigureTransform {
   const { left, right, top, bottom } = extentOf(points);
   const center = centerOf(points);
   const widthScale = (width - margin.x * 2) / Math.max(right - left, 1);
@@ -24,7 +24,7 @@ export function centerOf(points: GraphPoint[]): GraphPoint {
 }
 
 /** pointer は、領域の左上からの位置。 */
-export function zoomAt({ x, y, scale }: GraphTransform, pointer: GraphPoint, factor: number): GraphTransform {
+export function zoomAt({ x, y, scale }: FigureTransform, pointer: GraphPoint, factor: number): FigureTransform {
   const zoomed = withinLimits(scale * factor);
   const ratio = zoomed / scale;
   return { x: pointer.x - (pointer.x - x) * ratio, y: pointer.y - (pointer.y - y) * ratio, scale: zoomed };

@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { hierarchyAround } from '../core/hierarchy';
-import { BOX_HEIGHT, layOutHierarchy, type HierarchyBox } from '../core/hierarchyLayout';
+import { BOX, layOutHierarchy, type HierarchyBox } from '../core/hierarchyLayout';
 import { findUseCase } from '../core/workspace';
-import { fitInto } from './graphTransform';
-import { CurrentBox, NeighborBox } from './HierarchyMap';
+import { fitInto } from './figureTransform';
+import { CurrentBox, OtherUseCaseBox } from './HierarchyMap';
 import { useReader } from './ReaderContext';
 import { useCloseOnEscape } from './useCloseOnEscape';
 import { usePanAndZoom } from './usePanAndZoom';
@@ -54,6 +54,6 @@ function UseCaseBox({ box: { node, x, y, width }, isCurrent }: { box: HierarchyB
   const { workspace } = useReader();
   const useCase = findUseCase(workspace, node.path);
   if (!useCase) return null;
-  const place = { left: x, top: y, width, height: BOX_HEIGHT };
-  return isCurrent ? <CurrentBox useCase={useCase} place={place} /> : <NeighborBox useCase={useCase} relation={node.relation} place={place} />;
+  const place = { left: x, top: y, width, height: BOX.height };
+  return isCurrent ? <CurrentBox useCase={useCase} place={place} /> : <OtherUseCaseBox useCase={useCase} relation={node.relation} place={place} />;
 }

@@ -1,19 +1,18 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { GraphPoint } from '../core/graphLayout';
-import { zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
+import { zoomAt, zoomFactorOf, type FigureTransform } from './figureTransform';
 
 const DRAG_THRESHOLD = 4;
 
-/** fit は、全体を領域に収める位置と倍率。contentKey が変わると、収め直す。 */
-export function usePanAndZoom<Area extends Element & GlobalEventHandlers>(fit: (area: DOMRect) => GraphTransform, contentKey: string) {
+export function usePanAndZoom<Area extends Element & GlobalEventHandlers>(fitWhole: (area: DOMRect) => FigureTransform, refitKey: string) {
   const area = useRef<Area>(null);
-  const [transform, setTransform] = useState<GraphTransform | null>(null);
+  const [transform, setTransform] = useState<FigureTransform | null>(null);
   const drag = useDrag((dx, dy) => setTransform((current) => current && { ...current, x: current.x + dx, y: current.y + dy }));
 
   const showWhole = useEffectEvent(() => {
-    if (area.current) setTransform(fit(area.current.getBoundingClientRect()));
+    if (area.current) setTransform(fitWhole(area.current.getBoundingClientRect()));
   });
-  useLayoutEffect(() => showWhole(), [contentKey]);
+  useLayoutEffect(() => showWhole(), [refitKey]);
 
   // React の onWheel では preventDefault が効かず、ブラウザ自身の拡大を止められない
   useEffect(() => {

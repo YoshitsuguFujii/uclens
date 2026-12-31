@@ -46,7 +46,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn 右へのスワイプは戻るボタン_左へのスワイプは進むボタンとし_動きの無い始まりの知らせでは移らない() {
+    fn 左右の動きが正なら戻るボタン_負なら進むボタンとし_動きの無い始まりの知らせでは移らない() {
         assert_eq!(button_of(1.0), Some(3));
         assert_eq!(button_of(-1.0), Some(4));
         assert_eq!(button_of(0.0), None);

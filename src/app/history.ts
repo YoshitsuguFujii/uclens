@@ -24,7 +24,7 @@ export function visit(history: History, place: Place, leavingScrollTop: number):
   };
 }
 
-/** 図から、その文書の本文へ移る。続けて同じ文書を見ていた間に本文を読んでいれば、その位置から読めるようにする。 */
+/** 図を開く前に、続けて同じ文書の本文を読んでいれば、その位置から読めるようにする。 */
 export function leaveFigure(history: History, leavingScrollTop: number): History {
   const { path } = history.current.place;
   const before = history.back.slice(history.back.findLastIndex(({ place }) => place.path !== path) + 1);

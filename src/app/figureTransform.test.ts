@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphPoint } from '../core/graphLayout';
-import { fitInto, zoomAt, zoomFactorOf, type GraphTransform } from './graphTransform';
+import { fitInto, zoomAt, zoomFactorOf, type FigureTransform } from './figureTransform';
 
-const onScreen = ({ x, y, scale }: GraphTransform, point: GraphPoint) => ({ x: point.x * scale + x, y: point.y * scale + y });
+const onScreen = ({ x, y, scale }: FigureTransform, point: GraphPoint) => ({ x: point.x * scale + x, y: point.y * scale + y });
 
 describe('全体を領域に収める', () => {
   const area = { width: 800, height: 600 };
