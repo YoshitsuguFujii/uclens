@@ -12,8 +12,8 @@ export function ViewSwitch({ choice: { shown, show, hasHierarchy } }: { choice: 
         label="本文と図の切り替え"
         options={[
           { value: 'text', label: <ViewLabel icon={<DocumentIcon />} name="本文" /> },
-          { value: 'graph', label: <ViewLabel icon={<GraphIcon />} name="グラフ" /> },
           ...(hasHierarchy ? [{ value: 'hierarchy' as const, label: <ViewLabel icon={<HierarchyIcon />} name="階層" /> }] : []),
+          { value: 'graph', label: <ViewLabel icon={<GraphIcon />} name="グラフ" /> },
         ]}
         selected={shown}
         onSelect={show}

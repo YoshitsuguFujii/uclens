@@ -72,7 +72,8 @@ it('「階層」を押すと、読んでいる UC の上位・下位だけでな
   await openHierarchy();
 
   expect([...find(HIERARCHY).querySelectorAll('.rounded-lg')].map(({ textContent }) => /UC-\d/.exec(textContent)?.[0]).sort()).toEqual(['UC-1', 'UC-2', 'UC-3', 'UC-4']);
-  expect(paneButtons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true']);
+  expect(paneButtons().map(({ textContent }) => textContent)).toEqual(['本文', '階層', 'グラフ']);
+  expect(paneButtons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
 });
 
 it.each([

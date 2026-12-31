@@ -1,17 +1,21 @@
-import type { Destination } from '../core/model';
+import type { Figure, Place } from './history';
+
+const FIGURES: Record<string, Figure['kind']> = { graph: 'graph', hierarchy: 'hierarchy', 'whole-graph': 'wholeGraph' };
 
 /** 開いている場所を、URL の # の後ろに置く形にする。 */
-export function addressOf(destination: Destination): string {
-  const path = destination.path.split('/').map(encodeURIComponent).join('/');
-  const part = partOf(destination);
+export function addressOf(place: Place): string {
+  const path = place.path.split('/').map(encodeURIComponent).join('/');
+  const part = partOf(place);
   return part === null ? path : `${path}?${new URLSearchParams(part)}`;
 }
 
-export function destinationAt(hash: string): Destination | null {
+export function placeAt(hash: string): Place | null {
   const [encodedPath = '', query = ''] = hash.replace(/^#/, '').split('?');
   const path = decoded(encodedPath);
   if (path === null || path === '') return null;
   const part = new URLSearchParams(query);
+  const figure = FIGURES[part.get('view') ?? ''];
+  if (figure) return { kind: figure, path };
   const step = part.get('step');
   if (step !== null) return { kind: 'step', path, number: step };
   const extension = part.get('extension');
@@ -19,14 +23,19 @@ export function destinationAt(hash: string): Destination | null {
   return { kind: 'document', path, fragment: part.get('heading') };
 }
 
-function partOf(destination: Destination): Record<string, string> | null {
-  switch (destination.kind) {
+function partOf(place: Place): Record<string, string> | null {
+  switch (place.kind) {
     case 'step':
-      return { step: destination.number };
+      return { step: place.number };
     case 'extension':
-      return { extension: destination.id };
+      return { extension: place.id };
     case 'document':
-      return destination.fragment === null ? null : { heading: destination.fragment };
+      return place.fragment === null ? null : { heading: place.fragment };
+    case 'graph':
+    case 'hierarchy':
+      return { view: place.kind };
+    case 'wholeGraph':
+      return { view: 'whole-graph' };
   }
 }
 

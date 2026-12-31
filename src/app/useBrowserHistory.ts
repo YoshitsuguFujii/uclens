@@ -1,29 +1,28 @@
 import { useEffect, type RefObject } from 'react';
-import type { Destination } from '../core/model';
-import { addressOf, destinationAt } from './address';
-import { startHistory, travelTo, type History } from './history';
+import { addressOf, placeAt } from './address';
+import { startHistory, travelTo, type History, type Place } from './history';
 
 // 履歴を始め直す前に積んだ位置は、いまの履歴の位置と対応しないので、始め直すたびに変える
 let session = Date.now();
 
 type BrowserEntry = { session: number; position: number; address: string };
 
-export function destinationInBrowser(): Destination | null {
-  return destinationAt(browserEntry()?.address ?? window.location.hash);
+export function placeInBrowser(): Place | null {
+  return placeAt(browserEntry()?.address ?? window.location.hash);
 }
 
 /** 開いている場所を URL に出し、ブラウザの戻る・進むで履歴を移る。 */
 export function useBrowserHistory(
   isEnabled: boolean,
   history: History,
-  entryDestination: Destination,
+  entryPlace: Place,
   main: RefObject<HTMLElement | null>,
   onArrive: (history: History) => void,
 ) {
   useEffect(() => {
     if (!isEnabled) return;
     const entry = browserEntry();
-    const current = { session, position: history.back.length, address: addressOf(history.current.destination) };
+    const current = { session, position: history.back.length, address: addressOf(history.current.place) };
     if (entry?.session !== session) record('replaceState', current);
     else if (entry.position !== current.position) record('pushState', current);
   }, [isEnabled, history]);
@@ -36,7 +35,7 @@ export function useBrowserHistory(
       if (arrived) return onArrive(arrived);
       // URL を書き換えて移ったときと、履歴を始め直す前の場所へ移ったときは、そこから履歴を始める
       session += 1;
-      onArrive(startHistory(destinationInBrowser() ?? entryDestination));
+      onArrive(startHistory(placeInBrowser() ?? entryPlace));
     };
     window.addEventListener('popstate', handle);
     return () => window.removeEventListener('popstate', handle);

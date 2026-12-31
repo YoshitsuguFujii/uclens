@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Destination } from '../core/model';
-import { arrivalOf, goBack, goForward, startHistory, travelTo, visit } from './history';
+import { arrivalOf, goBack, goForward, leaveFigure, startHistory, travelTo, visit, type Figure } from './history';
 
 const page = (path: string): Destination => ({ kind: 'document', path, fragment: null });
 
@@ -8,17 +8,17 @@ it('戻ると前の文書を、離れたときのスクロール位置ととも�
   const visited = visit(visit(startHistory(page('a.md')), page('b.md'), 120), page('c.md'), 300);
 
   const back = goBack(visited, 40);
-  expect(back.current).toEqual({ destination: page('b.md'), scrollTop: 300 });
-  expect(goBack(back, 310).current).toEqual({ destination: page('a.md'), scrollTop: 120 });
-  expect(goForward(back, 310).current).toEqual({ destination: page('c.md'), scrollTop: 40 });
+  expect(back.current).toEqual({ place: page('b.md'), scrollTop: 300 });
+  expect(goBack(back, 310).current).toEqual({ place: page('a.md'), scrollTop: 120 });
+  expect(goForward(back, 310).current).toEqual({ place: page('c.md'), scrollTop: 40 });
 });
 
 it('戻ったあとに別の文書へ移ると、進む先が無くなる', () => {
   const back = goBack(visit(startHistory(page('a.md')), page('b.md'), 0), 0);
   const moved = visit(back, page('c.md'), 0);
 
-  expect(goForward(moved, 0).current.destination).toEqual(page('c.md'));
-  expect(goBack(moved, 0).current.destination).toEqual(page('a.md'));
+  expect(goForward(moved, 0).current.place).toEqual(page('c.md'));
+  expect(goBack(moved, 0).current.place).toEqual(page('a.md'));
 });
 
 it('最初の文書より前へは戻らない', () => {
@@ -31,13 +31,34 @@ it('2 つ前の位置へ一度に移っても、移った先・途中・移る�
   const visited = visit(visit(startHistory(page('a.md')), page('b.md'), 120), page('c.md'), 300);
 
   const atFirst = travelTo(visited, 0, 40);
-  expect(atFirst?.current).toEqual({ destination: page('a.md'), scrollTop: 120 });
-  expect(atFirst && goForward(atFirst, 0).current).toEqual({ destination: page('b.md'), scrollTop: 300 });
-  expect(atFirst && travelTo(atFirst, 2, 0)?.current).toEqual({ destination: page('c.md'), scrollTop: 40 });
+  expect(atFirst?.current).toEqual({ place: page('a.md'), scrollTop: 120 });
+  expect(atFirst && goForward(atFirst, 0).current).toEqual({ place: page('b.md'), scrollTop: 300 });
+  expect(atFirst && travelTo(atFirst, 2, 0)?.current).toEqual({ place: page('c.md'), scrollTop: 40 });
 });
 
 it('履歴に無い位置へは移らない', () => {
   expect(travelTo(startHistory(page('a.md')), 1, 0)).toBeNull();
+});
+
+describe('図から本文に戻る', () => {
+  const figure = (kind: Figure['kind'], path: string): Figure => ({ kind, path });
+
+  it('図を続けて見たあとでも、その文書を読んでいた場所と位置に戻し、図は戻る先に残す', () => {
+    const step: Destination = { kind: 'step', path: 'b.md', number: '3' };
+    const reading = visit(startHistory(page('a.md')), step, 50);
+    const figures = visit(visit(reading, figure('graph', 'b.md'), 120), figure('hierarchy', 'b.md'), 0);
+
+    const left = leaveFigure(figures, 0);
+
+    expect(left.current).toEqual({ place: step, scrollTop: 120 });
+    expect(goBack(left, 120).current.place).toEqual(figure('hierarchy', 'b.md'));
+  });
+
+  it('図から見始めた文書は、前に読んだことがあっても、間にほかの文書を見ていれば、先頭から見せる', () => {
+    const readBefore = visit(startHistory(page('a.md')), page('b.md'), 120);
+
+    expect(leaveFigure(visit(readBefore, figure('graph', 'a.md'), 0), 0).current).toEqual({ place: page('a.md'), scrollTop: null });
+  });
 });
 
 describe('移った先で見せる位置', () => {

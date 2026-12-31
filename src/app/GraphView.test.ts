@@ -178,31 +178,24 @@ describe('文書を移る', () => {
     expect(isWholeGraphOpen()).toBe(false);
   });
 
-  it('一覧から読んでいない文書を開くか、戻るボタンで前の文書へ戻ると、グラフを閉じる', async () => {
+  it('一覧から読んでいない文書を開くと、グラフを閉じる', async () => {
     await click(WHOLE_GRAPH_BUTTON);
+
     await click('aside nav button[title="料金.md"]');
+
     expect([title(), isWholeGraphOpen()]).toEqual(['料金', false]);
-
-    await click(WHOLE_GRAPH_BUTTON);
-    await click('header [aria-label^="戻る"]');
-
-    expect([title(), isWholeGraphOpen()]).toEqual(['小屋を営む', false]);
   });
 
-  it('書き出した HTML で、ブラウザの戻るで前の文書へ戻ると、グラフを閉じる', async () => {
-    await openApp('exportedHtml');
+  it('グラフから文書を開いたあと、戻るボタンで、グラフ、読んでいた文書の順に戻る', async () => {
+    find('main').scrollTop = 120;
     await click(WHOLE_GRAPH_BUTTON);
     await click(dot('UC-2.md'));
-    await click(WHOLE_GRAPH_BUTTON);
-    expect([title(), isWholeGraphOpen()]).toEqual(['宿泊を予約する', true]);
 
-    await act(async () => {
-      const arrived = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
-      window.history.back();
-      await arrived;
-    });
+    await click('header [aria-label^="戻る"]');
+    expect(isWholeGraphOpen()).toBe(true);
+    await click('header [aria-label^="戻る"]');
 
-    expect([title(), isWholeGraphOpen()]).toEqual(['小屋を営む', false]);
+    expect([title(), isWholeGraphOpen(), find('main').scrollTop]).toEqual(['小屋を営む', false, 120]);
   });
 });
 
@@ -660,7 +653,7 @@ describe('全体のグラフで点にポインターを乗せる', () => {
 describe('読んでいる文書のグラフ', () => {
   const SWITCH = 'main [aria-label="本文と図の切り替え"]';
   const LOCAL_TEXT_BUTTON = `${SWITCH} button:first-child`;
-  const LOCAL_GRAPH_BUTTON = `${SWITCH} button:nth-child(2)`;
+  const LOCAL_GRAPH_BUTTON = `${SWITCH} button:last-child`;
   const LOCAL_GRAPH = '[aria-label="この文書のつながり"]';
   const isLocalGraphOpen = () => container.querySelector(LOCAL_GRAPH) !== null;
   // jsdom は CSS を当てないので、隠す印の有無だけを見る
@@ -720,18 +713,49 @@ describe('読んでいる文書のグラフ', () => {
     expect(document.activeElement).toBe(find('main'));
   });
 
-  it('点・一覧・戻るボタンのどれで文書を移っても、移った先の本文を表示する', async () => {
+  it.each([
+    ['点', dot('UC-2.md')],
+    ['一覧', 'aside nav button[title="UC-2.md"]'],
+  ])('%sから別の文書を選ぶと、その文書の本文を表示し、戻るボタンで、前の文書のグラフに戻る', async (_, selected) => {
     await click(LOCAL_GRAPH_BUTTON);
-    await click(dot('UC-2.md'));
+
+    await click(selected);
     expect([title(), isLocalGraphOpen()]).toEqual(['宿泊を予約する', false]);
-
-    await click(LOCAL_GRAPH_BUTTON);
-    await click('aside nav button[title="料金.md"]');
-    expect([title(), isLocalGraphOpen()]).toEqual(['料金', false]);
-
-    await click(LOCAL_GRAPH_BUTTON);
     await click('header [aria-label^="戻る"]');
-    expect([title(), isLocalGraphOpen()]).toEqual(['宿泊を予約する', false]);
+
+    expect([title(), isLocalGraphOpen()]).toEqual(['小屋を営む', true]);
+  });
+
+  it('「本文」に戻ると、グラフにする前に読んでいた位置から読め、戻るボタンで、もう一度グラフを見られる', async () => {
+    find('main').scrollTop = 120;
+    await click(LOCAL_GRAPH_BUTTON);
+    // 本文が隠れると、ブラウザは、スクロールできる高さに合わせて位置を縮める
+    find('main').scrollTop = 0;
+
+    await click(LOCAL_TEXT_BUTTON);
+    expect([isLocalGraphOpen(), find('main').scrollTop]).toEqual([false, 120]);
+    await click('header [aria-label^="戻る"]');
+
+    expect(isLocalGraphOpen()).toBe(true);
+  });
+
+  it('選ばれている「グラフ」をもう一度押しても、戻る先を増やさない', async () => {
+    await click(LOCAL_GRAPH_BUTTON);
+    await click(LOCAL_GRAPH_BUTTON);
+
+    await click('header [aria-label^="戻る"]');
+
+    expect(isLocalGraphOpen()).toBe(false);
+  });
+
+  it('文書の中を探す欄を開いたまま、戻るボタンでグラフに戻ると、欄を閉じる', async () => {
+    await click(LOCAL_GRAPH_BUTTON);
+    await click(LOCAL_TEXT_BUTTON);
+    await press('f', { metaKey: true });
+
+    await click('header [aria-label^="戻る"]');
+
+    expect([isLocalGraphOpen(), container.querySelector('search')]).toEqual([true, null]);
   });
 
   it('題名の下から、同じ文書のステップへのリンクをたどると、本文に戻る', async () => {

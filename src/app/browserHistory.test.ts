@@ -120,6 +120,45 @@ it('書き出した HTML で、URL の # の後ろを、閉じた枝の中の拡
   expect(isBranchOpen()).toBe(true);
 });
 
+it.each([
+  ['グラフ', 'graph', '[aria-label="この文書のつながり"]'],
+  ['階層', 'hierarchy', '[aria-label="全体の階層"]'],
+  ['全体グラフ', 'whole-graph', '[aria-label="文書のつながり"]'],
+])('書き出した HTML で「%s」を押すと URL がそれを指し、その URL で開くと、同じ文書の同じ図を見せる', async (label, view, figure) => {
+  const linked = createMemorySource({
+    rootPath: null,
+    coverage: 'directory',
+    files: [
+      { path: 'UC-010.md', text: '# UC-010: 荷上げを頼む' },
+      { path: 'UC-020.md', text: '# UC-020: 小屋を営む\n\n## 主成功シナリオ\n\n1. [UC-021](UC-021.md)' },
+      { path: 'UC-021.md', text: '# UC-021: 薪を割る\n\n## 主成功シナリオ\n\n1. 割る。' },
+    ],
+    unloaded: [],
+  });
+  const open = async () => {
+    root = createRoot(document.body.appendChild(document.createElement('div')));
+    await act(async () => root.render(createElement(App, { source: linked, host: 'exportedHtml' })));
+  };
+  await open();
+  await openFromList('UC-020小屋を営む');
+  await act(async () => [...document.querySelectorAll('button')].find(({ textContent }) => textContent === label)?.click());
+  expect(window.location.hash).toBe(`#UC-020.md?view=${view}`);
+
+  await act(async () => root.unmount());
+  window.history.replaceState(null, '', window.location.hash);
+  await open();
+
+  expect([title(), document.querySelector(figure) !== null]).toEqual(['小屋を営む', true]);
+});
+
+it('書き出した HTML を、上位も下位も無い UC の階層を指す URL で開くと、その UC の本文を見せる', async () => {
+  window.history.replaceState(null, '', '#UC-010.md?view=hierarchy');
+
+  await openApp('exportedHtml');
+
+  expect([title(), document.querySelector('main [aria-pressed="true"]')?.textContent]).toEqual(['荷上げを頼む', '本文']);
+});
+
 it('書き出した HTML を読み込み直したあとは、ブラウザの履歴のいまの位置が指していた文書を開き、履歴を積み増さない', async () => {
   window.history.replaceState({ session: 1, position: 1, address: UC_011_ADDRESS }, '');
   const length = window.history.length;

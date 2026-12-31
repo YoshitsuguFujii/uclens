@@ -10,7 +10,7 @@ import { DocumentView } from './DocumentView';
 import { FindBar } from './FindBar';
 import { LocalGraph, WholeGraph } from './GraphView';
 import { HierarchyView } from './HierarchyView';
-import { arrivalOf, goBack, goForward, startHistory, visit, type History } from './history';
+import { arrivalOf, goBack, goForward, isFigure, leaveFigure, startHistory, visit, type Figure, type History, type Place } from './history';
 import type { Host } from './host';
 import { QuickOpen } from './QuickOpen';
 import { ReaderContext } from './ReaderContext';
@@ -21,7 +21,7 @@ import { shortcutOf, type KeyEnvironment, type Shortcut } from './shortcuts';
 import { Sidebar } from './Sidebar';
 import { toggled } from './toggled';
 import { TopBar } from './TopBar';
-import { destinationInBrowser, useBrowserHistory } from './useBrowserHistory';
+import { placeInBrowser, useBrowserHistory } from './useBrowserHistory';
 import { UseCasePage } from './UseCasePage';
 import type { DocumentPane, PaneChoice } from './ViewSwitch';
 import { useFindInPage } from './useFindInPage';
@@ -29,31 +29,27 @@ import { useReadingSettings } from './useReadingSettings';
 
 const RESIZES = { largerText: 'larger', smallerText: 'smaller', defaultText: 'reset' } as const;
 
-type GraphKind = 'whole' | Exclude<DocumentPane, 'text'>;
-
 /** children は、本文の上に出す知らせ。 */
 type ReaderProps = { workspace: Workspace; entryPath: string; host: Host; onExport: (() => void) | null; children: ReactNode };
 
 export function Reader({ workspace, entryPath, host, onExport, children }: ReaderProps) {
   const usesBrowserHistory = host === 'exportedHtml';
-  const [history, setHistory] = useState(() => startHistory((usesBrowserHistory ? destinationInBrowser() : null) ?? topOf(entryPath)));
+  const [history, setHistory] = useState(() => startHistory((usesBrowserHistory ? placeInBrowser() : null) ?? topOf(entryPath)));
   const [view, setView] = useState<ScenarioView>('flow');
-  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(() => new Set(branchesToOpen(history.current.destination)));
+  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(() => new Set(branchesIn(history.current.place)));
   const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState(NO_FILTER);
   const [openPanel, setOpenPanel] = useState<'quickOpen' | 'readingMenu' | null>(null);
-  const [openedGraph, setOpenedGraph] = useState<{ kind: GraphKind; openedAt: History } | null>(null);
   const [readingSettings, setReadingSettings] = useReadingSettings();
   const main = useRef<HTMLElement>(null);
   const keyEnvironment = { host, isMac: navigator.userAgent.includes('Mac') };
 
-  const { path } = history.current.destination;
+  const { place } = history.current;
+  const { path } = place;
   const document = findDocument(workspace, path);
-  // 文書を移ると履歴が変わるので、どの移り方でもグラフは閉じる
-  const chosenGraph = openedGraph?.openedAt === history ? openedGraph.kind : null;
-  const isWholeGraphOpen = chosenGraph === 'whole';
+  const isWholeGraphOpen = place.kind === 'wholeGraph';
   const isInHierarchy = hasHierarchy(workspace.relations, path);
-  const shownPane = paneOf(document ? chosenGraph : null, isInHierarchy);
+  const shownPane = document ? paneOf(place, isInHierarchy) : 'text';
   const openBranch = useCallback((key: string) => setOpenBranches((current) => new Set(current).add(key)), []);
   const find = useFindInPage(main, (id) => openBranch(branchKey(path, id)));
 
@@ -63,13 +59,15 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
     const arrival = arrivalOf(history);
     if (arrival.kind === 'restore') main.current.scrollTop = arrival.scrollTop;
     else if (!reveal(main.current, arrival.destination) && arrival.whenNotFound === 'top') main.current.scrollTop = 0;
+    if (isFigure(history.current.place)) return;
     // 検索の欄を使いながら移ったときは、続けて次の一致へ移れるように、欄にフォーカスを残す
     if (!(main.current.ownerDocument.activeElement instanceof HTMLInputElement)) main.current.focus({ preventScroll: true });
   }, [history]);
 
-  const closeGraph = useCallback(() => {
+  const showText = useCallback(() => {
+    const leavingScrollTop = main.current?.scrollTop ?? 0;
     // 本文の inert が外れてからでないと、フォーカスを移せない
-    flushSync(() => setOpenedGraph(null));
+    flushSync(() => setHistory((current) => (isFigure(current.current.place) ? leaveFigure(current, leavingScrollTop) : current)));
     main.current?.focus({ preventScroll: true });
   }, []);
 
@@ -82,36 +80,38 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
     };
     const openDocument = (selected: string) => {
       if (selected !== path) navigate(topOf(selected));
-      else closeGraph();
+      else showText();
     };
     return { workspace, navigate, openDocument, filter, setFilter };
-  }, [workspace, view, openBranch, filter, path, closeGraph]);
+  }, [workspace, view, openBranch, filter, path, showText]);
 
   const closePanel = useCallback(() => {
     setOpenPanel(null);
     main.current?.focus({ preventScroll: true });
   }, []);
 
+  const arrive = (next: History) => {
+    if (isFigure(next.current.place)) find.close();
+    setHistory(next);
+  };
+
   useBrowserHistory(usesBrowserHistory, history, topOf(entryPath), main, (arrived: History) => {
-    branchesToOpen(arrived.current.destination).forEach(openBranch);
-    setHistory(arrived);
+    branchesIn(arrived.current.place).forEach(openBranch);
+    arrive(arrived);
   });
 
   const travel = (step: -1 | 1) => {
     // ブラウザの履歴を動かすと、その知らせを受けて、こちらの履歴も同じ位置へ移る
     if (usesBrowserHistory) return window.history.go(step);
     const leavingScrollTop = main.current?.scrollTop ?? 0;
-    setHistory((current) => (step < 0 ? goBack : goForward)(current, leavingScrollTop));
+    arrive((step < 0 ? goBack : goForward)(history, leavingScrollTop));
   };
   const openFind = () => {
     setOpenPanel(null);
-    setOpenedGraph(null);
+    showText();
     find.open();
   };
-  const openGraph = (kind: GraphKind) => {
-    find.close();
-    setOpenedGraph({ kind, openedAt: history });
-  };
+  const showFigure = (kind: Figure['kind']) => arrive(visit(history, { kind, path }, main.current?.scrollTop ?? 0));
   useShortcuts(keyEnvironment, (shortcut) => {
     // 欄を開いたまま移ると、本文へフォーカスが移り、欄に文字を打てなくなる
     if (openPanel === 'quickOpen' && shortcut !== 'find') return;
@@ -134,14 +134,18 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
 
   const pane: PaneChoice = {
     shown: shownPane,
-    show: (selected) => (selected === 'text' ? closeGraph() : openGraph(selected)),
+    show: (selected) => {
+      if (selected === shownPane) return;
+      if (selected === 'text') showText();
+      else showFigure(selected);
+    },
     hasHierarchy: isInHierarchy,
   };
 
   return (
     <ReaderContext value={context}>
       <div className="flex h-full print:block">
-        <Sidebar currentPath={path} host={host} isWholeGraphOpen={isWholeGraphOpen} onOpenWholeGraph={() => openGraph('whole')} onCloseWholeGraph={closeGraph} />
+        <Sidebar currentPath={path} host={host} isWholeGraphOpen={isWholeGraphOpen} onOpenWholeGraph={() => showFigure('wholeGraph')} onCloseWholeGraph={showText} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
             document={document}
@@ -191,14 +195,14 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
               {shownPane !== 'text' && (
                 <div className="relative -mx-7 min-h-80 flex-1 print:hidden">
                   {shownPane === 'graph' ? (
-                    <LocalGraph currentPath={path} isBehindPanel={openPanel !== null} onClose={closeGraph} />
+                    <LocalGraph currentPath={path} isBehindPanel={openPanel !== null} onClose={showText} />
                   ) : (
-                    <HierarchyView currentPath={path} isBehindPanel={openPanel !== null} onClose={closeGraph} />
+                    <HierarchyView currentPath={path} isBehindPanel={openPanel !== null} onClose={showText} />
                   )}
                 </div>
               )}
             </main>
-            {isWholeGraphOpen && <WholeGraph currentPath={path} isBehindPanel={openPanel !== null} onClose={closeGraph} />}
+            {isWholeGraphOpen && <WholeGraph currentPath={path} isBehindPanel={openPanel !== null} onClose={showText} />}
             {find.isOpen && <FindBar find={find} isBehindPanel={openPanel !== null} />}
           </div>
         </div>
@@ -208,10 +212,14 @@ export function Reader({ workspace, entryPath, host, onExport, children }: Reade
   );
 }
 
-/** 開いている間に上位・下位の関係が無くなると、見せる階層も無くなる。 */
-function paneOf(chosenGraph: GraphKind | null, isInHierarchy: boolean): DocumentPane {
-  if (chosenGraph === 'graph') return 'graph';
-  return chosenGraph === 'hierarchy' && isInHierarchy ? 'hierarchy' : 'text';
+/** 上位・下位の関係が無い UC の階層を指す場所では、見せる階層が無いので、本文を見せる。 */
+function paneOf({ kind }: Place, isInHierarchy: boolean): DocumentPane {
+  if (kind === 'graph') return 'graph';
+  return kind === 'hierarchy' && isInHierarchy ? 'hierarchy' : 'text';
+}
+
+function branchesIn(place: Place): string[] {
+  return isFigure(place) ? [] : branchesToOpen(place);
 }
 
 function useShortcuts(environment: KeyEnvironment, run: (shortcut: Shortcut) => void) {
