@@ -51,7 +51,7 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
           <button
             type="button"
             aria-pressed={isWholeGraphOpen}
-            className="flex h-6 items-center gap-1 rounded-md border border-line bg-surface px-2 text-xs text-muted hover:bg-hover aria-pressed:bg-selected aria-pressed:text-ink"
+            className="flex h-6 items-center gap-1 rounded-md border border-line bg-surface px-2 text-xs whitespace-nowrap text-muted hover:bg-hover aria-pressed:bg-selected aria-pressed:text-ink"
             onClick={isWholeGraphOpen ? onCloseWholeGraph : onOpenWholeGraph}
           >
             <GraphIcon />

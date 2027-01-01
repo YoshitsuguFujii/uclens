@@ -3,6 +3,8 @@ use super::{MenuNames, Messages};
 pub const MESSAGES: Messages = Messages {
     language: "en",
 
+    with_location: |text, location| format!("{text}: {location}"),
+
     nothing_opened: "Nothing is open. Run uclens <directory> in Terminal",
     not_found: "Not found",
     no_permission_to_read: "You do not have permission to read this",

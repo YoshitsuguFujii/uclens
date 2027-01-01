@@ -1,6 +1,7 @@
 import type { UnparsedReason } from '../core/model';
+import { pluralIn } from './pluralIn';
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const plural = pluralIn('en');
 
 export const en = {
   useCases: 'Use cases',
@@ -14,6 +15,7 @@ export const en = {
   inParentheses: (text: string) => ` (${text})`,
   list: (items: string[]) => items.join(', '),
   fieldLabel: (labelInDocument: string) => `${labelInDocument}:`,
+  withLocation: (text: string, location: string) => `${text}: ${location}`,
 
   nothingOpened: {
     title: 'No location to read was given',

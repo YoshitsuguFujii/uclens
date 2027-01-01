@@ -15,7 +15,7 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 
 It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese.
 
-Its own buttons, menus, and messages are also in English and Japanese. The app follows the language set in macOS, an exported HTML file follows the browser, and the commands in the terminal follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set. The app and the HTML file pick the first of your preferred languages that they support, and use English when they support none of them. The commands use the language of the locale, or English when they do not support it.
+Its own buttons, menus, and messages are in English, Japanese, Chinese (Simplified and Traditional), Korean, Spanish, French, German, and Portuguese. The app follows the language set in macOS, an exported HTML file follows the browser, and the commands in the terminal follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set. The app and the HTML file pick the first of your preferred languages that they support, and use English when they support none of them. The commands are in English and Japanese only, and use English for any other locale.
 
 ## Install
 
@@ -199,7 +199,7 @@ examples/      Samples to try, in English and Japanese
 fixtures/      Fictional use cases in Japanese, for tests and development
 ```
 
-To add a display language, add its text to `src/messages/`, `src-tauri/src/messages/`, `cli/uclens`, and `scripts/install.sh`, and its code to `src-tauri/Info.plist` and to `language()` in the two scripts.
+To add a display language, add a file with its text to `src/messages/` and to `src-tauri/src/messages/`. Then register it in `MESSAGES` in `src/messages/messages.ts`, in `ALL` in `src-tauri/src/messages/mod.rs`, and in `src-tauri/Info.plist`. For a language with characters that the Japanese font lacks, also add its font to `src/index.css`. The commands in the terminal (`cli/uclens`, `scripts/install.sh`, and `uclens export`) stay in English and Japanese.
 
 ## License
 

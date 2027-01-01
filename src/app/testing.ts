@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { NO_FILTER } from '../core/filter';
 import type { ScenarioView } from '../core/scenario';
 import { buildWorkspace, type Workspace } from '../core/workspace';
-import { MESSAGES } from '../messages/messages';
+import { MESSAGES, type Language } from '../messages/messages';
 import { MessagesContext } from './MessagesContext';
 import { ReaderContext } from './ReaderContext';
 import { UseCasePage } from './UseCasePage';
@@ -24,9 +24,9 @@ export function renderUseCase(
   return renderInReader(workspace, page);
 }
 
-export function renderInReader(workspace: Workspace, content: ReactNode): string {
+export function renderInReader(workspace: Workspace, content: ReactNode, language: Language = 'ja'): string {
   const reader = createElement(ReaderContext, { value: { workspace, navigate: () => {}, openDocument: () => {}, filter: NO_FILTER, setFilter: () => {} } }, content);
-  return renderToStaticMarkup(createElement(MessagesContext, { value: MESSAGES.ja }, reader));
+  return renderToStaticMarkup(createElement(MessagesContext, { value: MESSAGES[language] }, reader));
 }
 
 /** jsdom はレイアウトをしないので、範囲の位置はどれも 0 とする。 */

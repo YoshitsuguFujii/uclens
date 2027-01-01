@@ -20,8 +20,8 @@ pub struct Omitted {
 impl Omitted {
     /// アプリのダイアログは途中で切るので、サイドバーに出ない outside_root を先に並べる。
     pub fn notices(&self, messages: &Messages) -> Vec<String> {
-        let unreadable = self.unreadable.iter().map(|path| format!("{}: {path}", messages.omitted_as_unreadable));
-        let outside_root = self.outside_root.iter().map(|path| format!("{}: {path}", messages.omitted_as_outside_root));
+        let unreadable = self.unreadable.iter().map(|path| (messages.with_location)(messages.omitted_as_unreadable, path));
+        let outside_root = self.outside_root.iter().map(|path| (messages.with_location)(messages.omitted_as_outside_root, path));
         outside_root.chain(unreadable).collect()
     }
 }
@@ -95,7 +95,7 @@ fn replace_file(output: &Path, text: &str) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::messages::{EN, JA};
+    use crate::messages::{EN, FR, JA, ZH_HANS};
     use serde_json::{Value, json};
     use std::os::unix::fs::{PermissionsExt, symlink};
     use std::path::PathBuf;
@@ -277,6 +277,23 @@ mod tests {
                 "Not included in the HTML because it links outside the open location: 共有.md",
                 "Not included in the HTML because it could not be read: 壊れた.md"
             ]
+        );
+    }
+
+    #[test]
+    fn 知らせは_フランス語と中国語では_理由と場所を_その言語の句読点でつなぐ() {
+        let omitted = Omitted { unreadable: vec!["a.md".to_owned()], outside_root: vec!["b.md".to_owned()] };
+
+        assert_eq!(
+            omitted.notices(&FR),
+            [
+                "Non inclus dans le HTML, car le lien mène en dehors de l’emplacement ouvert\u{a0}: b.md",
+                "Non inclus dans le HTML, car la lecture a échoué\u{a0}: a.md"
+            ]
+        );
+        assert_eq!(
+            omitted.notices(&ZH_HANS),
+            ["链接指向打开的位置之外，因此未收录在HTML中：b.md", "无法读取，因此未收录在HTML中：a.md"]
         );
     }
 

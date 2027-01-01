@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { WorkspaceSnapshot } from '../core/snapshot';
 import { buildWorkspace } from '../core/workspace';
+import type { Language } from '../messages/messages';
 import { Markdown } from './Markdown';
 import { renderInReader } from './testing';
 
@@ -10,13 +11,13 @@ type Place = Pick<WorkspaceSnapshot, 'rootPath' | 'unloaded'>;
 const IN_APP: Place = { rootPath: '/work/use-cases', unloaded: [] };
 const IN_EXPORTED_HTML: Place = { rootPath: null, unloaded: [] };
 
-function markOf(href: string, place: Place) {
+function markOf(href: string, place: Place, language?: Language) {
   const source = `[a](${href})`;
   const files = [{ path: 'README.md', text: source }, { path: 'hut/UC-001.md', text: '# UC-001: 小屋を開ける' }];
   const workspace = buildWorkspace({ coverage: 'directory', files, ...place });
   const [document] = workspace.plainDocuments;
   if (!document) throw new Error('文書として読めていない');
-  const html = renderInReader(workspace, createElement(Markdown, { source, document }));
+  const html = renderInReader(workspace, createElement(Markdown, { source, document }), language);
   return {
     title: html.match(/title="([^"]*)"/)?.[1],
     label: html.match(/<small[^>]*>([^<]*)/)?.[1],
@@ -48,5 +49,13 @@ describe('開けないリンクの印と説明', () => {
     for (const place of [IN_APP, IN_EXPORTED_HTML]) {
       expect(markOf(href, place)).toEqual({ title: `${explanation}: ${href}`, label, isShownAsBad: false });
     }
+  });
+
+  it.each<[Language, string]>([
+    ['fr', 'Le fichier lié n’existe pas\u00a0: images/a.png'],
+    ['zh-Hans', '链接的文件不存在：images/a.png'],
+    ['zh-Hant', '連結的檔案不存在：images/a.png'],
+  ])('説明とリンク先を、画面の言語の句読点でつなぐ: %s', (language, title) => {
+    expect(markOf('images/a.png', IN_APP, language).title).toBe(title);
   });
 });

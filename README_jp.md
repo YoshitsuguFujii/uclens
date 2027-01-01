@@ -15,7 +15,7 @@
 
 元の Markdown は書き換えない。外部とも通信しない。
 
-画面・メニュー・知らせは、日本語と英語で出る。アプリは macOS の言語、書き出した HTML はブラウザの言語、ターミナルのコマンドはロケール（`LC_ALL`・`LC_MESSAGES`・`LANG` の順。無ければ macOS の言語）に合わせる。アプリと HTML は、優先する言語のうち対応している最初の言語で出し、どれにも対応していなければ英語で出す。コマンドは、ロケールの言語に対応していなければ英語で出す。
+画面・メニュー・知らせは、日本語・英語・中国語（簡体字と繁体字）・韓国語・スペイン語・フランス語・ドイツ語・ポルトガル語で出る。アプリは macOS の言語、書き出した HTML はブラウザの言語、ターミナルのコマンドはロケール（`LC_ALL`・`LC_MESSAGES`・`LANG` の順。無ければ macOS の言語）に合わせる。アプリと HTML は、優先する言語のうち対応している最初の言語で出し、どれにも対応していなければ英語で出す。コマンドは日本語と英語だけで、ほかのロケールでは英語で出す。
 
 ## 入れ方
 
@@ -199,7 +199,7 @@ examples/      試すためのサンプル（日本語と英語）
 fixtures/      架空の UC（日本語）。テストと開発に使う
 ```
 
-表示する言語を足すときは、`src/messages/`・`src-tauri/src/messages/`・`cli/uclens`・`scripts/install.sh` に文言を、`src-tauri/Info.plist` と、2 つのスクリプトの `language()` に言語のコードを足す。
+表示する言語を足すときは、`src/messages/` と `src-tauri/src/messages/` に文言のファイルを 1 つずつ足し、`src/messages/messages.ts` の `MESSAGES`、`src-tauri/src/messages/mod.rs` の `ALL`、`src-tauri/Info.plist` に登録する。日本語の書体に無い字を使う言語は、`src/index.css` にその言語の書体も足す。ターミナルのコマンド（`cli/uclens`・`scripts/install.sh`・`uclens export`）は、日本語と英語のままにする。
 
 ## ライセンス
 
