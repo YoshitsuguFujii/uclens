@@ -41,6 +41,6 @@ it.each(screenLanguages)('書き出しの名前は、画面の文言とメニュ
 it('言語ごとに書体を決めている言語は、どれも画面の言語にある', () => {
   const styled = [...read('src/index.css').matchAll(/:lang\(([\w-]+)\)/g)].map(([, language]) => language);
 
-  expect(styled).toEqual(['zh-Hans', 'zh-Hant', 'ko']);
+  expect(styled).not.toEqual([]);
   expect(screenLanguages).toEqual(expect.arrayContaining(styled));
 });

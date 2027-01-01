@@ -141,7 +141,7 @@ export const de: Messages = {
   blockedLinks: {
     outside: { label: 'Außerhalb', explanation: 'Liegt außerhalb des geladenen Orts und kann daher nicht geöffnet werden' },
     missing: { label: 'Defekter Link', explanation: 'Die verlinkte Datei existiert nicht' },
-    unverifiable: { label: 'Nicht enthalten', explanation: 'Ist nicht in diesem HTML enthalten oder als absoluter Pfad angegeben und kann daher nicht geöffnet werden' },
+    unverifiable: { label: 'Nicht enthalten', explanation: 'Ist als absoluter Pfad angegeben oder nicht in diesem HTML enthalten und kann daher nicht geöffnet werden' },
     external: { label: 'Extern', explanation: 'Externe Seiten werden nicht geöffnet' },
   },
   unavailableLink: 'Nicht verfügbar',
