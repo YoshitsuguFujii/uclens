@@ -133,7 +133,7 @@ it('英語で開くと、一覧・本文・図・探す欄・設定のどれに�
   expect(japaneseTexts()).toEqual([]);
 });
 
-it('読み込んだ場所の名前が分からなければ、スコープに、表示する言語の決まった名前を出す', async () => {
+it('英語で開き、文書の場所からも読み込んだ場所からもスコープの名前が決まらなければ、スコープに、英語の決まった名前を出す', async () => {
   await open(loaded([{ path: 'UC-1.md', text: '# UC-1: Read a book\n\n- Primary actor: Member' }], [], null), 'en');
   await click('main header button[aria-expanded]');
   await press('p');
@@ -146,7 +146,7 @@ it('読み込んだ場所の名前が分からなければ、スコープに、�
   expect(textOf('[role="dialog"] li')).toContain('Use cases');
 });
 
-it('読む場所や文書が無いとき、読み込めなかったとき、渡された場所を開けなかったときの知らせも、英語で出す', async () => {
+it('英語で開くと、読む場所や文書が無いとき・読み込めなかったとき・渡された場所を開けなかったときの知らせを、英語で出す', async () => {
   const texts: string[] = [];
   const show = async (key: string, result: LoadResult) => {
     await act(async () => root.unmount());
@@ -170,7 +170,7 @@ it('読む場所や文書が無いとき、読み込めなかったとき、渡�
   expect(container.querySelector('[role="alert"]')?.textContent).toBe('Could not open the location you gave. The current location is still shown (Not found: docs)Close');
 });
 
-it('日本語で開くと、日本語の文言を出す', async () => {
+it('日本語で開くと、ページの言語の指定を日本語にし、開けないリンクと画像の印を日本語で出す', async () => {
   await open(loaded(LIBRARY, UNLOADED), 'ja');
 
   expect(document.documentElement.lang).toBe('ja');

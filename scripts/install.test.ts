@@ -182,7 +182,9 @@ describe.runIf(process.platform === 'darwin')('コマンドと install.sh が出
     ['LC_ALL は、LC_MESSAGES より先に効く', { LC_ALL: 'en_US.UTF-8', LC_MESSAGES: 'ja_JP.UTF-8' }, {}, inEnglish],
     ['空の LC_ALL は、無いものとする', { LC_ALL: '', LANG: 'ja_JP.UTF-8' }, {}, inJapanese],
     ['OS の言語が日本語でも、ロケールが対応していない言語なら、英語', { LANG: 'fr_FR.UTF-8' }, { system: ['ja-JP'] }, inEnglish],
+    ['地域の無いロケールも、同じ言語とみなす', { LANG: 'ja' }, {}, inJapanese],
     ['ロケールが無ければ、OS の言語', {}, { system: ['fr-FR', 'ja-JP', 'en-US'] }, inJapanese],
+    ['ロケールが無く、OS の言語で英語が日本語より先なら、英語', {}, { system: ['en-US', 'ja-JP'] }, inEnglish],
     ['ロケールが無く、アプリだけに選んだ言語があれば、OS の言語より先に使う', {}, { system: ['ja-JP'], app: ['en-US'] }, inEnglish],
     ['ロケールも OS の言語も分からなければ、英語', {}, {}, inEnglish],
   ])('%s', (_, variables, macLanguages, expected) => {

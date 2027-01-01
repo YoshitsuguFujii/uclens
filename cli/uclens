@@ -61,7 +61,7 @@ USAGE
 fail() {
   status=$1
   shift
-  echo "uclens: $(message "$@")" >&2
+  printf '%s\n' "uclens: $(message "$@")" >&2
   exit "$status"
 }
 

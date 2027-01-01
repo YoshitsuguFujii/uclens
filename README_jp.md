@@ -15,7 +15,7 @@
 
 元の Markdown は書き換えない。外部とも通信しない。
 
-画面・メニュー・知らせは、日本語と英語で出る。アプリは macOS の言語、書き出した HTML はブラウザの言語、ターミナルのコマンドはロケール（`LANG`。無ければ macOS の言語）に合わせる。ほかの言語では英語で出る。
+画面・メニュー・知らせは、日本語と英語で出る。アプリは macOS の言語、書き出した HTML はブラウザの言語、ターミナルのコマンドはロケール（`LC_ALL`・`LC_MESSAGES`・`LANG` の順。無ければ macOS の言語）に合わせる。アプリと HTML は、優先する言語のうち対応している最初の言語で出し、どれにも対応していなければ英語で出す。コマンドは、ロケールの言語に対応していなければ英語で出す。
 
 ## 入れ方
 
@@ -199,7 +199,7 @@ examples/      試すためのサンプル（日本語と英語）
 fixtures/      架空の UC（日本語）。テストと開発に使う
 ```
 
-表示する言語を足すときは、`src/messages/`・`src-tauri/src/messages/`・`cli/uclens`・`scripts/install.sh` に文言を、`src-tauri/Info.plist` に言語のコードを足す。
+表示する言語を足すときは、`src/messages/`・`src-tauri/src/messages/`・`cli/uclens`・`scripts/install.sh` に文言を、`src-tauri/Info.plist` と、2 つのスクリプトの `language()` に言語のコードを足す。
 
 ## ライセンス
 

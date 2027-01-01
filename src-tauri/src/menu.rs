@@ -12,7 +12,7 @@ use crate::{MAIN_WINDOW, escape_controls};
 
 const EXPORT_HTML: &str = "export-html";
 
-/// 並びと役割は、Tauri の `Menu::default` と同じ。既定の名前は、起動のしかたで変わるアプリの名前を含むので、
+/// ファイルに書き出しの項目を足すほかは、並びと役割は Tauri の `Menu::default` と同じ。既定の名前は、起動のしかたで変わるアプリの名前を含むので、
 /// 作ってから名前を見分けて訳すのではなく、訳した名前で作る。
 pub fn build(app: &AppHandle, messages: &Messages) -> tauri::Result<Menu<Wry>> {
     let names = &messages.menu;
