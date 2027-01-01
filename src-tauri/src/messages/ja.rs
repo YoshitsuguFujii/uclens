@@ -3,6 +3,8 @@ use super::{MenuNames, Messages};
 pub const MESSAGES: Messages = Messages {
     language: "ja",
 
+    with_location: |text, location| format!("{text}: {location}"),
+
     nothing_opened: "何も開いていません。ターミナルで uclens <ディレクトリ> を実行してください",
     not_found: "見つかりません",
     no_permission_to_read: "読む権限がありません",

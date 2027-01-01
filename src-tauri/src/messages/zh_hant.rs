@@ -3,6 +3,8 @@ use super::{MenuNames, Messages};
 pub const MESSAGES: Messages = Messages {
     language: "zh-Hant",
 
+    with_location: |text, location| format!("{text}：{location}"),
+
     nothing_opened: "尚未打開任何內容。請在終端機中執行 uclens <目錄>",
     not_found: "找不到",
     no_permission_to_read: "沒有讀取權限",

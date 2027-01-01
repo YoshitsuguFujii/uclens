@@ -14,6 +14,7 @@ export const pt: Messages = {
   inParentheses: (text) => ` (${text})`,
   list: (items) => items.join(', '),
   fieldLabel: (label) => `${label}:`,
+  withLocation: (text, location) => `${text}: ${location}`,
 
   nothingOpened: {
     title: 'Nenhum local para leitura foi informado',

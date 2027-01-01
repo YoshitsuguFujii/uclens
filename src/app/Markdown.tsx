@@ -130,9 +130,10 @@ function LinkView({ target, children }: { target: LinkTarget; children: ReactNod
 
 function BlockedLinkView({ link, children }: { link: BlockedLink; children: ReactNode }) {
   const isMissing = link.kind === 'missing';
-  const { label, explanation } = describeBlockedLink(link, useMessages());
+  const messages = useMessages();
+  const { label, explanation } = describeBlockedLink(link, messages);
   return (
-    <span title={`${explanation}: ${link.href}`} className="cursor-help">
+    <span title={messages.withLocation(explanation, link.href)} className="cursor-help">
       <span className={`underline underline-offset-3 ${isMissing ? 'text-bad decoration-wavy' : 'text-muted decoration-dashed'}`}>
         {children}
       </span>

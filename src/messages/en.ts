@@ -15,6 +15,7 @@ export const en = {
   inParentheses: (text: string) => ` (${text})`,
   list: (items: string[]) => items.join(', '),
   fieldLabel: (labelInDocument: string) => `${labelInDocument}:`,
+  withLocation: (text: string, location: string) => `${text}: ${location}`,
 
   nothingOpened: {
     title: 'No location to read was given',

@@ -14,6 +14,8 @@ pub struct Messages {
     /// `language_of` が返す形の言語（ja-JP なら ja、zh-TW なら zh-Hant）。画面へも、この値を渡す。
     pub language: &'static str,
 
+    pub with_location: fn(&str, &str) -> String,
+
     pub nothing_opened: &'static str,
     pub not_found: &'static str,
     pub no_permission_to_read: &'static str,
@@ -127,7 +129,13 @@ fn os_languages() -> Vec<String> {
 #[cfg(test)]
 pub use en::MESSAGES as EN;
 #[cfg(test)]
+pub use fr::MESSAGES as FR;
+#[cfg(test)]
 pub use ja::MESSAGES as JA;
+#[cfg(test)]
+pub use zh_hans::MESSAGES as ZH_HANS;
+#[cfg(test)]
+pub use zh_hant::MESSAGES as ZH_HANT;
 
 #[cfg(test)]
 mod tests {

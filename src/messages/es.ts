@@ -14,6 +14,7 @@ export const es: Messages = {
   inParentheses: (text) => ` (${text})`,
   list: (items) => items.join(', '),
   fieldLabel: (label) => `${label}:`,
+  withLocation: (text, location) => `${text}: ${location}`,
 
   nothingOpened: {
     title: 'No se ha indicado ninguna ubicación para leer',

@@ -58,7 +58,7 @@ impl From<io::Error> for WriteFailure {
 
 impl Failure {
     pub fn describe(&self, messages: &Messages) -> String {
-        let at = |reason: &str, path: &Path| format!("{reason}: {}", path.display());
+        let at = |reason: &str, path: &Path| (messages.with_location)(reason, &path.display().to_string());
         match self {
             Self::NothingOpened => messages.nothing_opened.to_owned(),
             Self::Unreadable(path, reason) => at(&reason.describe(messages), path),
@@ -99,7 +99,7 @@ impl WriteFailure {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::messages::{EN, JA};
+    use crate::messages::{EN, FR, JA, ZH_HANS, ZH_HANT};
 
     #[test]
     fn 失敗の理由を_それぞれの言語の文にし_場所があれば後ろに添える() {
@@ -177,5 +177,14 @@ mod tests {
             assert_eq!(failure.describe(&JA), japanese);
             assert_eq!(failure.describe(&EN), english);
         }
+    }
+
+    #[test]
+    fn フランス語と中国語では_理由と場所を_その言語の句読点でつなぐ() {
+        let failure = Failure::NotMarkdown(PathBuf::from("docs/a.txt"));
+
+        assert_eq!(failure.describe(&FR), "Ce n’est pas un fichier Markdown\u{a0}: docs/a.txt");
+        assert_eq!(failure.describe(&ZH_HANS), "不是Markdown文件：docs/a.txt");
+        assert_eq!(failure.describe(&ZH_HANT), "不是Markdown檔案：docs/a.txt");
     }
 }

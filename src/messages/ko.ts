@@ -11,6 +11,7 @@ export const ko: Messages = {
   inParentheses: (text) => `(${text})`,
   list: (items) => items.join(', '),
   fieldLabel: (label) => `${label}:`,
+  withLocation: (text, location) => `${text}: ${location}`,
 
   nothingOpened: {
     title: '읽을 위치가 지정되지 않음',

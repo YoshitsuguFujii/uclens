@@ -15,6 +15,7 @@ export const fr: Messages = {
   inParentheses: (text) => ` (${text})`,
   list: (items) => items.join(', '),
   fieldLabel: (label) => `${label}\u00a0:`,
+  withLocation: (text, location) => `${text}\u00a0: ${location}`,
 
   nothingOpened: {
     title: 'Aucun emplacement à lire n’a été indiqué',

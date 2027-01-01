@@ -3,6 +3,8 @@ use super::{MenuNames, Messages};
 pub const MESSAGES: Messages = Messages {
     language: "ko",
 
+    with_location: |text, location| format!("{text}: {location}"),
+
     nothing_opened: "열려 있는 항목이 없습니다. 터미널에서 uclens <디렉토리> 명령을 실행하십시오",
     not_found: "찾을 수 없음",
     no_permission_to_read: "읽기 권한이 없음",

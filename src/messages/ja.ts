@@ -11,6 +11,7 @@ export const ja: Messages = {
   inParentheses: (text) => `（${text}）`,
   list: (items) => items.join('、'),
   fieldLabel: (label) => `${label}：`,
+  withLocation: (text, location) => `${text}: ${location}`,
 
   nothingOpened: {
     title: '読む場所が渡されていません',

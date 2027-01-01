@@ -11,6 +11,7 @@ export const zhHans: Messages = {
   inParentheses: (text) => `（${text}）`,
   list: (items) => items.join('、'),
   fieldLabel: (label) => `${label}：`,
+  withLocation: (text, location) => `${text}：${location}`,
 
   nothingOpened: {
     title: '未指定要阅读的位置',
