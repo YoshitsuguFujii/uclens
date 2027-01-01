@@ -1,10 +1,21 @@
 import { foldWidthAndCase } from './foldWidthAndCase';
 import { LEVEL_ORDER, type Level } from './model';
-import { normalize, VOCABULARIES, type Vocabulary } from './vocabulary/vocabulary';
+import { JAPANESE_AND_ENGLISH, languageOfLabel, normalize, VOCABULARIES, type Vocabulary } from './vocabulary/vocabulary';
+
+export type WrittenLevel = { label: string; paragraphs: string[] };
 
 /** undecided は、ディレクトリ名からもレベルを決めないように、レベルの語が無い null と分ける。 */
-export function readLevelField(paragraphs: string[]): Level | 'undecided' | null {
-  const phrases = paragraphs.flatMap((paragraph, index) => levelPhrasesIn(beforeExplanation(tokensOf(paragraph), index === 0)));
+export function readLevelField({ label, paragraphs }: WrittenLevel): Level | 'undecided' | null {
+  return readWith(languageOfLabel(label) === 'other' ? ALL_PATTERNS : JAPANESE_AND_ENGLISH_PATTERNS, paragraphs);
+}
+
+/** 英語の項目名は、ほかの言語の UC でも使う（ドイツ語の「Level: Anwenderziel」など）。 */
+export function readForeignLevelUnderEnglishLabel({ label, paragraphs }: WrittenLevel): Level | 'undecided' | null {
+  return languageOfLabel(label) === 'english' ? readWith(ALL_PATTERNS, paragraphs) : null;
+}
+
+function readWith(patterns: Pattern[], paragraphs: string[]): Level | 'undecided' | null {
+  const phrases = paragraphs.flatMap((paragraph, index) => levelPhrasesIn(beforeExplanation(tokensOf(paragraph, patterns), index === 0)));
   const levels = new Set(phrases.flatMap(levelsOf));
   if (levels.size > 1) return 'undecided';
   const [level] = levels;
@@ -12,6 +23,7 @@ export function readLevelField(paragraphs: string[]): Level | 'undecided' | null
 }
 
 type Term = { kind: 'name' | 'metaphor'; level: Level } | { kind: 'conjunction' | 'filler' | 'delimiter' | 'open' | 'close' | 'other' };
+type Pattern = { pattern: RegExp; term: Term };
 /** かっこの記号は、外側の深さとする。 */
 type Token = Term & { word: string; parenthesisDepth: number };
 /** 「要約（雲）」は、名前の「要約」とたとえの「雲」で 1 つ。 */
@@ -47,7 +59,7 @@ function levelPhrasesIn(tokens: Token[]): LevelPhrase[] {
     const nameWords = group.flatMap(({ kind, word }) => (kind === 'name' ? [word] : []));
     const metaphors = levelsIn(group, 'metaphor');
     const previous = phrases.at(-1);
-    // 「要約 / Summary（雲）」は、1 つのレベルを日本語と英語で書いている。「要約 / 要約（雲）」は、違うレベルを並べている
+    // 「要約 / Summary（雲）」は、1 つのレベルを 2 つの言語で書いている。「要約 / 要約（雲）」は、違うレベルを並べている
     if (previous && group[0]?.word === '/' && String(previous.names) === String(names) && !sharesLanguage(previous.nameWords, nameWords)) {
       previous.nameWords.push(...nameWords);
       previous.metaphors.push(...metaphors);
@@ -57,8 +69,11 @@ function levelPhrasesIn(tokens: Token[]): LevelPhrase[] {
 }
 
 function sharesLanguage(words: string[], others: string[]): boolean {
-  const isEnglish = (word: string) => /[a-z]/.test(word);
-  return words.some((word) => others.some((other) => isEnglish(word) === isEnglish(other)));
+  return VOCABULARIES.some((vocabulary) => [words, others].every((side) => side.some((word) => isLevelName(word, vocabulary))));
+}
+
+function isLevelName(word: string, { levelNames }: Vocabulary): boolean {
+  return Object.values(levelNames).flat().some((name) => new RegExp(`^${wordPattern(name)}$`, 'u').test(word));
 }
 
 function levelsOf({ names, metaphors }: LevelPhrase): Level[] {
@@ -89,12 +104,12 @@ function splitBefore(tokens: Token[], isStart: (token: Token) => boolean): Token
   return groups;
 }
 
-function tokensOf(text: string): Token[] {
+function tokensOf(text: string, patterns: Pattern[]): Token[] {
   const tokens: Token[] = [];
   let rest = foldWidthAndCase(text);
   let depth = 0;
   while (rest !== '') {
-    const found = TERMS.find(({ pattern }) => pattern.test(rest));
+    const found = patterns.find(({ pattern }) => pattern.test(rest));
     const [word = ''] = (found?.pattern ?? /^./su).exec(rest) ?? [];
     if (found?.term.kind === 'close') depth = Math.max(0, depth - 1);
     if (found) tokens.push({ ...found.term, word, parenthesisDepth: depth });
@@ -106,12 +121,10 @@ function tokensOf(text: string): Token[] {
 
 const METAPHOR_EMOJI: Record<Level, string> = { highSummary: '☁', summary: '🪁', userGoal: '🌊', subfunction: '🐟', lowSubfunction: '🐚' };
 
-const WORDS_AFTER_METAPHOR = VOCABULARIES.flatMap(({ levelSuffixes, conjunctions }) => [...levelSuffixes, ...conjunctions]);
 /** 「海面下」「雲海」のように、続けて書いた別の語の一部になっているたとえには当てない。 */
-const END_OF_METAPHOR = String.raw`(?!(?!${WORDS_AFTER_METAPHOR.join('|')})[\p{Script=Han}\p{Script=Katakana}])`;
+const endOfMetaphorBefore = (followingWords: string[]) => String.raw`(?!(?!${followingWords.join('|')})[\p{Script=Han}\p{Script=Katakana}\p{Script=Hangul}])`;
 
-const TERMS: { pattern: RegExp; term: Term }[] = [
-  ...VOCABULARIES.flatMap(termsOf),
+const PATTERNS_IN_ANY_LANGUAGE: Pattern[] = [
   ...LEVEL_ORDER.flatMap((level) => toPatterns([METAPHOR_EMOJI[level]], { kind: 'metaphor', level })),
   { pattern: /^[/・|&+~〜→]/, term: { kind: 'conjunction' } },
   { pattern: /^[、。,.:;!?\n]/, term: { kind: 'delimiter' } },
@@ -120,22 +133,34 @@ const TERMS: { pattern: RegExp; term: Term }[] = [
   { pattern: /^\p{L}/u, term: { kind: 'other' } },
 ];
 
-function termsOf({ levelNames, levelMetaphors, levelSuffixes, conjunctions }: Vocabulary) {
+const JAPANESE_AND_ENGLISH_PATTERNS = patternsIn(JAPANESE_AND_ENGLISH);
+const ALL_PATTERNS = patternsIn(VOCABULARIES);
+
+function patternsIn(vocabularies: Vocabulary[]): Pattern[] {
+  const endOfMetaphor = endOfMetaphorBefore(vocabularies.flatMap(({ levelFillers, levelConjunctions }) => [...levelFillers, ...levelConjunctions]));
+  // 長い語から当てる。「Subfunción inferior」を「Subfunción」と読まないため
+  const patterns = vocabularies.flatMap((vocabulary) => patternsOf(vocabulary, endOfMetaphor)).sort((a, b) => b.length - a.length);
+  return [...patterns, ...PATTERNS_IN_ANY_LANGUAGE];
+}
+
+function patternsOf({ levelNames, levelMetaphors, levelFillers, levelConjunctions }: Vocabulary, endOfMetaphor: string) {
   return [
     ...LEVEL_ORDER.flatMap((level) => [
       ...toPatterns(levelNames[level], { kind: 'name', level }),
-      ...toPatterns(levelMetaphors[level], { kind: 'metaphor', level }, END_OF_METAPHOR),
+      ...toPatterns(levelMetaphors[level], { kind: 'metaphor', level }, endOfMetaphor),
     ]),
-    ...toPatterns(conjunctions, { kind: 'conjunction' }),
-    ...toPatterns(levelSuffixes, { kind: 'filler' }),
+    ...toPatterns(levelConjunctions, { kind: 'conjunction' }),
+    ...toPatterns(levelFillers, { kind: 'filler' }),
   ];
 }
 
-function toPatterns(words: string[], term: Term, end = ''): { pattern: RegExp; term: Term }[] {
-  return words.map((word) => ({ pattern: new RegExp(`^${wordPattern(word)}${end}`, 'u'), term }));
+function toPatterns(words: string[], term: Term, end = ''): { pattern: RegExp; term: Term; length: number }[] {
+  // 「Resumen (US nube)」の us を、並べる語の u の複数形としない
+  const suffix = term.kind === 'conjunction' ? '' : 's?';
+  return words.map((word) => ({ pattern: new RegExp(`^${wordPattern(word, suffix)}${end}`, 'u'), term, length: normalize(word).length }));
 }
 
-/** 語の途中の空白・ハイフン・折り返しと、英語の複数形を許す。 */
-function wordPattern(word: string): string {
-  return Array.from(normalize(word)).join(String.raw`[\s_\p{Pd}]*`) + (/[a-z]$/.test(word) ? 's?(?![a-z])' : '');
+function wordPattern(word: string, latinSuffix = 's?'): string {
+  const letters = Array.from(normalize(word)).join(String.raw`[\s_\p{Pd}]*`);
+  return /\p{Script=Latin}$/u.test(word) ? String.raw`${letters}${latinSuffix}(?!\p{Script=Latin})` : letters;
 }

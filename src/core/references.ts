@@ -1,9 +1,9 @@
-import type { FootnoteDefinition, FootnoteReference, Html, Link, Nodes, Parents, PhrasingContent, Root, Text } from 'mdast';
+import type { FootnoteDefinition, FootnoteReference, Html, Link, LinkReference, Nodes, Parents, PhrasingContent, Root, Text } from 'mdast';
 import { mayBeUseCase, resolveHref, type DocumentIndex } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { topOf, type Destination, type LinkTarget, type ParsedDocument } from './model';
 import { EXTENSION_ID, isAutoNumbered, NUMBER_SEPARATORS, USE_CASE_ID, useCasePrefix } from './numbering';
-import { VOCABULARIES } from './vocabulary/vocabulary';
+import { JAPANESE_AND_ENGLISH, VOCABULARIES, type Vocabulary } from './vocabulary/vocabulary';
 
 export type LinkContext = { document: ParsedDocument; index: DocumentIndex };
 
@@ -32,37 +32,79 @@ function definitionsOf(node: Nodes, found = new Map<string, string>()): Map<stri
   return found;
 }
 
-const STEP_WORD = VOCABULARIES.flatMap(({ stepWords }) => stepWords.map(wordInText)).join('|');
-const EXTENSION_WORD = VOCABULARIES.flatMap(({ extensionWords }) => extensionWords.map(wordInText)).join('|');
-const POSSESSIVE = VOCABULARIES.flatMap(({ possessives }) => possessives).join('|');
-const CONJUNCTION = VOCABULARIES.flatMap(({ referenceConjunctions }) => referenceConjunctions).join('|');
-
-/** 英字の語は、文の初めの大文字も読み、next_step2 のような別の語の途中には当てない。 */
-function wordInText(word: string): string {
-  const [first = '', ...rest] = word;
-  if (!/[a-z]/.test(first)) return word;
-  return String.raw`(?<![\w-])[${first}${first.toUpperCase()}]${rest.join('')}`;
-}
-
 const NUMBER = String.raw`(?:${EXTENSION_ID}|\d+)`;
 const NUMBER_LIST = String.raw`${NUMBER}(?:\s*[${NUMBER_SEPARATORS}]\s*${NUMBER})*`;
 const USE_CASE_NAME = String.raw`(?<![\w*/.-])(?<useCase>${USE_CASE_ID})(?![\w-])`;
 const REFERENCE = new RegExp(
   [
-    String.raw`(?<stepWord>(?:${STEP_WORD})\s*)(?<list>${NUMBER_LIST})(?![A-Za-z\d])`,
+    String.raw`(?<stepWord>(?:${anyOf(VOCABULARIES.flatMap(stepPatterns))})\s*)(?<list>${NUMBER_LIST})(?![A-Za-z\d])`,
     USE_CASE_NAME,
     String.raw`(?<![\w*.])(?<extension>${EXTENSION_ID})(?![A-Za-z\d])`,
   ].join('|'),
-  'g',
+  'gu',
 );
+const TRAILING_EXTENSION_WORD = new RegExp(String.raw`(${anyOf(VOCABULARIES.flatMap(extensionPatterns))})\s*$`, 'u');
+
+function stepPatterns(vocabulary: Vocabulary): string[] {
+  return vocabulary.stepWords.map((word) => wordInText(word, vocabulary));
+}
+
+function extensionPatterns(vocabulary: Vocabulary): string[] {
+  return vocabulary.extensionWords.map((word) => wordInText(word, vocabulary));
+}
+
+/** ラテン文字の語は、文の初めの大文字も読み、next_step2 のような別の語の途中には当てない。 */
+function wordInText(word: string, vocabulary: Vocabulary): string {
+  const [first = '', ...rest] = word;
+  if (/\p{Script=Latin}/u.test(first)) return String.raw`(?<![\w\p{Script=Latin}-])[${first.toLowerCase()}${first.toUpperCase()}]${rest.join('')}`;
+  // 韓国語の「2단계 3회」や中国語の「第2步骤3次」は、前の 2 がステップの番号
+  return JAPANESE_AND_ENGLISH.includes(vocabulary) ? word : String.raw`(?<!(?<![\w-])${NUMBER}\s*)${word}`;
+}
+
+/** 同じ語が重なっていると、繰り返しに当てるときに、調べる組み合わせが指数的に増える。 */
+function anyOf(patterns: string[]): string {
+  return [...new Set(patterns)].join('|');
+}
+
+/** 英語とフランス語の extension は、英語の読み方を変えないように、英語とする。 */
+function vocabularyOfNumberWord(word: string): Vocabulary | null {
+  return VOCABULARIES.find(({ stepWords, extensionWords }) => [...stepWords, ...extensionWords].some((candidate) => candidate.toLowerCase() === word.toLowerCase())) ?? null;
+}
 
 /** 番号の前に名前の出た UC。null は、UC の名前らしいが、どの文書か決められないもの。 */
 type Owner = ParsedDocument | null;
 
-/** 「UC-001 の拡張 2a」のように、前の名前か番号にじかに続く書き方。 */
-const DIRECTLY_FOLLOWS = new RegExp(String.raw`^(?:[\s(（「]|${POSSESSIVE}|${EXTENSION_WORD})*$`);
-/** 「ステップ 2、ステップ 4」のような並べ書きと、かっこの閉じ・脚注の印・HTML のタグも含めた、間に文の無い書き方。 */
-const FOLLOWS = new RegExp(String.raw`^(?:[\s()（）「」[\]、，,${NUMBER_SEPARATORS}/／]|${POSSESSIVE}|${CONJUNCTION}|${EXTENSION_WORD}|\[\^[^\]]+\]|<[^<>]*>)*$`);
+type Connectives = {
+  /** 「UC-001 の拡張 2a」のように、前の名前か番号にじかに続く書き方。 */
+  directlyFollows: RegExp;
+  /** 「ステップ 2、ステップ 4」のような並べ書きと、かっこの閉じ・脚注の印・HTML のタグも含めた、間に文の無い書き方。 */
+  follows: RegExp;
+};
+
+// つなぎの語は、日本語・英語と、番号に付いた「ステップ」の語の言語のものを読む。中国語の「中」を、日本語の「UC-001 の中のステップ 2」に当てないため
+const CONNECTIVES = new Map(VOCABULARIES.map((vocabulary) => [vocabulary, connectivesIn([...JAPANESE_AND_ENGLISH, vocabulary])]));
+/** 「UC-001的2a」「UC-001의 2a」のように、語の付かない番号は言語が分からない。日本語と英語の文に出ない語だけを足す。 */
+const CONNECTIVES_WITHOUT_WORD = connectivesIn(JAPANESE_AND_ENGLISH, ['的', '의']);
+
+function connectivesIn(vocabularies: Vocabulary[], ownerSuffixesInAnyLanguage: string[] = []): Connectives {
+  const wordsAfterOwner = anyOf([...ownerSuffixesInAnyLanguage, ...vocabularies.flatMap(({ ownerSuffixes }) => ownerSuffixes), ...vocabularies.flatMap(extensionPatterns)]);
+  const conjunctions = anyOf(vocabularies.flatMap(({ referenceConjunctions }) => referenceConjunctions.map(wholeWord)));
+  return {
+    directlyFollows: new RegExp(String.raw`^(?:[\s(（「]|${wordsAfterOwner})*$`, 'u'),
+    follows: new RegExp(String.raw`^(?:[\s()（）「」[\]、，,${NUMBER_SEPARATORS}/／]|${wordsAfterOwner}|${conjunctions}|\[\^[^\]]+\]|<[^<>]*>)*$`, 'u'),
+  };
+}
+
+function wholeWord(word: string): string {
+  return /\p{Script=Latin}/u.test(word) ? String.raw`(?<!\p{Script=Latin})${word}(?!\p{Script=Latin})` : word;
+}
+
+/** 「Nr. UC-001」のような、短い略語の点は数えない。 */
+const SENTENCE_END = /[;:!?。；：！？]|(?<!(?<!\p{L})\p{L}{1,3})\.(?=\s|$)/u;
+
+/** 段落などの文字を、強調やリンクをまたいでつないだもの。 */
+type Block = { text: string; starts: Map<Nodes, number>; otherUseCasePositions: number[] };
+
 const CLOSES_BRACKET = /[)）」\]]/;
 
 class ReferenceLinker {
@@ -70,7 +112,8 @@ class ReferenceLinker {
   readonly #context: LinkContext;
   readonly #definitions: ReadonlyMap<string, string>;
   /** 直前の名前か番号と、その後ろに書かれた文字。強調などの入れ子をまたいで持ち越す。 */
-  #previous: { owner: Owner; isName: boolean; following: string };
+  #previous: { owner: Owner; isName: boolean; following: string; vocabulary: Vocabulary | null };
+  #block: Block = { text: '', starts: new Map(), otherUseCasePositions: [] };
 
   constructor(context: LinkContext, definitions: ReadonlyMap<string, string>) {
     this.#context = context;
@@ -79,14 +122,16 @@ class ReferenceLinker {
   }
 
   visit(parent: Parents): void {
-    if (!continuesText(parent)) this.#previous = this.#startOfBlock();
+    if (!continuesText(parent)) {
+      this.#previous = this.#startOfBlock();
+      this.#block = this.#readBlock(parent);
+    }
     const children = parent.children.flatMap((child): Nodes[] => {
-      if (child.type === 'text') return this.#splitText(child.value, lineOf(child));
+      if (child.type === 'text') return this.#splitText(child.value, lineOf(child), this.#block.starts.get(child) ?? 0);
       if (child.type === 'link' || child.type === 'linkReference') {
-        const url = child.type === 'link' ? child.url : this.#definitions.get(child.identifier);
-        if (url === undefined) return [child];
-        const target = resolveHref(url, this.#context.document.path, this.#context.index);
-        this.#previous = { owner: this.#ownerAt(target, plainText(child)), isName: true, following: '' };
+        const target = this.#targetOf(child);
+        if (!target) return [child];
+        this.#previous = { owner: this.#ownerAt(target, plainText(child)), isName: true, following: '', vocabulary: null };
         return [this.#link(target, child.children, lineOf(child), true)];
       }
       if ('children' in child) this.visit(child);
@@ -96,7 +141,7 @@ class ReferenceLinker {
     Object.assign(parent, { children });
   }
 
-  #splitText(text: string, line: number): PhrasingContent[] {
+  #splitText(text: string, line: number, startInBlock: number): PhrasingContent[] {
     const nodes: PhrasingContent[] = [];
     let position = 0;
     const lineAt = (offset: number) => line + text.slice(0, offset).split('\n').length - 1;
@@ -128,37 +173,81 @@ class ReferenceLinker {
         if (mentioned && mentioned.path !== this.#context.document.path) {
           addLink(topOf(mentioned.path), start, end);
         }
-        this.#previous = { owner: mentioned, isName: true, following: '' };
+        this.#previous = { owner: mentioned, isName: true, following: '', vocabulary: null };
         continue;
       }
 
-      const owner = this.#ownerOfNumber();
+      const vocabulary = this.#vocabularyOfNumber(stepWord);
+      const numberStart = startInBlock + start + (stepWord?.length ?? 0);
+      const namedBefore = this.#ownerOfNumber(vocabulary);
+      const owner = namedBefore === this.#context.document && this.#mayBelongToLaterUseCase(numberStart, vocabulary) ? null : namedBefore;
       if (extension !== undefined) {
         addLink(numberedDestination(owner, extension), start, end);
       } else if (stepWord !== undefined && list !== undefined) {
         const listStart = start + stepWord.length;
         for (const number of list.matchAll(new RegExp(NUMBER, 'g'))) {
-          const numberStart = listStart + number.index;
-          const linkStart = number.index === 0 ? start : numberStart;
-          addLink(numberedDestination(owner, number[0]), linkStart, numberStart + number[0].length);
+          const eachStart = listStart + number.index;
+          addLink(numberedDestination(owner, number[0]), number.index === 0 ? start : eachStart, eachStart + number[0].length);
         }
       }
-      this.#previous = { owner, isName: false, following: '' };
+      this.#previous = { owner, isName: false, following: '', vocabulary };
     }
     this.#previous.following += text.slice(previousEnd);
     addText(text.length);
     return nodes;
   }
 
-  #startOfBlock() {
-    return { owner: this.#context.document, isName: false, following: '' };
+  #readBlock(parent: Parents): Block {
+    const block: Block = { text: '', starts: new Map(), otherUseCasePositions: [] };
+    const read = (node: Nodes) => {
+      if (node.type === 'text') {
+        block.starts.set(node, block.text.length);
+        for (const { 0: name, index } of node.value.matchAll(new RegExp(USE_CASE_NAME, 'g'))) {
+          const isOther = this.#isNameOfUseCase(name) && this.#context.index.useCaseById.get(name)?.path !== this.#context.document.path;
+          if (isOther) block.otherUseCasePositions.push(block.text.length + index);
+        }
+      } else if (node.type === 'link' || node.type === 'linkReference') {
+        const target = this.#targetOf(node);
+        if (target && this.#ownerAt(target, plainText(node))?.path !== this.#context.document.path) block.otherUseCasePositions.push(block.text.length);
+      } else if ('children' in node) {
+        if (continuesText(node)) node.children.forEach(read);
+        return;
+      }
+      block.text += plainText(node);
+    };
+    parent.children.forEach(read);
+    return block;
   }
 
-  #ownerOfNumber(): Owner {
+  #targetOf(node: Link | LinkReference): LinkTarget | null {
+    const url = node.type === 'link' ? node.url : this.#definitions.get(node.identifier);
+    return url === undefined ? null : resolveHref(url, this.#context.document.path, this.#context.index);
+  }
+
+  #vocabularyOfNumber(stepWord: string | undefined): Vocabulary | null {
+    const { following, vocabulary } = this.#previous;
+    const word = stepWord?.trim() ?? TRAILING_EXTENSION_WORD.exec(following)?.[1];
+    if (word !== undefined) return vocabularyOfNumberWord(word);
+    return SENTENCE_END.test(following) ? null : vocabulary;
+  }
+
+  /** 「paso 2 del caso de uso UC-001」は UC-001 の番号。続く言葉の意味までは読まず、どちらの番号か言い切れないものも含める。 */
+  #mayBelongToLaterUseCase(numberStart: number, vocabulary: Vocabulary | null): boolean {
+    if (!vocabulary?.namesOwnerAfterNumber) return false;
+    const nameStart = this.#block.otherUseCasePositions.find((position) => position > numberStart);
+    return nameStart !== undefined && !SENTENCE_END.test(this.#block.text.slice(numberStart, nameStart));
+  }
+
+  #startOfBlock() {
+    return { owner: this.#context.document, isName: false, following: '', vocabulary: null };
+  }
+
+  #ownerOfNumber(vocabulary: Vocabulary | null): Owner {
     const { owner, isName, following } = this.#previous;
+    const { follows, directlyFollows } = (vocabulary && CONNECTIVES.get(vocabulary)) ?? CONNECTIVES_WITHOUT_WORD;
     const reading = this.#context.document;
-    if (owner?.path === reading.path || !FOLLOWS.test(following)) return reading;
-    if (DIRECTLY_FOLLOWS.test(following)) return owner;
+    if (owner?.path === reading.path || !follows.test(following)) return reading;
+    if (directlyFollows.test(following)) return owner;
     // 「UC-001、ステップ 2」や「（UC-001 ステップ 1）、ステップ 2」は、どちらの UC の番号とも読める
     return isName || CLOSES_BRACKET.test(following) ? null : owner;
   }

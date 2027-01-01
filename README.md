@@ -13,7 +13,7 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 - Groups use cases by business area, based on directories, and filters them by tag or text
 - Updates the view when a file changes
 
-It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese.
+It never modifies your Markdown and never connects to the network. It reads use cases written in the languages listed under [What it reads](#what-it-reads).
 
 Its own buttons, menus, and messages are in English, Japanese, Chinese (Simplified and Traditional), Korean, Spanish, French, German, and Portuguese. The app follows the language set in macOS, an exported HTML file follows the browser, and the commands in the terminal follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set. The app and the HTML file pick the first of your preferred languages that they support, and use English when they support none of them. The commands are in English and Japanese only, and use English for any other locale.
 
@@ -147,11 +147,15 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 | Category | A directory below the scope directory that contains use cases, other than a level directory. Its directory name is shown as is |
 | Tags | `tags` in the front matter at the top of the file |
 
-Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary/`.
+Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason.
+
+Labels, headings, and goal levels can be written in English, Japanese, Chinese (Simplified and Traditional), Korean, Spanish, French, German, or Portuguese, whatever language the app is displayed in. One folder can mix use cases in different languages. The recognized words are listed in `src/core/vocabulary/`, one file per language. Text that uses other words is shown as written. Under the label `レベル`, only Japanese and English level names are read. Under `Level`, names in other languages are read only if neither the field in Japanese or English nor the directory name gives a level.
+
+A step number in a sentence becomes a link when it follows the word for "step", as in `step 2`, `paso 2`, or `步骤2`. A number written before the word, as in `3단계`, does not become a link. Neither does a number after the word for "step" in Spanish, French, German, or Portuguese if another use case comes later in the same sentence, as in `paso 2 de UC-001`.
 
 ### Goal levels
 
-Write any name from this table in the `- Level:` field, or put the file in a directory with a name such as `user-goal/`.
+Write any name from this table in the `- Level:` field, or put the file in a directory with a name such as `user-goal/`. The other languages have their own names for the levels and metaphors, such as `Nivel: Objetivo de usuario (nivel del mar)`. Those names are read only in the field, not in directory names.
 
 | Level | Japanese | Metaphor |
 |---|---|---|
