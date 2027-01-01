@@ -8,8 +8,25 @@ it.each([
   ['英語', ['en-GB', 'ja'], 'en'],
   ['地域の無いタグ', ['ja'], 'ja'],
   ['大文字のタグ', ['JA-jp'], 'ja'],
-  ['対応していない言語が先にあっても、次に読みたい言語', ['fr-FR', 'ja-JP', 'en-US'], 'ja'],
-  ['対応していない言語だけなら、英語', ['fr-FR', 'ko'], 'en'],
+  ['対応していない言語が先にあっても、次に読みたい言語', ['it-IT', 'ja-JP', 'en-US'], 'ja'],
+  ['対応していない言語だけなら、英語', ['it-IT', 'ru'], 'en'],
+  ['中国本土の中国語は、簡体字', ['zh-CN'], 'zh-Hans'],
+  ['シンガポールの中国語は、簡体字', ['zh-SG'], 'zh-Hans'],
+  ['文字の種類も地域も無い中国語は、簡体字', ['zh'], 'zh-Hans'],
+  ['文字の種類が簡体字', ['zh-Hans-CN'], 'zh-Hans'],
+  ['地域が香港でも、文字の種類が簡体字なら、簡体字', ['zh-Hans-HK'], 'zh-Hans'],
+  ['台湾の中国語は、繁体字', ['zh-TW'], 'zh-Hant'],
+  ['香港の中国語は、繁体字', ['zh-HK'], 'zh-Hant'],
+  ['マカオの中国語は、繁体字', ['zh-MO'], 'zh-Hant'],
+  ['文字の種類が繁体字', ['zh-Hant'], 'zh-Hant'],
+  ['文字の種類と地域のある繁体字', ['zh-Hant-TW'], 'zh-Hant'],
+  ['地域が中国本土でも、文字の種類が繁体字なら、繁体字', ['zh-Hant-CN'], 'zh-Hant'],
+  ['韓国語', ['ko-KR'], 'ko'],
+  ['スペイン語は、地域によらず 1 つ', ['es-MX'], 'es'],
+  ['フランス語', ['fr-CA'], 'fr'],
+  ['ドイツ語', ['de-DE'], 'de'],
+  ['ブラジルのポルトガル語', ['pt-BR'], 'pt'],
+  ['ポルトガルのポルトガル語', ['pt-PT'], 'pt'],
   ['オブジェクトがもとから持つ名前と同じでも、英語', ['constructor'], 'en'],
   ['何も分からなければ、英語', [], 'en'],
 ])('表示する言語を、読みたい順の言語から選ぶ: %s', (_, preferred, language) => {
@@ -57,4 +74,17 @@ it('英語の件数は、1 件のときだけ単数で書く', () => {
   expect([matchCount(1), matchCount(2)]).toEqual(['1 match', '2 matches']);
   expect([filteredUseCases(0, 1), filteredUseCases(1, 12)]).toEqual(['0 of 1 use case', '1 of 12 use cases']);
   expect(filteredSupportingDocuments(1, 3)).toBe('1 of 3 supporting documents');
+});
+
+it.each([
+  ['es', ['1 coincidencia', '2 coincidencias'], ['0 de 1 caso de uso', '1 de 12 casos de uso'], ['0 de 1 documento de apoyo', '1 de 3 documentos de apoyo']],
+  ['fr', ['1 résultat', '2 résultats'], ['0 cas d’utilisation sur 1', '1 cas d’utilisation sur 12'], ['0 document annexe sur 1', '1 document annexe sur 3']],
+  ['de', ['1 Treffer', '2 Treffer'], ['0 von 1 Use Case', '1 von 12 Use Cases'], ['0 von 1 Begleitdokument', '1 von 3 Begleitdokumenten']],
+  ['pt', ['1 resultado', '2 resultados'], ['0 de 1 caso de uso', '1 de 12 casos de uso'], ['0 de 1 documento de apoio', '1 de 3 documentos de apoio']],
+] as const)('件数は、数に合わせて、その言語の単数と複数を書き分ける: %s', (language, matches, useCases, supportingDocuments) => {
+  const { matchCount, filteredUseCases, filteredSupportingDocuments } = MESSAGES[language];
+
+  expect([matchCount(1), matchCount(2)]).toEqual(matches);
+  expect([filteredUseCases(0, 1), filteredUseCases(1, 12)]).toEqual(useCases);
+  expect([filteredSupportingDocuments(0, 1), filteredSupportingDocuments(1, 3)]).toEqual(supportingDocuments);
 });

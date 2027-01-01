@@ -34,6 +34,7 @@ it('コマンド・install.sh・アプリの --export が選ぶ言語は、ど�
 
 it.each(screenLanguages)('書き出しの名前は、画面の文言とメニューの文言で同じ: %s', (language) => {
   const [, inMenu] = /\bexport: "(.*?)"/.exec(read(`src-tauri/src/messages/${moduleOf(language)}.rs`)) ?? [];
+  const shownInMenu = inMenu?.replace(/\\u\{(\w+)\}/g, (_, code: string) => String.fromCodePoint(parseInt(code, 16)));
 
-  expect(inMenu).toBe(MESSAGES[language as keyof typeof MESSAGES].exportHtml);
+  expect(shownInMenu).toBe(MESSAGES[language as keyof typeof MESSAGES].exportHtml);
 });

@@ -103,6 +103,13 @@ fn 英語のロケールでは_入らなかったものの知らせも_失敗の
 }
 
 #[test]
+fn 画面にはある言語でも_コマンドの案内に無ければ_失敗の理由を英語で出す() {
+    let work = hut();
+
+    assert_eq!(export_in("fr_FR.UTF-8", work.path(), &["missing", "out.html"]).stderr, "uclens: Not found: missing\n");
+}
+
+#[test]
 fn 開く場所と出力の_2_つでなければ_何も書かずに_64_で終わる() {
     let work = hut();
 

@@ -68,7 +68,8 @@ describe('書き出す HTML の土台', () => {
   it.each([
     ['日本語', ['ja-JP', 'en-US'], 'ja', 'ユースケース - UC Lens', 'スコープ: ユースケース'],
     ['英語', ['en-US', 'ja-JP'], 'en', 'Use cases - UC Lens', 'Scope: Use cases'],
-    ['対応していない言語だけなら、英語', ['fr-FR'], 'en', 'Use cases - UC Lens', 'Scope: Use cases'],
+    ['繁体字の中国語', ['zh-TW', 'en-US'], 'zh-Hant', '使用案例 - UC Lens', '範圍：使用案例'],
+    ['対応していない言語だけなら、英語', ['it-IT'], 'en', 'Use cases - UC Lens', 'Scope: Use cases'],
   ])('ブラウザの言語に合わせて表示する: %s', async (_, languages, lang, title, scope) => {
     openHtml({ rootPath: null, coverage: 'directory', files: [{ path: 'UC-010.md', text: '# UC-010: 荷上げを頼む\n\n- レベル: 要約' }], unloaded: [] }, languages);
 

@@ -1,5 +1,12 @@
+mod de;
 mod en;
+mod es;
+mod fr;
 mod ja;
+mod ko;
+mod pt;
+mod zh_hans;
+mod zh_hant;
 
 /// 1 つの言語の文言。訳がそろっていない言語は、英語を元にして `Messages { 訳した項目, ..en::MESSAGES }` と書く。
 #[derive(Debug)]
@@ -59,7 +66,17 @@ pub struct MenuNames {
     pub help: &'static str,
 }
 
-const ALL: [&Messages; 2] = [&en::MESSAGES, &ja::MESSAGES];
+const ALL: [&Messages; 9] = [
+    &en::MESSAGES,
+    &ja::MESSAGES,
+    &zh_hans::MESSAGES,
+    &zh_hant::MESSAGES,
+    &ko::MESSAGES,
+    &es::MESSAGES,
+    &fr::MESSAGES,
+    &de::MESSAGES,
+    &pt::MESSAGES,
+];
 
 /// cli/uclens の案内と違う言語で失敗の理由を出さないように、案内がある言語だけから選ぶ。
 const IN_TERMINAL: [&Messages; 2] = [&en::MESSAGES, &ja::MESSAGES];
@@ -121,9 +138,26 @@ mod tests {
         for (preferred, language) in [
             (&["ja-JP", "en-JP"][..], "ja"),
             (&["en-US", "ja-JP"], "en"),
-            (&["fr-FR", "ja-JP", "en-US"], "ja"),
+            (&["it-IT", "ja-JP", "en-US"], "ja"),
             (&["JA-jp"], "ja"),
-            (&["fr-FR", "zh-Hans-CN"], "en"),
+            (&["it-IT", "ru"], "en"),
+            (&["zh-CN"], "zh-Hans"),
+            (&["zh-SG"], "zh-Hans"),
+            (&["zh"], "zh-Hans"),
+            (&["zh-Hans-CN"], "zh-Hans"),
+            (&["zh-Hans-HK"], "zh-Hans"),
+            (&["zh-TW"], "zh-Hant"),
+            (&["zh-HK"], "zh-Hant"),
+            (&["zh-MO"], "zh-Hant"),
+            (&["zh-Hant"], "zh-Hant"),
+            (&["zh-Hant-TW"], "zh-Hant"),
+            (&["zh-Hant-CN"], "zh-Hant"),
+            (&["ko-KR"], "ko"),
+            (&["es-MX"], "es"),
+            (&["fr-CA"], "fr"),
+            (&["de-DE"], "de"),
+            (&["pt-BR"], "pt"),
+            (&["pt-PT"], "pt"),
             (&[], "en"),
         ] {
             let preferred: Vec<_> = preferred.iter().map(|tag| (*tag).to_owned()).collect();
