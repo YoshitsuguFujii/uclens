@@ -4,7 +4,7 @@ mod ja;
 /// 1 つの言語の文言。訳がそろっていない言語は、英語を元にして `Messages { 訳した項目, ..en::MESSAGES }` と書く。
 #[derive(Debug)]
 pub struct Messages {
-    /// 言語タグの、地域より前の部分（ja-JP なら ja）。
+    /// `language_of` が返す形の言語（ja-JP なら ja、zh-TW なら zh-Hant）。画面へも、この値を渡す。
     pub language: &'static str,
 
     pub nothing_opened: &'static str,
@@ -61,28 +61,39 @@ pub struct MenuNames {
 
 const ALL: [&Messages; 2] = [&en::MESSAGES, &ja::MESSAGES];
 
+/// cli/uclens の案内と違う言語で失敗の理由を出さないように、案内がある言語だけから選ぶ。
+const IN_TERMINAL: [&Messages; 2] = [&en::MESSAGES, &ja::MESSAGES];
+
 impl Messages {
     pub fn for_app() -> &'static Self {
-        Self::pick(&os_languages())
+        Self::pick(&ALL, &os_languages())
     }
 
     /// cli/uclens と scripts/install.sh も、同じ順で決める。
     pub fn for_terminal() -> &'static Self {
-        Self::from_environment(|name| std::env::var(name).ok()).unwrap_or_else(Self::for_app)
-    }
-
-    fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Option<&'static Self> {
-        let locale = ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().filter_map(variable).find(|value| !value.is_empty())?;
-        Some(Self::pick(&[locale]))
+        Self::pick(&IN_TERMINAL, &terminal_languages(|name| std::env::var(name).ok(), os_languages))
     }
 
     /// preferred は、読みたい順に並んだ言語。
-    fn pick(preferred: &[String]) -> &'static Self {
-        let supported = |tag: &String| {
-            let language = tag.split(['-', '_', '.', '@']).next().unwrap_or_default();
-            ALL.into_iter().find(|messages| messages.language.eq_ignore_ascii_case(language))
-        };
-        preferred.iter().find_map(supported).unwrap_or(&en::MESSAGES)
+    fn pick(supported: &[&'static Self], preferred: &[String]) -> &'static Self {
+        let find = |tag: &String| supported.iter().copied().find(|messages| messages.language == language_of(tag));
+        preferred.iter().find_map(find).unwrap_or(&en::MESSAGES)
+    }
+}
+
+fn terminal_languages(variable: impl Fn(&str) -> Option<String>, os_languages: impl Fn() -> Vec<String>) -> Vec<String> {
+    let locale = ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().filter_map(variable).find(|value| !value.is_empty());
+    locale.map_or_else(os_languages, |locale| vec![locale])
+}
+
+/// 中国語は、文字の種類（無ければ地域）で、簡体字と繁体字に分ける。src/messages/messages.ts も、同じ決まりで選ぶ。
+fn language_of(tag: &str) -> String {
+    let subtags: Vec<_> = tag.split(['-', '_', '.', '@']).map(str::to_ascii_lowercase).collect();
+    let has = |name: &str| subtags.iter().any(|subtag| subtag == name);
+    match subtags[0].as_str() {
+        "zh" if !has("hans") && ["hant", "tw", "hk", "mo"].into_iter().any(has) => "zh-Hant".to_owned(),
+        "zh" => "zh-Hans".to_owned(),
+        language => language.to_owned(),
     }
 }
 
@@ -116,24 +127,29 @@ mod tests {
             (&[], "en"),
         ] {
             let preferred: Vec<_> = preferred.iter().map(|tag| (*tag).to_owned()).collect();
-            assert_eq!(Messages::pick(&preferred).language, language, "{preferred:?}");
+            assert_eq!(Messages::pick(&ALL, &preferred).language, language, "{preferred:?}");
         }
     }
 
     #[test]
-    fn ターミナルの言語は_空でない最初のロケールの環境変数で決め_無ければ決めない() {
-        for (variables, language) in [
-            (&[("LANG", "ja_JP.UTF-8")][..], Some("ja")),
-            (&[("LANG", "ja_JP.UTF-8"), ("LC_MESSAGES", "en_US.UTF-8")], Some("en")),
-            (&[("LC_MESSAGES", "en_US.UTF-8"), ("LC_ALL", "ja_JP")], Some("ja")),
-            (&[("LANG", "ja_JP.UTF-8"), ("LC_ALL", "")], Some("ja")),
-            (&[("LANG", "C.UTF-8")], Some("en")),
-            (&[("LANG", "ja")], Some("ja")),
-            (&[("LC_CTYPE", "ja_JP.UTF-8")], None),
-            (&[], None),
+    fn ターミナルの言語は_空でない最初のロケールの環境変数で決め_無ければ_os_の言語で決め_日本語と英語のほかは英語にする() {
+        for (variables, os, language) in [
+            (&[("LANG", "ja_JP.UTF-8")][..], &["en-US"][..], "ja"),
+            (&[("LANG", "ja_JP.UTF-8"), ("LC_MESSAGES", "en_US.UTF-8")], &["ja-JP"], "en"),
+            (&[("LC_MESSAGES", "en_US.UTF-8"), ("LC_ALL", "ja_JP")], &[], "ja"),
+            (&[("LANG", "ja_JP.UTF-8"), ("LC_ALL", "")], &[], "ja"),
+            (&[("LANG", "C.UTF-8")], &["ja-JP"], "en"),
+            (&[("LANG", "ja")], &[], "ja"),
+            (&[("LANG", "fr_FR.UTF-8")], &["ja-JP"], "en"),
+            (&[("LC_CTYPE", "ja_JP.UTF-8")], &["en-US"], "en"),
+            (&[], &["fr-FR", "ja-JP", "en-US"], "ja"),
+            (&[], &["zh-Hant-TW"], "en"),
+            (&[], &[], "en"),
         ] {
             let variable = |name: &str| variables.iter().find(|(key, _)| *key == name).map(|(_, value)| (*value).to_owned());
-            assert_eq!(Messages::from_environment(variable).map(|messages| messages.language), language, "{variables:?}");
+            let os_languages = || os.iter().map(|tag| (*tag).to_owned()).collect();
+            let preferred = terminal_languages(variable, os_languages);
+            assert_eq!(Messages::pick(&IN_TERMINAL, &preferred).language, language, "{variables:?} {os:?}");
         }
     }
 }
