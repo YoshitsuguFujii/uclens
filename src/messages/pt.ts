@@ -119,7 +119,7 @@ export const pt: Messages = {
   text: 'Texto',
   hierarchy: 'Hierarquia',
   graph: 'Grafo',
-  wholeGraph: 'Grafo completo',
+  wholeGraph: 'Grafo total',
   linksAmongDocuments: 'Links entre os documentos',
   linksOfDocument: 'Links deste documento',
   wholeHierarchy: 'Hierarquia completa',

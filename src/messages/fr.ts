@@ -120,7 +120,7 @@ export const fr: Messages = {
   text: 'Texte',
   hierarchy: 'Hiérarchie',
   graph: 'Graphe',
-  wholeGraph: 'Graphe complet',
+  wholeGraph: 'Vue globale',
   linksAmongDocuments: 'Liens entre les documents',
   linksOfDocument: 'Liens de ce document',
   wholeHierarchy: 'Hiérarchie complète',

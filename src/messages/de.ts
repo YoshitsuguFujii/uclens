@@ -90,7 +90,7 @@ export const de: Messages = {
   scenarioView: 'Darstellung des Szenarios',
   flow: 'Ablauf',
   sourceOrder: 'Wie geschrieben',
-  atAnyStep: 'Bei jedem Schritt',
+  atAnyStep: 'In einem beliebigen Schritt',
   shownAsWritten: (reason) => `Wird wie geschrieben angezeigt, da keine Darstellung als Verzweigung möglich ist (${reason})`,
   unparsedReason: (reason) => {
     switch (reason.kind) {
@@ -119,7 +119,7 @@ export const de: Messages = {
   text: 'Text',
   hierarchy: 'Hierarchie',
   graph: 'Graph',
-  wholeGraph: 'Gesamter Graph',
+  wholeGraph: 'Gesamtgraph',
   linksAmongDocuments: 'Verbindungen zwischen den Dokumenten',
   linksOfDocument: 'Verbindungen dieses Dokuments',
   wholeHierarchy: 'Gesamte Hierarchie',
