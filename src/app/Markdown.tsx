@@ -4,6 +4,8 @@ import { createContext, use, useMemo, type ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import type { BlockedLink, LinkTarget, ParsedDocument } from '../core/model';
 import { renderInlineMarkdown, renderMarkdown, type RenderedMarkdown } from '../core/renderMarkdown';
+import type { Messages } from '../messages/messages';
+import { useMessages } from './MessagesContext';
 import { useReader } from './ReaderContext';
 
 type MarkdownProps = { source: string; document: ParsedDocument };
@@ -82,13 +84,16 @@ const COMPONENTS: Partial<Components> = {
     return target ? <LinkView target={target}>{children}</LinkView> : <span>{children}</span>;
   },
   // 画像は読み込まない。外部のアドレスを指すと、通信が起きるため
-  img: ({ alt, src }) => (
-    <span className="text-muted">
-      <span data-find-skip>［画像: </span>
-      {alt || <span data-find-skip>{String(src)}</span>}
-      <span data-find-skip>］</span>
-    </span>
-  ),
+  img: function Image({ alt, src }) {
+    const { before, after } = useMessages().image;
+    return (
+      <span className="text-muted">
+        <span data-find-skip>{before}</span>
+        {alt || <span data-find-skip>{String(src)}</span>}
+        <span data-find-skip>{after}</span>
+      </span>
+    );
+  },
   table: (properties) => (
     <div className="table-scroll">
       <table {...properties} />
@@ -125,7 +130,7 @@ function LinkView({ target, children }: { target: LinkTarget; children: ReactNod
 
 function BlockedLinkView({ link, children }: { link: BlockedLink; children: ReactNode }) {
   const isMissing = link.kind === 'missing';
-  const { label, explanation } = describeBlockedLink(link);
+  const { label, explanation } = describeBlockedLink(link, useMessages());
   return (
     <span title={`${explanation}: ${link.href}`} className="cursor-help">
       <span className={`underline underline-offset-3 ${isMissing ? 'text-bad decoration-wavy' : 'text-muted decoration-dashed'}`}>
@@ -136,26 +141,6 @@ function BlockedLinkView({ link, children }: { link: BlockedLink; children: Reac
   );
 }
 
-function describeBlockedLink(link: BlockedLink): { label: string; explanation: string } {
-  switch (link.kind) {
-    case 'outside':
-      return { label: '範囲外', explanation: '読み込んだ場所の外にあるため、開けません' };
-    case 'missing':
-      return { label: 'リンク切れ', explanation: 'リンク先のファイルがありません' };
-    case 'unverifiable':
-      return { label: '未収録', explanation: 'リンク先は、この HTML に入っていないか、絶対パスで書かれているため、開けません' };
-    case 'external':
-      return { label: '外部', explanation: '外部のページは開きません' };
-    case 'unavailable':
-      return { label: '対象外', explanation: UNAVAILABLE_EXPLANATIONS[link.reason] };
-  }
+function describeBlockedLink(link: BlockedLink, { blockedLinks, unavailableLink, unavailableReasons }: Messages): { label: string; explanation: string } {
+  return link.kind === 'unavailable' ? { label: unavailableLink, explanation: unavailableReasons[link.reason] } : blockedLinks[link.kind];
 }
-
-export const UNREADABLE_EXPLANATION = '読む権限が無い、UTF-8 の文書ではない、リンク先のファイルが無い、のどれかのため、読み込めませんでした';
-
-const UNAVAILABLE_EXPLANATIONS: Record<Extract<BlockedLink, { kind: 'unavailable' }>['reason'], string> = {
-  notMarkdown: 'Markdown ではないため、開けません',
-  directory: 'ディレクトリのため、開けません',
-  skippedDirectory: '読み込みの対象にしていない場所にあるため、開けません',
-  unreadable: UNREADABLE_EXPLANATION,
-};

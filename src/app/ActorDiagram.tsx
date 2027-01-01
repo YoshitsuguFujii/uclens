@@ -1,19 +1,22 @@
 import type { Actor, Actors } from '../core/actors';
 import type { UseCase } from '../core/model';
 import { InlineMarkdown, Markdown } from './Markdown';
+import { useMessages } from './MessagesContext';
+import { scopeName } from './scopeName';
 
 type ActorDiagramProps = { useCase: UseCase; actors: Actors };
 
 /** 点線の枠がシステムの境界。 */
 export function ActorDiagram({ useCase, actors: { primary, secondary } }: ActorDiagramProps) {
+  const messages = useMessages();
   return (
     <figure
       data-find-skip
-      aria-label="アクターと境界"
+      aria-label={messages.actorsAndBoundary}
       className="my-4 grid min-h-[9em] grid-cols-[minmax(0,1fr)_3.5em_minmax(0,1.5fr)_3.5em_minmax(0,1fr)] text-[0.8em] leading-normal"
     >
       <div className="relative col-span-3 col-start-2 row-start-1 mx-[1.5em] rounded-lg border border-dashed border-muted">
-        <span className="absolute top-1 left-2.5 text-muted">{useCase.scope.name}</span>
+        <span className="absolute top-1 left-2.5 text-muted">{scopeName(useCase.scope, messages)}</span>
       </div>
       <ActorList actors={primary} useCase={useCase} className="col-start-1 text-right" />
       <Connectors count={primary.length} side="left" />

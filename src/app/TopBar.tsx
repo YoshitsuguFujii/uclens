@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import type { PlainDocument, UseCase } from '../core/model';
+import type { Messages } from '../messages/messages';
 import { BackIcon, ExportIcon, FindIcon, ForwardIcon } from './icons';
-import { LEVELS } from './level';
+import { useMessages } from './MessagesContext';
+import { scopeName } from './scopeName';
 import { keyLabelOf, withKeyLabel, type KeyEnvironment } from './shortcuts';
 
 type TopBarProps = {
@@ -16,25 +18,26 @@ type TopBarProps = {
 };
 
 export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, onExport, onQuickOpen, readingMenu }: TopBarProps) {
+  const messages = useMessages();
   const quickOpenKey = keyLabelOf('quickOpen', keyEnvironment);
   return (
     <header data-tauri-drag-region className="flex h-[38px] flex-none items-center gap-1 border-b border-line px-2.5 print:hidden">
-      <TravelButton label={withKeyLabel('戻る', 'back', keyEnvironment)} onClick={onBack}>
+      <TravelButton label={withKeyLabel(messages.back, 'back', keyEnvironment, messages)} onClick={onBack}>
         <BackIcon />
       </TravelButton>
-      <TravelButton label={withKeyLabel('進む', 'forward', keyEnvironment)} onClick={onForward}>
+      <TravelButton label={withKeyLabel(messages.forward, 'forward', keyEnvironment, messages)} onClick={onForward}>
         <ForwardIcon />
       </TravelButton>
-      <nav aria-label="現在の場所" className="pointer-events-none min-w-0 flex-1 truncate pl-2 text-muted">
-        {document && breadcrumbs(document).map((crumb, index) => <span key={index}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
+      <nav aria-label={messages.currentLocation} className="pointer-events-none min-w-0 flex-1 truncate pl-2 text-muted">
+        {document && breadcrumbs(document, messages).map((crumb, index) => <span key={index}>{crumb}<span className="mx-1.5 text-faint">›</span></span>)}
         <span className="text-ink">{document?.kind === 'useCase' ? `${document.id} ${document.title}` : document?.title}</span>
       </nav>
       {onExport && (
-        <ActionButton label="HTML として書き出す…（⇧⌘E）" onClick={onExport}>
+        <ActionButton label={messages.exportHtml + messages.inParentheses('⇧⌘E')} onClick={onExport}>
           <ExportIcon />
         </ActionButton>
       )}
-      <ActionButton label={withKeyLabel('この文書の中を探す', 'find', keyEnvironment)} onClick={onFind}>
+      <ActionButton label={withKeyLabel(messages.findInDocument, 'find', keyEnvironment, messages)} onClick={onFind}>
         <FindIcon />
       </ActionButton>
       {readingMenu}
@@ -43,18 +46,18 @@ export function TopBar({ document, keyEnvironment, onBack, onForward, onFind, on
         className="flex h-6 flex-none items-center gap-3 rounded-md border border-line px-2.5 text-muted hover:bg-hover"
         onClick={onQuickOpen}
       >
-        ユースケースを探す {quickOpenKey && <kbd className="font-sans text-faint">{quickOpenKey}</kbd>}
+        {messages.findUseCase} {quickOpenKey && <kbd className="font-sans text-faint">{quickOpenKey}</kbd>}
       </button>
     </header>
   );
 }
 
-function breadcrumbs(document: UseCase | PlainDocument): string[] {
-  if (document.kind === 'document') return ['補助資料'];
+function breadcrumbs(document: UseCase | PlainDocument, messages: Messages): string[] {
+  if (document.kind === 'document') return [messages.supportingDocuments];
   const { scope, category, level } = document;
   // レベルは題名の下にも出るので、場所を示すカテゴリがあれば、そちらを優先する
-  if (category.length > 0) return [scope.name, ...category.map(({ name }) => name)];
-  return [scope.name, ...(level ? [LEVELS[level].label] : [])];
+  if (category.length > 0) return [scopeName(scope, messages), ...category.map(({ name }) => name)];
+  return [scopeName(scope, messages), ...(level ? [messages.levels[level].name] : [])];
 }
 
 function TravelButton({ label, onClick, children }: { label: string; onClick: (() => void) | null; children: ReactNode }) {

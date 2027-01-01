@@ -174,8 +174,8 @@ function nearestPlacement(path: string, placements: ReadonlyMap<string, Placemen
   return (nearest && placements.get(nearest.join('/'))) ?? null;
 }
 
-function scopeName(parts: string[], rootPath: string | null, contents: DirectoryContents): string {
-  return scopeNameInReadme(parts, contents) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? 'ユースケース';
+function scopeName(parts: string[], rootPath: string | null, contents: DirectoryContents): string | null {
+  return scopeNameInReadme(parts, contents) ?? parts.at(-1) ?? rootPath?.split('/').at(-1) ?? null;
 }
 
 /** README のすぐ下に、書かれた名前のディレクトリがあれば、その名前はそこだけを指す。 */

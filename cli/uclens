@@ -2,8 +2,27 @@
 # UC Lens で、ディレクトリかファイルを開くか、1 つの HTML に書き出す。起動済みなら、開く場所を同じアプリに渡す。
 set -eu
 
-usage() {
-  cat <<'USAGE'
+# アプリの --export が出す文と、同じ言語になるように決める（src-tauri/src/messages/mod.rs）
+language() {
+  preferred=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+  if [ -z "$preferred" ]; then
+    # アプリだけに選んだ言語があれば、そちらを使う
+    preferred=$(defaults read com.yoshitsugufujii.uclens AppleLanguages 2>/dev/null || defaults read -g AppleLanguages 2>/dev/null) || preferred=
+  fi
+  for tag in $(echo "$preferred" | tr -d '(",)' | tr '[:upper:]' '[:lower:]'); do
+    case $tag in
+      ja | ja[-_.@]*) echo ja; return ;;
+      en | en[-_.@]*) echo en; return ;;
+    esac
+  done
+  echo en
+}
+
+# 訳の無い言語には、英語を出す
+message() {
+  case $(language):$1 in
+    ja:usage)
+      cat <<'USAGE'
 使い方: uclens <ディレクトリ | Markdown のファイル>
         uclens export <ディレクトリ | Markdown のファイル> -o <出力.html>
 
@@ -14,10 +33,40 @@ usage() {
 
 環境変数 UCLENS_APP に .app のパスを入れると、そのアプリを使う。
 USAGE
+      ;;
+    *:usage)
+      cat <<'USAGE'
+Usage: uclens <directory | Markdown file>
+       uclens export <directory | Markdown file> -o <output.html>
+
+  uclens docs/use-cases     Read every Markdown file under the directory
+  uclens docs/UC-001.md     Read a single file
+  uclens export docs/use-cases -o use-cases.html
+                            Export to a single HTML file that needs only a browser. Overwrites a file with the same name
+
+Set the environment variable UCLENS_APP to the path of an .app to use that app.
+USAGE
+      ;;
+    ja:app_not_given) echo "環境変数 UCLENS_APP に、UC Lens.app のパスを入れてください" ;;
+    *:app_not_given) echo "Set the environment variable UCLENS_APP to the path of UC Lens.app" ;;
+    ja:app_not_found) echo "アプリがありません: $2" ;;
+    *:app_not_found) echo "App not found: $2" ;;
+    ja:not_found) echo "見つかりません: $2" ;;
+    *:not_found) echo "Not found: $2" ;;
+    ja:cannot_open_app) echo "UC Lens.app を開けません。入れ直してください" ;;
+    *:cannot_open_app) echo "Could not open UC Lens.app. Install it again" ;;
+  esac
+}
+
+fail() {
+  status=$1
+  shift
+  printf '%s\n' "uclens: $(message "$@")" >&2
+  exit "$status"
 }
 
 case "${1:-}" in
-  -h | --help) usage; exit 0 ;;
+  -h | --help) message usage; exit 0 ;;
 esac
 
 # .app に同梱したコマンドなら、その .app を使う
@@ -34,23 +83,21 @@ if [ "${1:-}" = export ] && { [ $# -gt 1 ] || [ ! -e export ]; }; then
     set -- "$3" -o "$2"
   fi
   if [ $# -ne 3 ] || [ "$2" != -o ] || [ -z "$1" ] || [ -z "$3" ]; then
-    usage >&2
+    message usage >&2
     exit 64
   fi
   if [ -z "${UCLENS_APP:-}" ]; then
-    echo "uclens: 環境変数 UCLENS_APP に、UC Lens.app のパスを入れてください" >&2
-    exit 69
+    fail 69 app_not_given
   fi
   if [ ! -x "$UCLENS_APP/Contents/MacOS/uclens" ]; then
-    echo "uclens: アプリがありません: $UCLENS_APP" >&2
-    exit 69
+    fail 69 app_not_found "$UCLENS_APP"
   fi
   # open を通すと、終了コードと標準エラーが返らない
   exec "$UCLENS_APP/Contents/MacOS/uclens" --export "$1" "$3"
 fi
 
 if [ $# -ne 1 ] || [ -z "$1" ]; then
-  usage >&2
+  message usage >&2
   exit 64
 fi
 
@@ -59,14 +106,12 @@ if [ -d "$1" ]; then
 elif [ -f "$1" ]; then
   path=$(CDPATH='' cd -- "$(dirname -- "$1")" && pwd -P)/$(basename -- "$1")
 else
-  echo "uclens: 見つかりません: $1" >&2
-  exit 66
+  fail 66 not_found "$1"
 fi
 
 if [ -n "${UCLENS_APP:-}" ]; then
   exec open -a "$UCLENS_APP" "$path"
 fi
 if ! open -b com.yoshitsugufujii.uclens "$path"; then
-  echo "uclens: UC Lens.app を開けません。入れ直してください" >&2
-  exit 69
+  fail 69 cannot_open_app
 fi

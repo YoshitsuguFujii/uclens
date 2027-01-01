@@ -40,7 +40,13 @@ export function fieldsOf(sections: Section[]): Field[] {
   return sections.flatMap((section) => (section.kind === 'fields' ? section.fields : []));
 }
 
-export type UnparsedSection = { reason: string; line: number };
+export type UnparsedReason =
+  | { kind: 'noSteps' | 'noExtensions' | 'paragraphBetweenNumbers' | 'commentInNumbers' | 'unclosedCodeBlock' }
+  | { kind: 'repeatedStep' | 'unreadableNumber'; number: string }
+  | { kind: 'repeatedExtension'; id: string }
+  | { kind: 'missingBranch'; id: string; branch: string };
+
+export type UnparsedSection = { reason: UnparsedReason; line: number };
 
 /** タグの名前の各部分を、上の階層から、書かれたままの文字で並べたもの。 */
 export type TagPath = readonly string[];
@@ -74,8 +80,11 @@ export type ParsedDocument = PlainDocument | ParsedUseCase;
 /** directory は、読み込んだ場所からの相対パス。 */
 export type NamedDirectory = { directory: string; name: string };
 
+/** name は、読み込んだ場所そのものがスコープで、その場所の名前が分からないときに null。 */
+export type Scope = { directory: string; name: string | null };
+
 /** category は、スコープより下のディレクトリを、外側から並べたもの。レベルのディレクトリは含まない。 */
-export type Placement = { scope: NamedDirectory; category: NamedDirectory[] };
+export type Placement = { scope: Scope; category: NamedDirectory[] };
 
 export type UseCase = ParsedUseCase & Placement;
 
@@ -116,4 +125,4 @@ export type Relation = HierarchyRelation | ReferenceRelation;
 
 export type Problem =
   | { kind: 'missingLink' | 'outsideLink'; path: string; line: number; href: string }
-  | { kind: 'unparsedSection'; path: string; line: number; reason: string };
+  | { kind: 'unparsedSection'; path: string; line: number; reason: UnparsedReason };

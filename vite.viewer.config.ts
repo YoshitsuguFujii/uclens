@@ -67,5 +67,5 @@ function viewerLicenses(moduleIds: string[]): string {
   });
   const bundledDevPackages = BUNDLED_DEV_PACKAGES.map((name) => join(PACKAGES, name));
   const directories = new Set([import.meta.dirname, ...scriptPackages, ...bundledDevPackages]);
-  return `この HTML を表示するプログラム（UC Lens）と、その中に入っているパッケージのライセンス\n\n${licenseNotices([...directories].map(npmPackage))}`;
+  return `Licenses of UC Lens, the program that displays this HTML, and of the packages in it\nこの HTML を表示するプログラム（UC Lens）と、その中に入っているパッケージのライセンス\n\n${licenseNotices([...directories].map(npmPackage))}`;
 }

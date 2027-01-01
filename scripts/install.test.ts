@@ -146,6 +146,52 @@ describe.runIf(process.platform === 'darwin')('install.sh', () => {
   });
 });
 
+describe.runIf(process.platform === 'darwin')('コマンドと install.sh が出す文の言語', () => {
+  type MacLanguages = { system?: string[]; app?: string[] };
+
+  function stubMacLanguages({ system, app }: MacLanguages) {
+    const print = (languages: string[] | undefined) => (languages ? `printf '(\\n    "%s"\\n)\\n' '${languages.join('",\n    "')}'` : 'exit 1');
+    writeExecutable(join(work, 'bin/defaults'), `case "$2" in\n-g) ${print(system)} ;;\ncom.yoshitsugufujii.uclens) ${print(app)} ;;\nesac`);
+  }
+
+  function outputs(variables: Record<string, string>, macLanguages: MacLanguages) {
+    stubMacLanguages(macLanguages);
+    writeExecutable(command(), 'echo other');
+    const run = (path: string, args: string[]) => {
+      const { stdout, stderr } = spawnSync(path, args, { env: commandEnvironment({ HOME: home, ...variables }), encoding: 'utf8' });
+      return stdout + stderr;
+    };
+    return { help: run(REPOSITORY_COMMAND, ['--help']), missing: run(REPOSITORY_COMMAND, ['/無い']), install: run('/bin/bash', [INSTALL]) };
+  }
+  const inJapanese = () => ({
+    help: expect.stringMatching(/^使い方: uclens </),
+    missing: 'uclens: 見つかりません: /無い\n',
+    install: `${command()} に別のコマンドがあるので、止めました。\n`,
+  });
+  const inEnglish = () => ({
+    help: expect.stringMatching(/^Usage: uclens </),
+    missing: 'uclens: Not found: /無い\n',
+    install: `Stopped because there is another command at ${command()}.\n`,
+  });
+
+  it.each([
+    ['OS の言語が英語でも、ロケールが日本語なら、日本語', { LANG: 'ja_JP.UTF-8' }, { system: ['en-US'] }, inJapanese],
+    ['OS の言語が日本語でも、ロケールが英語なら、英語', { LANG: 'en_US.UTF-8' }, { system: ['ja-JP'] }, inEnglish],
+    ['大文字のロケールも、同じ言語とみなす', { LANG: 'JA_JP.UTF-8' }, {}, inJapanese],
+    ['LC_MESSAGES は、LANG より先に効く', { LC_MESSAGES: 'ja_JP.UTF-8', LANG: 'en_US.UTF-8' }, {}, inJapanese],
+    ['LC_ALL は、LC_MESSAGES より先に効く', { LC_ALL: 'en_US.UTF-8', LC_MESSAGES: 'ja_JP.UTF-8' }, {}, inEnglish],
+    ['空の LC_ALL は、無いものとする', { LC_ALL: '', LANG: 'ja_JP.UTF-8' }, {}, inJapanese],
+    ['OS の言語が日本語でも、ロケールが対応していない言語なら、英語', { LANG: 'fr_FR.UTF-8' }, { system: ['ja-JP'] }, inEnglish],
+    ['地域の無いロケールも、同じ言語とみなす', { LANG: 'ja' }, {}, inJapanese],
+    ['ロケールが無ければ、OS の言語', {}, { system: ['fr-FR', 'ja-JP', 'en-US'] }, inJapanese],
+    ['ロケールが無く、OS の言語で英語が日本語より先なら、英語', {}, { system: ['en-US', 'ja-JP'] }, inEnglish],
+    ['ロケールが無く、アプリだけに選んだ言語があれば、OS の言語より先に使う', {}, { system: ['ja-JP'], app: ['en-US'] }, inEnglish],
+    ['ロケールも OS の言語も分からなければ、英語', {}, {}, inEnglish],
+  ])('%s', (_, variables, macLanguages, expected) => {
+    expect(outputs(variables, macLanguages)).toEqual(expected());
+  });
+});
+
 describe.runIf(process.platform === 'darwin')('uclens コマンドが開くアプリ', () => {
   const openArguments = (path: string, variables: Record<string, string> = {}) =>
     execFileSync(path, [work], { env: commandEnvironment(variables), encoding: 'utf8' }).trim().split('\n');

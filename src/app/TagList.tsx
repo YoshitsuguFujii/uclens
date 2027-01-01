@@ -3,12 +3,14 @@ import { isTagSelected, toggleTag } from '../core/filter';
 import { buildTagTree, flattenTagTree, searchTagTree, tagKey, tagName, type TagNode } from '../core/tags';
 import { GroupHeader, indentation, treeBranchStyle } from './Group';
 import { DisclosureIcon, TagIcon } from './icons';
+import { useMessages } from './MessagesContext';
 import { useReader } from './ReaderContext';
 
 const MAX_TAGS_AT_A_GLANCE = 12;
 const UNGROUPED_TAGS_SHOWN_FIRST = 8;
 
 export function TagList() {
+  const messages = useMessages();
   const { workspace } = useReader();
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState('');
@@ -28,23 +30,23 @@ export function TagList() {
   const shown = [...groups, ...(canShorten && !showsAllUngrouped ? ungrouped.slice(0, UNGROUPED_TAGS_SHOWN_FIRST) : ungrouped)];
 
   return (
-    <section aria-label="タグ" className="flex min-h-0 flex-col border-t border-line px-2 py-1.5">
-      <GroupHeader label="タグ" look="section" note={String(tagCount)} indent={0} isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)} />
+    <section aria-label={messages.tags} className="flex min-h-0 flex-col border-t border-line px-2 py-1.5">
+      <GroupHeader label={messages.tags} look="section" note={String(tagCount)} indent={0} isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)} />
       {isOpen && (
         <>
           {isMany && (
             <input
               type="search"
               value={query}
-              aria-label="タグを名前で探す"
-              placeholder="タグを名前で探す"
+              aria-label={messages.findTag}
+              placeholder={messages.findTag}
               className="my-1 w-full flex-none rounded-md border border-line bg-surface px-2 py-0.5"
               onChange={(event) => setQuery(event.target.value)}
             />
           )}
           <div className="max-h-[40vh] min-h-0 overflow-auto">
             {found.length === 0 ? (
-              <p className="px-2 py-1 text-muted">当てはまるタグがありません</p>
+              <p className="px-2 py-1 text-muted">{messages.noTagFound}</p>
             ) : (
               <TagRows
                 nodes={shown}
@@ -60,7 +62,7 @@ export function TagList() {
                 style={{ paddingLeft: indentation(1) }}
                 onClick={() => setShowsAllUngrouped(!showsAllUngrouped)}
               >
-                {showsAllUngrouped ? '件数の多いものだけにする' : `ほか ${ungrouped.length - UNGROUPED_TAGS_SHOWN_FIRST} 件を表示`}
+                {showsAllUngrouped ? messages.showFewerTags : messages.showMoreTags(ungrouped.length - UNGROUPED_TAGS_SHOWN_FIRST)}
               </button>
             )}
           </div>
@@ -78,6 +80,7 @@ type TagRowsProps = {
 };
 
 function TagRows({ nodes, indent, isGroupOpen, onToggleGroup }: TagRowsProps) {
+  const messages = useMessages();
   const { filter, setFilter } = useReader();
   return (
     <ul className="tree-branch" style={treeBranchStyle(indent - 1)}>
@@ -97,7 +100,7 @@ function TagRows({ nodes, indent, isGroupOpen, onToggleGroup }: TagRowsProps) {
                   type="button"
                   disabled={onToggleGroup === null}
                   aria-expanded={isOpen}
-                  aria-label={`「${name}」の下のタグ`}
+                  aria-label={messages.tagsUnder(name)}
                   className="grid h-full w-4 flex-none items-center text-muted"
                   onClick={() => onToggleGroup?.(node)}
                 >
@@ -106,7 +109,7 @@ function TagRows({ nodes, indent, isGroupOpen, onToggleGroup }: TagRowsProps) {
               )}
               <button
                 type="button"
-                title={isSelected ? `「${name}」での絞り込みをやめる` : `「${name}」で一覧を絞り込む`}
+                title={isSelected ? messages.stopFilteringByTag(name) : messages.filterByTag(name)}
                 aria-pressed={isSelected}
                 className="flex h-full min-w-0 flex-1 items-center gap-1.5 pr-2"
                 onClick={() => setFilter(toggleTag(filter, tag))}

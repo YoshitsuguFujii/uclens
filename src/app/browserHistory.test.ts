@@ -42,7 +42,7 @@ function backButton(): HTMLButtonElement {
 
 async function openApp(host: Host) {
   root = createRoot(document.body.appendChild(document.createElement('div')));
-  await act(async () => root.render(createElement(App, { source, host })));
+  await act(async () => root.render(createElement(App, { source, host, language: 'ja' })));
 }
 
 async function openFromList(label: string) {
@@ -156,7 +156,7 @@ it.each([
   });
   const open = async () => {
     root = createRoot(document.body.appendChild(document.createElement('div')));
-    await act(async () => root.render(createElement(App, { source: linked, host: 'exportedHtml' })));
+    await act(async () => root.render(createElement(App, { source: linked, host: 'exportedHtml', language: 'ja' })));
   };
   await open();
   await openFromList('UC-020小屋を営む');

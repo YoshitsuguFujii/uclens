@@ -1,5 +1,7 @@
 mod export;
+mod failure;
 mod menu;
+mod messages;
 mod session;
 #[cfg(target_os = "macos")]
 mod swipe;
@@ -14,13 +16,17 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 
+use messages::Messages;
 use session::Session;
 use workspace::{Root, Snapshot};
 
 const SOURCE_EVENT: &str = "source-event";
 const MAIN_WINDOW: &str = "main";
 
-struct AppState(Mutex<Session>);
+struct AppState {
+    session: Mutex<Session>,
+    messages: &'static Messages,
+}
 
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -40,23 +46,29 @@ enum SourceEvent {
 /// 読む場所は、起動のしかたで決まったものだけを使う。画面からパスを受け取らない。
 #[tauri::command(async)]
 fn load_workspace(state: State<'_, AppState>) -> LoadResult {
-    let root = match &*state.0.lock().unwrap() {
+    let root = match &*state.session.lock().unwrap() {
         Session::NothingOpened => return LoadResult::NothingOpened,
-        Session::Failed(message) => return LoadResult::Failed { opened_path: None, message: message.clone() },
+        Session::Failed(failure) => return LoadResult::Failed { opened_path: None, message: failure.describe(state.messages) },
         Session::Opened { root, .. } => root.clone(),
     };
     let opened_path = root.opened_path().to_string_lossy().into_owned();
     match root.load() {
         Ok(snapshot) => LoadResult::Loaded { opened_path, snapshot },
-        Err(message) => LoadResult::Failed { opened_path: Some(opened_path), message },
+        Err(failure) => LoadResult::Failed { opened_path: Some(opened_path), message: failure.describe(state.messages) },
     }
 }
 
 /// 保存先も、書き出す場所も、画面から受け取らない。
 #[tauri::command]
 fn export_html(app: AppHandle) {
-    let opened = app.state::<AppState>().0.lock().unwrap().opened_root();
-    menu::export_html(&app, opened);
+    let state = app.state::<AppState>();
+    let opened = state.session.lock().unwrap().opened_root();
+    menu::export_html(&app, state.messages, opened);
+}
+
+#[tauri::command]
+fn display_language(state: State<'_, AppState>) -> &'static str {
+    state.messages.language
 }
 
 fn open_root(app: &AppHandle, path: &Path) {
@@ -68,30 +80,32 @@ fn open_root(app: &AppHandle, path: &Path) {
     let opened = Session::open(path, move || {
         let _ = handle.emit(SOURCE_EVENT, SourceEvent::Changed);
     });
-    let event = match app.state::<AppState>().0.lock().unwrap().switch_to(opened) {
+    let state = app.state::<AppState>();
+    let event = match state.session.lock().unwrap().switch_to(opened) {
         Ok(()) => SourceEvent::Changed,
-        Err(message) => SourceEvent::OpenFailed { message },
+        Err(failure) => SourceEvent::OpenFailed { message: failure.describe(state.messages) },
     };
     let _ = app.emit(SOURCE_EVENT, event);
 }
 
 /// `uclens --export <開く場所> <出力>`。画面を出さずに書き出して終わる。
 fn export_from_command_line(arguments: &[OsString]) -> ExitCode {
+    let messages = Messages::for_terminal();
     let [source, output] = arguments else {
-        eprintln!("uclens: --export には、開く場所と出力の 2 つを渡してください");
+        eprintln!("uclens: {}", messages.export_arguments);
         return ExitCode::from(64);
     };
     let output = Path::new(output);
     match Root::open(Path::new(source)).and_then(|root| export::write_html(&root, output)) {
         Ok(omitted) => {
-            for notice in omitted.notices() {
+            for notice in omitted.notices(messages) {
                 eprintln!("uclens: {}", escape_controls(&notice));
             }
             println!("{}", escape_controls(&output.to_string_lossy()));
             ExitCode::SUCCESS
         }
-        Err(message) => {
-            eprintln!("uclens: {}", escape_controls(&message));
+        Err(failure) => {
+            eprintln!("uclens: {}", escape_controls(&failure.describe(messages)));
             ExitCode::FAILURE
         }
     }
@@ -122,16 +136,17 @@ fn main() -> ExitCode {
 
 /// path は、.app を通さずに起動したとき（開発時）の引数。
 fn run_app(path: Option<PathBuf>) {
+    let messages = Messages::for_app();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(AppState(Mutex::new(Session::NothingOpened)))
-        .menu(menu::build)
+        .manage(AppState { session: Mutex::new(Session::NothingOpened), messages })
+        .menu(|app| menu::build(app, messages))
         .on_menu_event(|app, event| {
             if menu::is_export(&event) {
                 export_html(app.clone());
             }
         })
-        .invoke_handler(tauri::generate_handler![load_workspace, export_html])
+        .invoke_handler(tauri::generate_handler![load_workspace, export_html, display_language])
         .setup(move |app| {
             #[cfg(target_os = "macos")]
             swipe::forward_to_screen(app.handle());

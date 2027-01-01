@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::failure::{Failure, ReadFailure};
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
@@ -62,16 +64,16 @@ pub enum Root {
 }
 
 impl Root {
-    pub fn open(path: &Path) -> Result<Self, String> {
-        let canonical = path.canonicalize().map_err(|error| describe(path, &error))?;
+    pub fn open(path: &Path) -> Result<Self, Failure> {
+        let canonical = path.canonicalize().map_err(|error| unreadable(path, error))?;
         if canonical.is_dir() {
-            fs::read_dir(&canonical).map_err(|error| describe(path, &error))?;
+            fs::read_dir(&canonical).map_err(|error| unreadable(path, error))?;
             return Ok(Self::Directory(canonical));
         }
         if !is_markdown(&canonical) {
-            return Err(format!("Markdown のファイルではありません: {}", path.display()));
+            return Err(Failure::NotMarkdown(path.to_path_buf()));
         }
-        read_document(&canonical).map_err(|error| describe(path, &error))?;
+        read_document(&canonical).map_err(|error| unreadable(path, error))?;
         let directory = canonical.parent().unwrap_or(Path::new("/")).to_path_buf();
         let name = path.file_name().or(canonical.file_name()).unwrap_or_default().to_string_lossy().into_owned();
         Ok(Self::File { directory, file: canonical, name })
@@ -99,22 +101,22 @@ impl Root {
         }
     }
 
-    pub fn load(&self) -> Result<Snapshot, String> {
+    pub fn load(&self) -> Result<Snapshot, Failure> {
         let mut contents = Contents::default();
         let coverage = match self {
             Self::Directory(directory) => {
                 let mut ancestors = vec![directory.clone()];
-                read_directory(directory, &mut ancestors, "", &mut contents).map_err(|error| describe(directory, &error))?;
+                read_directory(directory, &mut ancestors, "", &mut contents).map_err(|error| unreadable(directory, error))?;
                 CoverageKind::Directory
             }
             Self::File { directory, file, .. } => {
                 // ファイルまで canonicalize して比べると、名前の大文字と小文字だけを変えたときも、違う場所になる
-                let is_link = file.symlink_metadata().map_err(|error| describe(file, &error))?.is_symlink();
-                if is_link || directory.canonicalize().map_err(|error| describe(directory, &error))? != *directory {
-                    return Err(format!("開いた場所が、開いたあとに変わっています。開き直してください: {}", file.display()));
+                let is_link = file.symlink_metadata().map_err(|error| unreadable(file, error))?.is_symlink();
+                if is_link || directory.canonicalize().map_err(|error| unreadable(directory, error))? != *directory {
+                    return Err(Failure::ChangedAfterOpening(file.clone()));
                 }
                 let path = file.strip_prefix(directory).unwrap_or(file).to_string_lossy().into_owned();
-                let text = read_document(file).map_err(|error| describe(file, &error))?;
+                let text = read_document(file).map_err(|error| unreadable(file, error))?;
                 contents.files.push(MarkdownFile { path, text });
                 CoverageKind::File
             }
@@ -169,12 +171,12 @@ fn read_entry(entry: &Path, path: &str, ancestors: &mut Vec<PathBuf>, contents: 
     Ok(())
 }
 
-fn read_document(file: &Path) -> io::Result<String> {
+fn read_document(file: &Path) -> Result<String, ReadFailure> {
     // 名前付きパイプは、書き手が現れるまで読み終わらない
     if !file.metadata()?.is_file() {
-        return Err(io::Error::other("通常のファイルではありません"));
+        return Err(ReadFailure::NotRegularFile);
     }
-    fs::read_to_string(file)
+    Ok(fs::read_to_string(file)?)
 }
 
 /// ルートからの相対パスだけで決める。消えたファイルの通知でも、同じ判定を使えるようにするため。
@@ -195,14 +197,8 @@ pub fn is_skipped_directory(relative: &Path) -> bool {
     relative.iter().any(|name| name == "node_modules" || name.to_string_lossy().starts_with('.'))
 }
 
-fn describe(path: &Path, error: &io::Error) -> String {
-    let reason = match error.kind() {
-        io::ErrorKind::NotFound => "見つかりません".to_owned(),
-        io::ErrorKind::PermissionDenied => "読む権限がありません".to_owned(),
-        io::ErrorKind::InvalidData => "UTF-8 の文書ではありません".to_owned(),
-        _ => format!("読み込めません（{error}）"),
-    };
-    format!("{reason}: {}", path.display())
+fn unreadable(path: &Path, reason: impl Into<ReadFailure>) -> Failure {
+    Failure::Unreadable(path.to_path_buf(), reason.into())
 }
 
 #[cfg(test)]
@@ -382,7 +378,7 @@ mod tests {
 
         let result = receiver.recv_timeout(std::time::Duration::from_secs(5)).expect("開く処理が返らない");
 
-        assert!(result.unwrap_err().starts_with("読み込めません（通常のファイルではありません）"));
+        assert!(matches!(result.unwrap_err(), Failure::Unreadable(_, ReadFailure::NotRegularFile)));
     }
 
     #[test]
@@ -429,7 +425,7 @@ mod tests {
         fs::remove_file(&file).unwrap();
         symlink(outside.path().join("secret.md"), &file).unwrap();
 
-        assert!(root.load().unwrap_err().starts_with("開いた場所が、開いたあとに変わっています"));
+        assert!(matches!(root.load().unwrap_err(), Failure::ChangedAfterOpening(_)));
     }
 
     #[test]
@@ -451,7 +447,7 @@ mod tests {
         fs::remove_dir_all(&hut).unwrap();
         symlink(outside.path(), &hut).unwrap();
 
-        assert!(root.load().unwrap_err().starts_with("開いた場所が、開いたあとに変わっています"));
+        assert!(matches!(root.load().unwrap_err(), Failure::ChangedAfterOpening(_)));
     }
 
     #[test]
@@ -463,9 +459,11 @@ mod tests {
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
         fs::write(root.path().join("壊れた文字.md"), [0xff, 0xfe]).unwrap();
 
-        assert!(opened_locked.unwrap_err().starts_with("読む権限がありません"));
-        assert!(Root::open(&root.path().join("無い")).unwrap_err().starts_with("見つかりません"));
-        assert!(Root::open(&root.path().join("図.png")).unwrap_err().starts_with("Markdown のファイルではありません"));
-        assert!(Root::open(&root.path().join("壊れた文字.md")).unwrap_err().starts_with("UTF-8 の文書ではありません"));
+        let failure = |name: &str| Root::open(&root.path().join(name)).unwrap_err();
+        let unreadable = |name: &str, reason| Failure::Unreadable(root.path().join(name), reason);
+        assert_eq!(opened_locked.unwrap_err(), unreadable("鍵", ReadFailure::NoPermission));
+        assert_eq!(failure("無い"), unreadable("無い", ReadFailure::NotFound));
+        assert_eq!(failure("図.png"), Failure::NotMarkdown(root.path().join("図.png")));
+        assert_eq!(failure("壊れた文字.md"), unreadable("壊れた文字.md", ReadFailure::NotUtf8));
     }
 }

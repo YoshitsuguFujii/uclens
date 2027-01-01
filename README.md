@@ -13,7 +13,9 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 - Groups use cases by business area, based on directories, and filters them by tag or text
 - Updates the view when a file changes
 
-It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese, but its own buttons and labels are in Japanese only.
+It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese.
+
+Its own buttons, menus, and messages are also in English and Japanese. The app follows the language set in macOS, an exported HTML file follows the browser, and the commands in the terminal follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set. The app and the HTML file pick the first of your preferred languages that they support, and use English when they support none of them. The commands use the language of the locale, or English when they do not support it. The screenshots on this page show the Japanese display.
 
 ## Install
 
@@ -64,11 +66,11 @@ If the app is already running, the same window switches to the new location.
 
 In an exported HTML file, only the find key works. The browser keeps the other keys.
 
-Directories that start with `.` and `node_modules` are skipped. Links that point outside the given location are marked as out of range and do not open.
+Directories that start with `.` and `node_modules` are skipped. Links that point outside the given location are marked as “Outside” and do not open.
 
 ### Export to HTML
 
-Click the export button at the top of the window, or choose 「ファイル > HTML として書き出す…」 (⇧⌘E) from the menu bar, to export the location that is open as a single HTML file.
+Click the export button at the top of the window, or choose **File > Export to HTML…** (⇧⌘E) from the menu bar, to export the location that is open as a single HTML file.
 
 When an exported HTML file is opened directly in a browser, the document that is open, and whether you are looking at its text, hierarchy, graph, or the whole graph, appear after the `#` in the URL. Share that URL with someone who can open the HTML at the same URL and they open the same document at the same text or figure. When the HTML is embedded in another page, the URL does not change. In both cases, the browser's back and forward buttons retrace the documents and views you visited.
 
@@ -92,7 +94,7 @@ Stakeholders, preconditions, guarantees, and other fields appear in the order th
 
 ### Actors and the system boundary
 
-Click the link next to the primary actor, 「アクターと境界を図で見る」, to see the primary and secondary actors in a diagram.
+Click **Show actors and boundary in a diagram** next to the primary actor to see the primary and secondary actors in a diagram.
 
 ![Primary actor, system boundary, and secondary actors](docs/images/en/actors.png)
 
@@ -188,6 +190,7 @@ To release, raise `version` in `package.json` and push a tag such as `v0.1.0`. G
 ```text
 src/core/      Parses use cases and works out their relations. Depends on neither React nor Tauri
 src/app/       The user interface
+src/messages/  Text shown in the user interface, one file per language
 src/platform/  File sources (Tauri and in-memory)
 src-tauri/     Reads and watches files, checks that they are in range, receives the location to open, exports HTML
 cli/           The uclens command
@@ -195,6 +198,8 @@ scripts/       Builds the zip for release and installs it
 examples/      Samples to try, in English and Japanese
 fixtures/      Fictional use cases in Japanese, for tests and development
 ```
+
+To add a display language, add its text to `src/messages/`, `src-tauri/src/messages/`, `cli/uclens`, and `scripts/install.sh`, and its code to `src-tauri/Info.plist` and to `language()` in the two scripts.
 
 ## License
 

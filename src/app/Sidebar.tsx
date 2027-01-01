@@ -12,8 +12,9 @@ import type { Host } from './host';
 import { KindFilter } from './KindFilter';
 import { LEVELS } from './level';
 import { Logo } from './Logo';
-import { UNREADABLE_EXPLANATION } from './Markdown';
+import { useMessages } from './MessagesContext';
 import { useReader } from './ReaderContext';
+import { scopeName } from './scopeName';
 import { TagChip } from './TagChip';
 import { TagList } from './TagList';
 import { TitleWithoutOrphan } from './TitleWithoutOrphan';
@@ -21,6 +22,7 @@ import { TitleWithoutOrphan } from './TitleWithoutOrphan';
 type SidebarProps = { currentPath: string; host: Host; isWholeGraphOpen: boolean; onOpenWholeGraph: () => void; onCloseWholeGraph: () => void };
 
 export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph, onCloseWholeGraph }: SidebarProps) {
+  const messages = useMessages();
   const { workspace, filter, setFilter } = useReader();
   const tree = useRef<HTMLElement>(null);
   const isCategorized = hasCategories(workspace.useCases);
@@ -53,7 +55,7 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
             onClick={isWholeGraphOpen ? onCloseWholeGraph : onOpenWholeGraph}
           >
             <GraphIcon />
-            全体グラフ
+            {messages.wholeGraph}
           </button>
         </span>
       </div>
@@ -61,8 +63,8 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
         <input
           type="search"
           value={filter.text}
-          aria-label="一覧を絞り込む"
-          placeholder="番号・名前・タグで絞り込む"
+          aria-label={messages.filterList}
+          placeholder={messages.filterListHint}
           className="w-full rounded-md border border-line bg-surface px-2 py-1"
           onChange={(event) => setFilter({ ...filter, text: event.target.value })}
         />
@@ -71,14 +73,14 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
           <div className="mt-2 flex flex-wrap items-center gap-1 px-0.5 text-xs text-muted tabular-nums">
             <p role="status" className="mr-auto">
               {filter.kind === 'document' || (useCases.length === 0 && supportingDocuments.length > 0)
-                ? `補助資料 ${workspace.plainDocuments.length} 件中 ${supportingDocuments.length} 件`
-                : `ユースケース ${workspace.useCases.length} 件中 ${useCases.length} 件`}
+                ? messages.filteredSupportingDocuments(supportingDocuments.length, workspace.plainDocuments.length)
+                : messages.filteredUseCases(useCases.length, workspace.useCases.length)}
             </p>
             <button type="button" className="rounded-md px-1.5 text-accent hover:bg-hover" onClick={() => setFilter(NO_FILTER)}>
-              絞り込みを解除
+              {messages.clearFilter}
             </button>
             {filter.selectedTags.length > 0 && (
-              <ul aria-label="選んでいるタグ" className="flex max-h-20 w-full flex-wrap gap-1 overflow-auto">
+              <ul aria-label={messages.selectedTags} className="flex max-h-20 w-full flex-wrap gap-1 overflow-auto">
                 {filter.selectedTags.map((tag) => (
                   <li key={tagKey(tag)} className="flex max-w-full">
                     <TagChip tag={tag} />
@@ -89,15 +91,15 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
           </div>
         )}
       </div>
-      <nav ref={tree} aria-label="ユースケースと補助資料" className="min-h-28 flex-1 overflow-auto px-2 pt-1.5 pb-3">
+      <nav ref={tree} aria-label={messages.useCasesAndSupportingDocuments} className="min-h-28 flex-1 overflow-auto px-2 pt-1.5 pb-3">
         <GroupDisclosureContext value={disclosure}>
-          {isFiltered && useCases.length + supportingDocuments.length === 0 && <p className="px-2 py-1 text-muted">当てはまるものがありません</p>}
+          {isFiltered && useCases.length + supportingDocuments.length === 0 && <p className="px-2 py-1 text-muted">{messages.nothingFound}</p>}
           {isCategorized ? (
             <CategorizedScopes scopes={scopes} currentPath={currentPath} />
           ) : (
-            scopes.map(({ directory, name, useCases }) => (
-              <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
-                <LevelGroups directory={directory} useCases={useCases} currentPath={currentPath} />
+            scopes.map(({ useCases, ...scope }) => (
+              <Group key={scope.directory} id={scope.directory} label={scopeName(scope, messages)} title={directoryTitle(scope.directory)} indent={0}>
+                <LevelGroups directory={scope.directory} useCases={useCases} currentPath={currentPath} />
               </Group>
             ))
           )}
@@ -106,9 +108,9 @@ export function Sidebar({ currentPath, host, isWholeGraphOpen, onOpenWholeGraph,
             currentPath={currentPath}
           />
           {unreadable.length > 0 && (
-            <Group id={groupId('', '読み込めなかったもの')} label="読み込めなかったもの" note={String(unreadable.length)} indent={0}>
+            <Group id={groupId('', 'unreadable')} label={messages.unreadable} note={String(unreadable.length)} indent={0}>
               {unreadable.map((path) => (
-                <p key={path} title={UNREADABLE_EXPLANATION} className="py-[3px] pr-2 text-muted [overflow-wrap:anywhere]" style={{ paddingLeft: indentation(1) }}>
+                <p key={path} title={messages.unavailableReasons.unreadable} className="py-[3px] pr-2 text-muted [overflow-wrap:anywhere]" style={{ paddingLeft: indentation(1) }}>
                   {path}
                 </p>
               ))}
@@ -126,8 +128,9 @@ function showCurrentRow(tree: HTMLElement | null) {
 }
 
 function CategorizedScopes({ scopes, currentPath }: { scopes: DirectoryNode[]; currentPath: string }) {
-  return scopes.map(({ directory, name, useCases, children }) => (
-    <Group key={directory} id={directory} label={name} title={directoryTitle(directory)} indent={0}>
+  const messages = useMessages();
+  return scopes.map(({ useCases, children, ...scope }) => (
+    <Group key={scope.directory} id={scope.directory} label={scopeName(scope, messages)} title={directoryTitle(scope.directory)} indent={0}>
       <DocumentRows documents={useCases} indent={1} currentPath={currentPath} />
       {children.map((category) => (
         <div key={category.directory} className="py-[3px] pl-[20px] [--arm:7px] [--joint:16px]">
@@ -159,8 +162,8 @@ function CategoryGroup({ category, indent, currentPath }: CategoryGroupProps) {
 }
 
 /** 同じ名前のカテゴリのパスと重ならないように、パスに現れない改行でつなぐ。 */
-function groupId(directory: string, label: string): string {
-  return `${directory}\n${label}`;
+function groupId(directory: string, group: string): string {
+  return `${directory}\n${group}`;
 }
 
 /** 読み込んだ場所そのものは、示せる相対パスが無い。 */
@@ -171,9 +174,10 @@ function directoryTitle(directory: string): string | undefined {
 type DocumentRowsProps = { documents: (UseCase | SupportingDocument)[]; indent: number; currentPath: string };
 
 function SupportingDocuments({ documents, currentPath }: Omit<DocumentRowsProps, 'indent'>) {
+  const messages = useMessages();
   if (documents.length === 0) return null;
   return (
-    <Group id={groupId('', '補助資料')} label="補助資料" indent={0}>
+    <Group id={groupId('', 'supportingDocuments')} label={messages.supportingDocuments} indent={0}>
       <DocumentRows documents={documents} indent={1} currentPath={currentPath} />
     </Group>
   );
@@ -182,10 +186,12 @@ function SupportingDocuments({ documents, currentPath }: Omit<DocumentRowsProps,
 type LevelGroupsProps = { directory: string; useCases: UseCase[]; currentPath: string };
 
 function LevelGroups({ directory, useCases, currentPath }: LevelGroupsProps) {
+  const messages = useMessages();
   return groupByLevel(useCases).map(({ level, useCases }) => {
-    const label = level === null ? 'レベル不明' : LEVELS[level].label;
+    const id = groupId(directory, level ?? 'unknownLevel');
+    const label = level === null ? messages.unknownLevel : messages.levels[level].name;
     return (
-      <Group key={label} id={groupId(directory, label)} label={label} note={String(useCases.length)} indent={1}>
+      <Group key={id} id={id} label={label} note={String(useCases.length)} indent={1}>
         <DocumentRows documents={useCases} indent={2} currentPath={currentPath} />
       </Group>
     );

@@ -30,6 +30,19 @@ describe('書き出す HTML の土台', () => {
 
   afterAll(() => rmSync(output, { recursive: true }));
 
+  function openHtml(snapshot: WorkspaceSnapshot, preferredLanguages: string[]) {
+    stubMissingInJsdom();
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(preferredLanguages);
+    // 前に開いた HTML で読んでいた文書が、URL に残っている
+    window.history.replaceState(null, '', '/');
+    document.open();
+    document.write(html.replace('__UCLENS_SNAPSHOT__', () => JSON.stringify(snapshot)));
+    document.close();
+
+    // jsdom は、type="module" のスクリプトを実行しない
+    new Function(document.querySelector('script[type="module"]')?.textContent ?? '')();
+  }
+
   it('文書を埋め込んで開くと、タブと画面に題名を出し、本文を表示し、カテゴリ別の一覧をタグで絞り込める', async () => {
     const snapshot: WorkspaceSnapshot = {
       rootPath: null,
@@ -41,13 +54,7 @@ describe('書き出す HTML の土台', () => {
       unloaded: [],
     };
     const labelsOf = (selector: string) => [...document.querySelectorAll(selector)].map(({ textContent }) => textContent);
-    stubMissingInJsdom();
-    document.open();
-    document.write(html.replace('__UCLENS_SNAPSHOT__', () => JSON.stringify(snapshot)));
-    document.close();
-
-    // jsdom は、type="module" のスクリプトを実行しない
-    new Function(document.querySelector('script[type="module"]')?.textContent ?? '')();
+    openHtml(snapshot, ['ja-JP', 'en-US']);
 
     await vi.waitFor(() => expect(document.querySelector('main h1')?.textContent).toBe('荷上げを頼む'));
     expect(document.querySelector('main [data-step="1"]')?.textContent).toBe('1小屋番が日程を示す。');
@@ -56,6 +63,18 @@ describe('書き出す HTML の土台', () => {
     expect(labelsOf('aside nav button[title]')).toEqual(['hut', 'UC-010荷上げを頼む', '予約', 'UC-011宿泊を予約する']);
     document.querySelector<HTMLElement>('aside [title="「窓口」で一覧を絞り込む"]')?.click();
     await vi.waitFor(() => expect(labelsOf('aside nav button[title]')).toEqual(['hut', '予約', 'UC-011宿泊を予約する']));
+  });
+
+  it.each([
+    ['日本語', ['ja-JP', 'en-US'], 'ja', 'ユースケース - UC Lens', 'スコープ: ユースケース'],
+    ['英語', ['en-US', 'ja-JP'], 'en', 'Use cases - UC Lens', 'Scope: Use cases'],
+    ['対応していない言語だけなら、英語', ['fr-FR'], 'en', 'Use cases - UC Lens', 'Scope: Use cases'],
+  ])('ブラウザの言語に合わせて表示する: %s', async (_, languages, lang, title, scope) => {
+    openHtml({ rootPath: null, coverage: 'directory', files: [{ path: 'UC-010.md', text: '# UC-010: 荷上げを頼む\n\n- レベル: 要約' }], unloaded: [] }, languages);
+
+    await vi.waitFor(() => expect(document.querySelector('main header')?.textContent).toContain(scope));
+    expect(document.title).toBe(title);
+    expect(document.documentElement.lang).toBe(lang);
   });
 
   it('CSP で、通信と、埋め込んだスクリプトのほかの実行を止める', () => {

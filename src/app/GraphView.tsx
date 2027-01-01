@@ -3,6 +3,7 @@ import { buildGraph, neighborhoodOf, type Graph, type GraphEdge, type GraphNode 
 import { layOutGraph, makeRoomForNames, type GraphLayout, type GraphPoint } from '../core/graphLayout';
 import { centerOf, fitInto } from './figureTransform';
 import { LEVELS } from './level';
+import { useMessages } from './MessagesContext';
 import { useReader } from './ReaderContext';
 import { useCloseOnEscape } from './useCloseOnEscape';
 import { usePanAndZoom } from './usePanAndZoom';
@@ -11,28 +12,30 @@ const NAMES_SHOWN_FROM_SCALE = 0.8;
 const SMALLEST_DOT_RATIO = 0.5;
 const FADE = 'transition-opacity duration-150 ease-out motion-reduce:transition-none';
 
-const EDGE_STYLES: Record<GraphEdge['kind'], { label: string; className: string; dashes?: string }> = {
-  hierarchy: { label: '上位・下位', className: 'stroke-muted' },
-  reference: { label: '参照', className: 'stroke-muted/60', dashes: '3 3' },
+const EDGE_STYLES: Record<GraphEdge['kind'], { messageKey: 'parentAndChild' | 'reference'; className: string; dashes?: string }> = {
+  hierarchy: { messageKey: 'parentAndChild', className: 'stroke-muted' },
+  reference: { messageKey: 'reference', className: 'stroke-muted/60', dashes: '3 3' },
 };
 
 type ShownGraphProps = { currentPath: string; isBehindPanel: boolean; onClose: () => void };
 
 export function WholeGraph(props: ShownGraphProps) {
+  const messages = useMessages();
   const { workspace } = useReader();
   const graph = useMemo(() => buildGraph(workspace), [workspace]);
   const layout = useMemo(() => layOutGraph(graph), [graph]);
-  return <GraphView {...props} graph={graph} layout={layout} label="文書のつながり" emphasizesLinked />;
+  return <GraphView {...props} graph={graph} layout={layout} label={messages.linksAmongDocuments} emphasizesLinked />;
 }
 
 export function LocalGraph(props: ShownGraphProps) {
+  const messages = useMessages();
   const { workspace } = useReader();
   const { currentPath } = props;
   const graph = useMemo(() => neighborhoodOf(buildGraph(workspace), currentPath), [workspace, currentPath]);
   const layout = useMemo(() => makeRoomForNames(layOutGraph(graph), nameWidthsOf(graph), 44 / NAMES_SHOWN_FROM_SCALE), [graph]);
   // - 目立たせるためにほかを薄くすると、どれも読んでいる文書とつながるのに、関係が無いように見える
   // - つながる文書の名前を、名前を消す倍率でも出すと、間隔が足りずに重なる
-  return <GraphView {...props} graph={graph} layout={layout} label="この文書のつながり" emphasizesLinked={false} />;
+  return <GraphView {...props} graph={graph} layout={layout} label={messages.linksOfDocument} emphasizesLinked={false} />;
 }
 
 /** 名前は、縮小しても画面の上の大きさが変わらないので、名前を出すいちばん小さい倍率でも重ならない幅にする。 */
@@ -187,14 +190,15 @@ function radiusOf({ degree }: GraphNode): number {
 }
 
 function Legend() {
+  const messages = useMessages();
   return (
     <ul className="pointer-events-none absolute bottom-3 left-4 flex gap-4 bg-surface text-xs text-muted">
-      {Object.values(EDGE_STYLES).map(({ label, className, dashes }) => (
-        <li key={label} className="flex items-center gap-1.5">
+      {Object.values(EDGE_STYLES).map(({ messageKey, className, dashes }) => (
+        <li key={messageKey} className="flex items-center gap-1.5">
           <svg width="22" height="2" aria-hidden>
             <line x2="22" y1="1" y2="1" className={className} strokeDasharray={dashes} />
           </svg>
-          {label}
+          {messages[messageKey]}
         </li>
       ))}
     </ul>

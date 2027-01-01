@@ -30,7 +30,7 @@ const exportButton = () => document.querySelector<HTMLElement>('header [aria-lab
 
 async function openApp(source: FileSource, host: Host) {
   root = createRoot(document.body.appendChild(document.createElement('div')));
-  await act(async () => root.render(createElement(App, { source, host })));
+  await act(async () => root.render(createElement(App, { source, host, language: 'ja' })));
 }
 
 it('アプリでは、上の帯の書き出しのボタンを押すと、書き出しを始める', async () => {

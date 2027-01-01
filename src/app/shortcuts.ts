@@ -1,3 +1,4 @@
+import type { Messages } from '../messages/messages';
 import type { Host } from './host';
 
 export type Shortcut = 'back' | 'forward' | 'quickOpen' | 'find' | 'largerText' | 'smallerText' | 'defaultText';
@@ -34,9 +35,9 @@ export function keyLabelOf(shortcut: Shortcut, environment: KeyEnvironment): str
   return `${usesControl(environment) ? 'Ctrl+' : '⌘'}${KEY_NAMES[shortcut]}`;
 }
 
-export function withKeyLabel(label: string, shortcut: Shortcut, environment: KeyEnvironment): string {
+export function withKeyLabel(label: string, shortcut: Shortcut, environment: KeyEnvironment, { inParentheses }: Pick<Messages, 'inParentheses'>): string {
   const key = keyLabelOf(shortcut, environment);
-  return key === null ? label : `${label}（${key}）`;
+  return key === null ? label : label + inParentheses(key);
 }
 
 /** アプリは macOS だけで動くので、isMac を見ずに ⌘ を使う。 */

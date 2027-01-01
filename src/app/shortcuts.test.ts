@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MESSAGES } from '../messages/messages';
 import { keyLabelOf, shortcutOf, withKeyLabel, type KeyEnvironment, type Shortcut } from './shortcuts';
 
 const COMMAND = { metaKey: true, ctrlKey: false, altKey: false, shiftKey: false };
@@ -70,7 +71,7 @@ describe('画面に出すキーの名前', () => {
   });
 
   it('効くキーがあるときだけ、ボタンの説明に添える', () => {
-    expect(withKeyLabel('戻る', 'back', APP)).toBe('戻る（⌘[）');
-    expect(withKeyLabel('戻る', 'back', HTML_ON_MAC)).toBe('戻る');
+    expect(withKeyLabel('戻る', 'back', APP, MESSAGES.ja)).toBe('戻る（⌘[）');
+    expect(withKeyLabel('戻る', 'back', HTML_ON_MAC, MESSAGES.ja)).toBe('戻る');
   });
 });

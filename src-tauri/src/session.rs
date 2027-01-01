@@ -2,36 +2,36 @@ use std::path::Path;
 
 use notify::RecommendedWatcher;
 
+use crate::failure::Failure;
 use crate::watch;
 use crate::workspace::Root;
 
 pub enum Session {
     NothingOpened,
-    Failed(String),
+    Failed(Failure),
     Opened { root: Root, _watcher: RecommendedWatcher },
 }
 
 impl Session {
-    pub fn open(path: &Path, on_change: impl Fn() + Send + 'static) -> Result<Self, String> {
+    pub fn open(path: &Path, on_change: impl Fn() + Send + 'static) -> Result<Self, Failure> {
         let root = Root::open(path)?;
         let watcher = watch::watch(&root, on_change)?;
         Ok(Self::Opened { root, _watcher: watcher })
     }
 
-    /// 開いている場所が無ければ、利用者に見せる理由を返す。
-    pub fn opened_root(&self) -> Result<Root, String> {
+    pub fn opened_root(&self) -> Result<Root, Failure> {
         match self {
-            Self::NothingOpened => Err("何も開いていません。ターミナルで uclens <ディレクトリ> を実行してください".to_owned()),
-            Self::Failed(message) => Err(message.clone()),
+            Self::NothingOpened => Err(Failure::NothingOpened),
+            Self::Failed(failure) => Err(failure.clone()),
             Self::Opened { root, .. } => Ok(root.clone()),
         }
     }
 
     /// 開けなかったとき、すでに開いている場所があれば、その場所と監視を保ったまま Err で理由を返す。
-    pub fn switch_to(&mut self, opened: Result<Self, String>) -> Result<(), String> {
+    pub fn switch_to(&mut self, opened: Result<Self, Failure>) -> Result<(), Failure> {
         match (opened, &self) {
-            (Err(message), Self::Opened { .. }) => return Err(message),
-            (Err(message), _) => *self = Self::Failed(message),
+            (Err(failure), Self::Opened { .. }) => return Err(failure),
+            (Err(failure), _) => *self = Self::Failed(failure),
             (Ok(session), _) => *self = session,
         }
         Ok(())
@@ -41,10 +41,15 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::failure::ReadFailure;
     use std::fs;
     use std::sync::mpsc;
     use std::time::Duration;
     use tempfile::TempDir;
+
+    fn not_found() -> Failure {
+        Failure::Unreadable("docs".into(), ReadFailure::NotFound)
+    }
 
     #[test]
     fn 開いている最中に開けない場所を渡されても_元の場所を監視し続ける() {
@@ -56,9 +61,10 @@ mod tests {
         };
         session.switch_to(Session::open(directory.path(), notify)).unwrap();
 
-        let result = session.switch_to(Session::open(&directory.path().join("無い"), || {}));
+        let missing = directory.path().join("無い");
+        let result = session.switch_to(Session::open(&missing, || {}));
 
-        assert!(result.unwrap_err().starts_with("見つかりません"));
+        assert_eq!(result.unwrap_err(), Failure::Unreadable(missing, ReadFailure::NotFound));
         // ディレクトリを作ったときの通知を、書き込みの通知と取り違えないように、先に受け取っておく
         while receiver.recv_timeout(Duration::from_millis(500)).is_ok() {}
         fs::write(directory.path().join("UC-001.md"), "本文").unwrap();
@@ -70,9 +76,9 @@ mod tests {
     fn 何も開いていないときに開けない場所を渡されたら_失敗として残す() {
         let mut session = Session::NothingOpened;
 
-        session.switch_to(Err("見つかりません".to_owned())).unwrap();
+        session.switch_to(Err(not_found())).unwrap();
 
-        assert!(matches!(session, Session::Failed(message) if message == "見つかりません"));
+        assert!(matches!(session, Session::Failed(failure) if failure == not_found()));
     }
 
     #[test]
@@ -91,7 +97,7 @@ mod tests {
         let opened = Session::open(directory.path(), || {}).unwrap();
 
         assert_eq!(opened.opened_root().unwrap().directory(), directory.path().canonicalize().unwrap());
-        assert!(Session::NothingOpened.opened_root().unwrap_err().starts_with("何も開いていません"));
-        assert_eq!(Session::Failed("見つかりません: docs".to_owned()).opened_root().unwrap_err(), "見つかりません: docs");
+        assert_eq!(Session::NothingOpened.opened_root().unwrap_err(), Failure::NothingOpened);
+        assert_eq!(Session::Failed(not_found()).opened_root().unwrap_err(), not_found());
     }
 }

@@ -40,7 +40,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const openApp = (host: Host) => act(async () => root.render(createElement(App, { key: host, source, host })));
+const openApp = (host: Host) => act(async () => root.render(createElement(App, { key: host, source, host, language: 'ja' })));
 
 /** jsdom はレイアウトをしないので、グラフの領域の大きさと位置を決める。 */
 function placeArea(width: number, height: number, left = 0, top = 0) {

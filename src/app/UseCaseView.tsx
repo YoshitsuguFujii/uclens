@@ -8,6 +8,8 @@ import { ExtensionLines, ScenarioFlow, type BranchDisclosure } from './Scenario'
 import { headlineFields } from './headlineFields';
 import { LevelMark, LEVELS } from './level';
 import { InlineMarkdown, Markdown } from './Markdown';
+import { useMessages } from './MessagesContext';
+import { scopeName } from './scopeName';
 import { SegmentedControl } from './SegmentedControl';
 import { ViewSwitch, type PaneChoice } from './ViewSwitch';
 
@@ -21,6 +23,7 @@ export type UseCaseViewProps = {
 };
 
 export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDisclosure, pane }: UseCaseViewProps) {
+  const messages = useMessages();
   const layout = useMemo(() => layOutScenario(useCase, view), [useCase, view]);
   const headline = headlineFields(useCase);
   const actors = actorsOf(useCase);
@@ -43,7 +46,7 @@ export function UseCaseView({ useCase, view, onViewChange, disclosure, diagramDi
                 className="text-accent underline decoration-accent/35 underline-offset-3 hover:decoration-accent"
                 onClick={diagramDisclosure.toggle}
               >
-                アクターと境界{diagramDisclosure.isOpen ? 'を閉じる' : 'を図で見る'}
+                {diagramDisclosure.isOpen ? messages.hideActorsAndBoundary : messages.showActorsAndBoundary}
               </button>
             )}
           </Headline>
@@ -79,6 +82,7 @@ function bodySections(sections: Section[], headline: Field[]): Section[] {
 }
 
 function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Field[]; children: ReactNode }) {
+  const messages = useMessages();
   const level = fields.find(({ role }) => role === 'level');
   const primaryActor = fields.find(({ role }) => role === 'primaryActor');
   const hasScopeField = fieldsOf(useCase.sections).some(({ role }) => role === 'scope');
@@ -93,7 +97,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
               <InlineMarkdown source={level.text} document={useCase} />
             </span>
           ) : (
-            useCase.level && <span data-find-skip>{LEVELS[useCase.level].label}</span>
+            useCase.level && <span data-find-skip>{messages.levels[useCase.level].name}</span>
           )}
         </span>
       )}
@@ -102,7 +106,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
           {primaryActor.label}: <InlineMarkdown source={primaryActor.text} document={useCase} />
         </span>
       )}
-      {!hasScopeField && <span data-find-skip>スコープ: {useCase.scope.name}</span>}
+      {!hasScopeField && <span data-find-skip>{messages.scope(scopeName(useCase.scope, messages))}</span>}
       {children}
     </div>
   );
@@ -111,6 +115,7 @@ function Headline({ useCase, fields, children }: { useCase: UseCase; fields: Fie
 type SectionViewProps = Omit<UseCaseViewProps, 'diagramDisclosure' | 'pane'> & { section: Section; layout: ScenarioLayout };
 
 function SectionView({ section, layout, useCase, view, onViewChange, disclosure }: SectionViewProps) {
+  const messages = useMessages();
   const hasExtensions = useCase.extensionIds.size > 0;
 
   switch (section.kind) {
@@ -127,10 +132,10 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
           <SectionHeading heading={section.heading} useCase={useCase}>
             {hasExtensions && (
               <SegmentedControl
-                label="シナリオの見せ方"
+                label={messages.scenarioView}
                 options={[
-                  { value: 'flow', label: 'フロー' },
-                  { value: 'source', label: '原文の並び' },
+                  { value: 'flow', label: messages.flow },
+                  { value: 'source', label: messages.sourceOrder },
                 ]}
                 selected={view}
                 onSelect={onViewChange}
@@ -162,7 +167,7 @@ function SectionView({ section, layout, useCase, view, onViewChange, disclosure 
           {section.heading !== null && <SectionHeading heading={section.heading} useCase={useCase} />}
           {section.unparsed && (
             <p data-find-skip className="gutter-row text-muted">
-              <span className="col-start-2 text-[0.8em]">枝の形にできないため、原文のまま表示しています（{section.unparsed.reason}）</span>
+              <span className="col-start-2 text-[0.8em]">{messages.shownAsWritten(messages.unparsedReason(section.unparsed.reason))}</span>
             </p>
           )}
           <Prose source={section.markdown} useCase={useCase} keepsLineBreaks={section.unparsed !== null} />
@@ -185,11 +190,12 @@ function SectionHeading({ heading, useCase, children }: { heading: string; useCa
 }
 
 function Fields({ fields, useCase }: { fields: Field[]; useCase: UseCase }) {
+  const messages = useMessages();
   return (
     <dl className="gutter-row">
       {fields.map((field, index) => (
         <div key={index} className="use-case-field col-start-2 min-w-0 py-[0.55em]">
-          {field.label !== null && <dt className="font-semibold">{field.label}：</dt>}
+          {field.label !== null && <dt className="font-semibold">{messages.fieldLabel(field.label)}</dt>}
           <dd className="markdown">
             {field.text !== '' && (
               <p>
