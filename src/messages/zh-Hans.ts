@@ -60,7 +60,7 @@ export const zhHans: Messages = {
   selectedTags: '已选标签',
   nothingFound: '没有匹配的内容',
   useCasesAndSupportingDocuments: '用例和辅助资料',
-  unreadable: '无法读取的文件',
+  unreadable: '无法读取的内容',
 
   findTag: '按名称查找标签',
   noTagFound: '没有匹配的标签',

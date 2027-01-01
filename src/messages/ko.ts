@@ -60,7 +60,7 @@ export const ko: Messages = {
   selectedTags: '선택한 태그',
   nothingFound: '일치하는 항목 없음',
   useCasesAndSupportingDocuments: '유스케이스 및 보조 자료',
-  unreadable: '읽을 수 없는 파일',
+  unreadable: '읽을 수 없는 항목',
 
   findTag: '이름으로 태그 찾기',
   noTagFound: '일치하는 태그 없음',
@@ -87,7 +87,7 @@ export const ko: Messages = {
   scenarioView: '시나리오 표시 방식',
   flow: '흐름',
   sourceOrder: '원문 순서',
-  atAnyStep: '모든 단계에서',
+  atAnyStep: '어느 단계에서든',
   shownAsWritten: (reason) => `분기로 표시할 수 없어 원문 그대로 표시합니다(${reason})`,
   unparsedReason: (reason) => {
     switch (reason.kind) {

@@ -60,7 +60,7 @@ export const zhHant: Messages = {
   selectedTags: '已選標籤',
   nothingFound: '沒有符合的項目',
   useCasesAndSupportingDocuments: '使用案例和輔助資料',
-  unreadable: '無法讀取的檔案',
+  unreadable: '無法讀取的項目',
 
   findTag: '依名稱尋找標籤',
   noTagFound: '沒有符合的標籤',
@@ -92,9 +92,9 @@ export const zhHant: Messages = {
   unparsedReason: (reason) => {
     switch (reason.kind) {
       case 'noSteps':
-        return '沒有編號的步驟';
+        return '沒有帶編號的步驟';
       case 'noExtensions':
-        return '沒有編號的擴充';
+        return '沒有帶編號的擴充';
       case 'repeatedStep':
         return `步驟${reason.number}出現了多次`;
       case 'repeatedExtension':

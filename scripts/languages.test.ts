@@ -8,7 +8,6 @@ const screenLanguages = Object.keys(MESSAGES).sort();
 
 const moduleOf = (language: string) => language.replace('-', '_').toLowerCase();
 
-/** mod.rs の、選べる言語の一覧にある言語。 */
 function nativeLanguages(list: string) {
   const [, modules = ''] = new RegExp(`const ${list}: [^=]*= \\[(.*?)\\];`, 's').exec(read('src-tauri/src/messages/mod.rs')) ?? [];
   return [...modules.matchAll(/&(\w+)::MESSAGES/g)].map(([, module]) => /\blanguage: "(.*?)"/.exec(read(`src-tauri/src/messages/${module}.rs`))?.[1]).sort();
@@ -22,7 +21,7 @@ it('画面・メニューとダイアログ・macOS が用意する文言にあ�
 });
 
 it('コマンド・install.sh・アプリの --export が選ぶ言語は、どれも日本語と英語で、画面の言語に含まれる', () => {
-  const chosenBy = (script: string) => [...new Set([...read(script).matchAll(/\) echo (\w+); return ;;/g)].map(([, language]) => language))].sort();
+  const chosenBy = (script: string) => [...new Set([...read(script).matchAll(/\) echo ([\w-]+); return ;;/g)].map(([, language]) => language))].sort();
 
   expect({ command: chosenBy('cli/uclens'), installer: chosenBy('scripts/install.sh'), native: nativeLanguages('IN_TERMINAL') }).toEqual({
     command: ['en', 'ja'],

@@ -70,7 +70,7 @@ export const de: Messages = {
   filterByTag: (tag) => `Liste nach „${tag}“ filtern`,
   stopFilteringByTag: (tag) => `Nicht mehr nach „${tag}“ filtern`,
   tagsUnder: (tag) => `Tags unter „${tag}“`,
-  showMoreTags: (count) => `${plural(count, 'weiteren', 'weitere')} anzeigen`,
+  showMoreTags: (count) => `${plural(count, 'weiteres', 'weitere')} anzeigen`,
   showFewerTags: 'Nur die häufigsten anzeigen',
 
   levels: {

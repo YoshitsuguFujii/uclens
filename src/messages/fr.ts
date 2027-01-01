@@ -33,7 +33,7 @@ export const fr: Messages = {
 
   currentLocation: 'Emplacement actuel',
   exportHtml: 'Exporter au format HTML…',
-  findUseCase: 'Rechercher un cas',
+  findUseCase: 'Rechercher un cas d’utilisation',
   findUseCaseHint: 'Rechercher un cas d’utilisation par numéro, nom ou tag',
   noUseCaseFound: 'Aucun cas d’utilisation ne correspond',
 
@@ -104,7 +104,7 @@ export const fr: Messages = {
       case 'repeatedExtension':
         return `${reason.id} apparaît plusieurs fois`;
       case 'missingBranch':
-        return `${reason.branch}, dont dépend ${reason.id}, est absent`;
+        return `l’extension ${reason.branch}, dont dépend ${reason.id}, est absente`;
       case 'unreadableNumber':
         return `une ligne porte le numéro ${quoted(reason.number)}, qui ne peut pas être interprété`;
       case 'paragraphBetweenNumbers':
