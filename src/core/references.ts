@@ -3,7 +3,7 @@ import { mayBeUseCase, resolveHref, type DocumentIndex } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { topOf, type Destination, type LinkTarget, type ParsedDocument } from './model';
 import { EXTENSION_ID, isAutoNumbered, NUMBER_SEPARATORS, USE_CASE_ID, useCasePrefix } from './numbering';
-import { EXTENSION_WORD, STEP_WORD } from './vocabulary';
+import { VOCABULARIES } from './vocabulary/vocabulary';
 
 export type LinkContext = { document: ParsedDocument; index: DocumentIndex };
 
@@ -32,6 +32,18 @@ function definitionsOf(node: Nodes, found = new Map<string, string>()): Map<stri
   return found;
 }
 
+const STEP_WORD = VOCABULARIES.flatMap(({ stepWords }) => stepWords.map(wordInText)).join('|');
+const EXTENSION_WORD = VOCABULARIES.flatMap(({ extensionWords }) => extensionWords.map(wordInText)).join('|');
+const POSSESSIVE = VOCABULARIES.flatMap(({ possessives }) => possessives).join('|');
+const CONJUNCTION = VOCABULARIES.flatMap(({ referenceConjunctions }) => referenceConjunctions).join('|');
+
+/** 英字の語は、文の初めの大文字も読み、next_step2 のような別の語の途中には当てない。 */
+function wordInText(word: string): string {
+  const [first = '', ...rest] = word;
+  if (!/[a-z]/.test(first)) return word;
+  return String.raw`(?<![\w-])[${first}${first.toUpperCase()}]${rest.join('')}`;
+}
+
 const NUMBER = String.raw`(?:${EXTENSION_ID}|\d+)`;
 const NUMBER_LIST = String.raw`${NUMBER}(?:\s*[${NUMBER_SEPARATORS}]\s*${NUMBER})*`;
 const USE_CASE_NAME = String.raw`(?<![\w*/.-])(?<useCase>${USE_CASE_ID})(?![\w-])`;
@@ -48,9 +60,9 @@ const REFERENCE = new RegExp(
 type Owner = ParsedDocument | null;
 
 /** 「UC-001 の拡張 2a」のように、前の名前か番号にじかに続く書き方。 */
-const DIRECTLY_FOLLOWS = new RegExp(String.raw`^(?:[\s(（「の]|${EXTENSION_WORD})*$`);
+const DIRECTLY_FOLLOWS = new RegExp(String.raw`^(?:[\s(（「]|${POSSESSIVE}|${EXTENSION_WORD})*$`);
 /** 「ステップ 2、ステップ 4」のような並べ書きと、かっこの閉じ・脚注の印・HTML のタグも含めた、間に文の無い書き方。 */
-const FOLLOWS = new RegExp(String.raw`^(?:[\s()（）「」[\]の、，,${NUMBER_SEPARATORS}/／と]|および|または|${EXTENSION_WORD}|\[\^[^\]]+\]|<[^<>]*>)*$`);
+const FOLLOWS = new RegExp(String.raw`^(?:[\s()（）「」[\]、，,${NUMBER_SEPARATORS}/／]|${POSSESSIVE}|${CONJUNCTION}|${EXTENSION_WORD}|\[\^[^\]]+\]|<[^<>]*>)*$`);
 const CLOSES_BRACKET = /[)）」\]]/;
 
 class ReferenceLinker {

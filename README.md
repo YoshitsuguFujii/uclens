@@ -147,7 +147,7 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 | Category | A directory below the scope directory that contains use cases, other than a level directory. Its directory name is shown as is |
 | Tags | `tags` in the front matter at the top of the file |
 
-Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary.ts`.
+Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason. The recognized labels and headings are listed in `src/core/vocabulary/`.
 
 ### Goal levels
 

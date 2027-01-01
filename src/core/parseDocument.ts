@@ -16,7 +16,7 @@ import {
   trimBlankLines,
 } from './numberedLines';
 import type { MarkdownFile } from './snapshot';
-import { fieldRole, headingRole, levelFromDirectory } from './vocabulary';
+import { fieldRole, headingRole, levelFromDirectory } from './vocabulary/vocabulary';
 
 export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
   const written = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');

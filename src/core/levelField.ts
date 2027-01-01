@@ -1,6 +1,6 @@
 import { foldWidthAndCase } from './foldWidthAndCase';
 import { LEVEL_ORDER, type Level } from './model';
-import { LEVEL_METAPHORS, LEVEL_WORDS, normalize } from './vocabulary';
+import { normalize, VOCABULARIES, type Vocabulary } from './vocabulary/vocabulary';
 
 /** undecided は、ディレクトリ名からもレベルを決めないように、レベルの語が無い null と分ける。 */
 export function readLevelField(paragraphs: string[]): Level | 'undecided' | null {
@@ -104,23 +104,32 @@ function tokensOf(text: string): Token[] {
   return tokens;
 }
 
+const METAPHOR_EMOJI: Record<Level, string> = { highSummary: '☁', summary: '🪁', userGoal: '🌊', subfunction: '🐟', lowSubfunction: '🐚' };
+
+const WORDS_AFTER_METAPHOR = VOCABULARIES.flatMap(({ levelSuffixes, conjunctions }) => [...levelSuffixes, ...conjunctions]);
 /** 「海面下」「雲海」のように、続けて書いた別の語の一部になっているたとえには当てない。 */
-const END_OF_METAPHOR = String.raw`(?!(?!レベル|及び|又は|若しくは)[\p{Script=Han}\p{Script=Katakana}])`;
+const END_OF_METAPHOR = String.raw`(?!(?!${WORDS_AFTER_METAPHOR.join('|')})[\p{Script=Han}\p{Script=Katakana}])`;
 
 const TERMS: { pattern: RegExp; term: Term }[] = [
-  ...LEVEL_ORDER.flatMap((level) => [
-    ...toPatterns(LEVEL_WORDS[level], { kind: 'name', level }),
-    ...toPatterns(LEVEL_METAPHORS[level].words, { kind: 'metaphor', level }, END_OF_METAPHOR),
-    ...toPatterns([LEVEL_METAPHORS[level].emoji], { kind: 'metaphor', level }),
-  ]),
-  ...toPatterns(['または', '又は', 'もしくは', '若しくは', 'あるいは', 'および', '及び', 'と', 'や', 'か', 'or', 'and'], { kind: 'conjunction' }),
-  ...toPatterns(['レベル', 'level'], { kind: 'filler' }),
+  ...VOCABULARIES.flatMap(termsOf),
+  ...LEVEL_ORDER.flatMap((level) => toPatterns([METAPHOR_EMOJI[level]], { kind: 'metaphor', level })),
   { pattern: /^[/・|&+~〜→]/, term: { kind: 'conjunction' } },
   { pattern: /^[、。,.:;!?\n]/, term: { kind: 'delimiter' } },
   { pattern: /^[([【〔]/, term: { kind: 'open' } },
   { pattern: /^[)\]】〕]/, term: { kind: 'close' } },
   { pattern: /^\p{L}/u, term: { kind: 'other' } },
 ];
+
+function termsOf({ levelNames, levelMetaphors, levelSuffixes, conjunctions }: Vocabulary) {
+  return [
+    ...LEVEL_ORDER.flatMap((level) => [
+      ...toPatterns(levelNames[level], { kind: 'name', level }),
+      ...toPatterns(levelMetaphors[level], { kind: 'metaphor', level }, END_OF_METAPHOR),
+    ]),
+    ...toPatterns(conjunctions, { kind: 'conjunction' }),
+    ...toPatterns(levelSuffixes, { kind: 'filler' }),
+  ];
+}
 
 function toPatterns(words: string[], term: Term, end = ''): { pattern: RegExp; term: Term }[] {
   return words.map((word) => ({ pattern: new RegExp(`^${wordPattern(word)}${end}`, 'u'), term }));
