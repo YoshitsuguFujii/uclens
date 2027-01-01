@@ -15,7 +15,7 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 
 It never modifies your Markdown and never connects to the network. The app reads use cases in English and Japanese.
 
-Its own buttons, menus, and messages are also in English and Japanese. The app follows the language set in macOS, an exported HTML file follows the browser, and the commands in the terminal follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set. The app and the HTML file pick the first of your preferred languages that they support, and use English when they support none of them. The commands use the language of the locale, or English when they do not support it. The screenshots on this page show the Japanese display.
+Its own buttons, menus, and messages are also in English and Japanese. The app follows the language set in macOS, an exported HTML file follows the browser, and the commands in the terminal follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set. The app and the HTML file pick the first of your preferred languages that they support, and use English when they support none of them. The commands use the language of the locale, or English when they do not support it.
 
 ## Install
 
