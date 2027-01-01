@@ -16,7 +16,7 @@ export const ko: Messages = {
   nothingOpened: {
     title: '읽을 위치가 지정되지 않음',
     beforeCommand: '터미널에서 ',
-    command: 'uclens <디렉토리>',
+    command: 'uclens <디렉터리>',
     afterCommand: ' 명령을 실행하십시오.',
   },
   loadFailed: '불러올 수 없음',
@@ -71,7 +71,7 @@ export const ko: Messages = {
   showFewerTags: '많이 사용된 태그만 보기',
 
   levels: {
-    highSummary: { name: '상위 요약', metaphor: '구름' },
+    highSummary: { name: '매우 개괄적인 요약', metaphor: '구름' },
     summary: { name: '요약', metaphor: '연' },
     userGoal: { name: '사용자 목표', metaphor: '해수면' },
     subfunction: { name: '하위 기능', metaphor: '물고기' },
@@ -133,7 +133,7 @@ export const ko: Messages = {
 
   image: { before: '[이미지: ', after: ']' },
   blockedLinks: {
-    outside: { label: '범위 밖', explanation: '불러온 위치 밖에 있어 열 수 없음' },
+    outside: { label: '위치 밖', explanation: '불러온 위치 밖에 있어 열 수 없음' },
     missing: { label: '끊어진 링크', explanation: '링크된 파일이 존재하지 않음' },
     unverifiable: { label: '포함 안 됨', explanation: '이 HTML에 포함되어 있지 않거나 절대 경로로 작성되어 있어 열 수 없음' },
     external: { label: '외부', explanation: '외부 페이지는 열지 않음' },
@@ -141,8 +141,8 @@ export const ko: Messages = {
   unavailableLink: '사용할 수 없음',
   unavailableReasons: {
     notMarkdown: 'Markdown이 아니므로 열 수 없음',
-    directory: '디렉토리이므로 열 수 없음',
-    skippedDirectory: '불러오지 않는 디렉토리에 있어 열 수 없음',
+    directory: '디렉터리이므로 열 수 없음',
+    skippedDirectory: '불러오지 않는 디렉터리에 있어 열 수 없음',
     unreadable: '권한이 없거나, UTF-8 문서가 아니거나, 링크가 가리키는 파일이 존재하지 않아 읽을 수 없음',
   },
 };

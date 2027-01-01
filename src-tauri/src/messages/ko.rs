@@ -5,7 +5,7 @@ pub const MESSAGES: Messages = Messages {
 
     with_location: |text, location| format!("{text}: {location}"),
 
-    nothing_opened: "열려 있는 항목이 없습니다. 터미널에서 uclens <디렉토리> 명령을 실행하십시오",
+    nothing_opened: "열려 있는 항목이 없습니다. 터미널에서 uclens <디렉터리> 명령을 실행하십시오",
     not_found: "찾을 수 없음",
     no_permission_to_read: "읽기 권한이 없음",
     not_utf8: "UTF-8 문서가 아님",
@@ -17,9 +17,9 @@ pub const MESSAGES: Messages = Messages {
 
     markdown_not_overwritten: "Markdown 파일에 덮어써서 내보낼 수 없음",
     nothing_to_export: "읽을 수 있는 Markdown 파일이 없음",
-    no_output_directory: "내보낼 위치의 디렉토리가 존재하지 않음",
+    no_output_directory: "내보낼 위치의 디렉터리가 존재하지 않음",
     no_permission_to_write: "내보낼 위치에 쓰기 권한이 없음",
-    output_is_directory: "내보낼 위치가 디렉토리임",
+    output_is_directory: "내보낼 위치가 디렉터리임",
     cannot_write: |reason| format!("내보낼 파일을 쓸 수 없음({reason})"),
     omitted_as_unreadable: "읽을 수 없어 HTML에 포함되지 않음",
     omitted_as_outside_root: "열려 있는 위치 밖을 가리키는 링크여서 HTML에 포함되지 않음",

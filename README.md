@@ -199,7 +199,7 @@ examples/      Samples to try, in English and Japanese
 fixtures/      Fictional use cases in Japanese, for tests and development
 ```
 
-To add a display language, add a file with its text to `src/messages/` and to `src-tauri/src/messages/`. Then register it in `MESSAGES` in `src/messages/messages.ts`, in `ALL` in `src-tauri/src/messages/mod.rs`, and in `src-tauri/Info.plist`. The commands in the terminal (`cli/uclens`, `scripts/install.sh`, and `uclens export`) stay in English and Japanese.
+To add a display language, add a file with its text to `src/messages/` and to `src-tauri/src/messages/`. Then register it in `MESSAGES` in `src/messages/messages.ts`, in `ALL` in `src-tauri/src/messages/mod.rs`, and in `src-tauri/Info.plist`. For a language with characters that the Japanese font lacks, also add its font to `src/index.css`. The commands in the terminal (`cli/uclens`, `scripts/install.sh`, and `uclens export`) stay in English and Japanese.
 
 ## License
 

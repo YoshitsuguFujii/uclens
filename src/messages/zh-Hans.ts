@@ -133,7 +133,7 @@ export const zhHans: Messages = {
 
   image: { before: '［图像：', after: '］' },
   blockedLinks: {
-    outside: { label: '范围外', explanation: '位于已载入的位置之外，因此无法打开' },
+    outside: { label: '位置之外', explanation: '位于已载入的位置之外，因此无法打开' },
     missing: { label: '失效链接', explanation: '链接的文件不存在' },
     unverifiable: { label: '未收录', explanation: '链接的文件未收录在此HTML中，或者链接写成了绝对路径，因此无法打开' },
     external: { label: '外部', explanation: '不会打开外部页面' },

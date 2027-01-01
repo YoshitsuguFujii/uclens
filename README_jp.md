@@ -199,7 +199,7 @@ examples/      試すためのサンプル（日本語と英語）
 fixtures/      架空の UC（日本語）。テストと開発に使う
 ```
 
-表示する言語を足すときは、`src/messages/` と `src-tauri/src/messages/` に文言のファイルを 1 つずつ足し、`src/messages/messages.ts` の `MESSAGES`、`src-tauri/src/messages/mod.rs` の `ALL`、`src-tauri/Info.plist` に登録する。ターミナルのコマンド（`cli/uclens`・`scripts/install.sh`・`uclens export`）は、日本語と英語のままにする。
+表示する言語を足すときは、`src/messages/` と `src-tauri/src/messages/` に文言のファイルを 1 つずつ足し、`src/messages/messages.ts` の `MESSAGES`、`src-tauri/src/messages/mod.rs` の `ALL`、`src-tauri/Info.plist` に登録する。日本語の書体に無い字を使う言語は、`src/index.css` にその言語の書体も足す。ターミナルのコマンド（`cli/uclens`・`scripts/install.sh`・`uclens export`）は、日本語と英語のままにする。
 
 ## ライセンス
 

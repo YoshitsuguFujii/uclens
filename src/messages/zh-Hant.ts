@@ -133,7 +133,7 @@ export const zhHant: Messages = {
 
   image: { before: '［影像：', after: '］' },
   blockedLinks: {
-    outside: { label: '範圍外', explanation: '位於已載入的位置之外，因此無法打開' },
+    outside: { label: '位置之外', explanation: '位於已載入的位置之外，因此無法打開' },
     missing: { label: '失效連結', explanation: '連結的檔案不存在' },
     unverifiable: { label: '未收錄', explanation: '連結的檔案未收錄在此HTML中，或連結寫成絕對路徑，因此無法打開' },
     external: { label: '外部', explanation: '不會打開外部頁面' },

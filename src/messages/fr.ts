@@ -150,6 +150,6 @@ export const fr: Messages = {
     notMarkdown: 'Ce n’est pas du Markdown\u00a0; ouverture impossible',
     directory: 'C’est un répertoire\u00a0; ouverture impossible',
     skippedDirectory: 'Le fichier est dans un répertoire qui n’est pas chargé et ne peut donc pas être ouvert',
-    unreadable: 'Lecture impossible\u00a0: vous n’avez pas l’autorisation, ce n’est pas un document UTF-8 ou le fichier vers lequel il pointe n’existe pas',
+    unreadable: 'Le fichier n’a pas pu être lu, car vous n’avez pas l’autorisation, ce n’est pas un document UTF-8 ou la cible du lien n’existe pas',
   },
 };

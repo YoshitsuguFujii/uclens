@@ -15,7 +15,7 @@ pub const MESSAGES: Messages = Messages {
     changed_after_opening: "此位置在打開後已有變更。請重新打開",
     cannot_watch: |reason| format!("無法監視檔案變更（{reason}）"),
 
-    markdown_not_overwritten: "無法輸出並覆蓋Markdown檔案",
+    markdown_not_overwritten: "輸出時無法覆蓋Markdown檔案",
     nothing_to_export: "沒有可讀取的Markdown檔案",
     no_output_directory: "輸出位置的目錄不存在",
     no_permission_to_write: "沒有寫入輸出位置的權限",

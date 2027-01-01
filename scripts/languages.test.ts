@@ -37,3 +37,10 @@ it.each(screenLanguages)('書き出しの名前は、画面の文言とメニュ
 
   expect(shownInMenu).toBe(MESSAGES[language as keyof typeof MESSAGES].exportHtml);
 });
+
+it('言語ごとに書体を決めている言語は、どれも画面の言語にある', () => {
+  const styled = [...read('src/index.css').matchAll(/:lang\(([\w-]+)\)/g)].map(([, language]) => language);
+
+  expect(styled).toEqual(['zh-Hans', 'zh-Hant', 'ko']);
+  expect(screenLanguages).toEqual(expect.arrayContaining(styled));
+});

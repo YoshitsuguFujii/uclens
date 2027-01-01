@@ -79,7 +79,7 @@ it.each([
   ['ko', '2a1의 상위 항목 2a 없음'],
   ['es', 'falta 2a, a la que pertenece 2a1'],
   ['fr', 'l’extension 2a, dont dépend 2a1, est absente'],
-  ['de', '2a, wozu 2a1 gehört, fehlt'],
+  ['de', 'die Erweiterung 2a, zu der 2a1 gehört, fehlt'],
   ['pt', 'falta 2a, a que 2a1 pertence'],
 ] as const)('元になる条件が無い理由の文で、無い条件と、それを元にする番号を取り違えない: %s', (language, sentence) => {
   expect(MESSAGES[language].unparsedReason({ kind: 'missingBranch', id: '2a1', branch: '2a' })).toBe(sentence);
@@ -117,4 +117,8 @@ it('ドイツ語の、残りのタグを出すボタンは、1 件のときだ�
   const { showMoreTags } = MESSAGES.de;
 
   expect([showMoreTags(1), showMoreTags(2)]).toEqual(['1 weiteres anzeigen', '2 weitere anzeigen']);
+});
+
+it('フランス語の補助資料の件数は、出している件数が 2 件以上なら複数で書く', () => {
+  expect(MESSAGES.fr.filteredSupportingDocuments(2, 3)).toBe('2 documents annexes sur 3');
 });

@@ -103,7 +103,7 @@ export const de: Messages = {
       case 'repeatedExtension':
         return `${reason.id} kommt mehrmals vor`;
       case 'missingBranch':
-        return `${reason.branch}, wozu ${reason.id} gehört, fehlt`;
+        return `die Erweiterung ${reason.branch}, zu der ${reason.id} gehört, fehlt`;
       case 'unreadableNumber':
         return `eine Zeile hat die Nummer „${reason.number}“, die nicht gelesen werden kann`;
       case 'paragraphBetweenNumbers':
