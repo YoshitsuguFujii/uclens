@@ -85,10 +85,10 @@ it.each([
   expect(MESSAGES[language].unparsedReason({ kind: 'missingBranch', id: '2a1', branch: '2a' })).toBe(sentence);
 });
 
-it.each(['ja', 'en'] as const)('日本語と英語の画面に出るレベルの名前とたとえは、レベルの欄に書いても、そのレベルとして読める: %s', (language) => {
+it.each([['ja', 'レベル'], ['en', 'Level'], ['zh-Hans', '级别'], ['zh-Hant', '層級'], ['ko', '수준'], ['es', 'Nivel'], ['fr', 'Niveau'], ['de', 'Ebene'], ['pt', 'Nível']] as const)('画面に出るレベルの名前とたとえは、同じ言語の項目名の欄に書いても、そのレベルとして読める: %s', (language, label) => {
   for (const level of LEVEL_ORDER) {
     const { name, metaphor } = MESSAGES[language].levels[level];
-    for (const written of [name, metaphor]) expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- レベル: ${written}`).level, written).toBe(level);
+    for (const written of [name, metaphor]) expect(parseUseCase(`# UC-010: 荷上げを頼む\n\n- ${label}: ${written}`).level, written).toBe(level);
   }
 });
 

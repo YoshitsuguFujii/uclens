@@ -1,6 +1,6 @@
 import type { Heading, Nodes, Root } from 'mdast';
 import { readFrontMatter, bodySource } from './frontMatter';
-import { readLevelField } from './levelField';
+import { readForeignLevelUnderEnglishLabel, readLevelField } from './levelField';
 import { directoryOf } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { fieldsOf, type Field, type Level, type ParsedDocument, type Section, type UnparsedReason } from './model';
@@ -16,7 +16,7 @@ import {
   trimBlankLines,
 } from './numberedLines';
 import type { MarkdownFile } from './snapshot';
-import { fieldRole, headingRole, levelFromDirectory } from './vocabulary';
+import { fieldRole, headingRole, levelFromDirectory } from './vocabulary/vocabulary';
 
 export function parseDocument({ path, text }: MarkdownFile): ParsedDocument {
   const written = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -109,13 +109,23 @@ function hasUseCaseStructure(sections: Section[]): boolean {
 }
 
 function readLevel(sections: Section[], path: string): Level | null {
-  const written = fieldsOf(sections)
+  const fields = fieldsOf(sections)
     .filter(({ role }) => role === 'level')
-    .map(({ text, detail }) => readLevelField([plainText(parseInlineMarkdown(text)), ...paragraphsOf(parseMarkdown(detail))].filter((paragraph) => paragraph.trim() !== '')));
-  const inFields = new Set(written.filter((level) => level !== null));
-  if (inFields.size > 1 || inFields.has('undecided')) return null;
-  const inPath = directoryOf(path).split('/').reverse().map(levelFromDirectory);
-  return [...written, ...inPath].find((level) => level !== null && level !== 'undecided') ?? null;
+    .map(({ label, text, detail }) => ({
+      label: label ?? '',
+      paragraphs: [plainText(parseInlineMarkdown(text)), ...paragraphsOf(parseMarkdown(detail))].filter((paragraph) => paragraph.trim() !== ''),
+    }));
+  const written = onlyLevel(fields.map(readLevelField));
+  if (written !== null) return written === 'undecided' ? null : written;
+  const inPath = directoryOf(path).split('/').reverse().map(levelFromDirectory).find((level) => level !== null);
+  if (inPath) return inPath;
+  const foreign = onlyLevel(fields.map(readForeignLevelUnderEnglishLabel));
+  return foreign === 'undecided' ? null : foreign;
+}
+
+function onlyLevel(levels: (Level | 'undecided' | null)[]): Level | 'undecided' | null {
+  const [level = null, ...others] = new Set(levels.filter((read) => read !== null));
+  return others.length > 0 ? 'undecided' : level;
 }
 
 function paragraphsOf(node: Nodes): string[] {

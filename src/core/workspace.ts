@@ -20,7 +20,7 @@ import { useCasePrefix } from './numbering';
 import { parseDocument } from './parseDocument';
 import { collectLinks, type LinkContext, type LinkOccurrence } from './references';
 import type { WorkspaceSnapshot } from './snapshot';
-import { levelFromDirectory } from './vocabulary';
+import { levelFromDirectory } from './vocabulary/vocabulary';
 
 export type Workspace = {
   rootPath: string | null;

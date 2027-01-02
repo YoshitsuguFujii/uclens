@@ -113,6 +113,96 @@ describe('文中の番号', () => {
     expect(targets('[UC-011](https://example.com/) ステップ 1')).toEqual([{ kind: 'external', href: 'https://example.com/' }, step('1', openHut.path)]);
   });
 
+  it.each([
+    'paso 2 de UC-011', 'pasos 1 y 2 de la UC-011', 'passo 2a do UC-011', 'étape 2 de UC-011', 'Schritt 2 von UC-011',
+    'pasos 1, 2 de UC-011', 'pasos 1, 2, y 3 de UC-011', 'pasos 2-3 de UC-011', 'pasos 1 a 3 de UC-011', 'Schritte 1 bis 3 von UC-011', 'paso 1 y paso 2 de UC-011', 'extensión 2a de UC-011', 'pasos 1 y 2a de UC-011',
+    'paso 2 del caso de uso UC-011', 'étape 2 du cas d’utilisation UC-011', 'étape 2 de l’UC-011', 'étape 2 d’UC-011', 'Schritt 2 in UC-011', 'paso 2 en UC-011',
+    'paso 2 de **UC-011**', '**paso 2** de UC-011', 'paso 2 de la *versión* UC-011', 'paso 2 del caso de uso\nUC-011', 'paso 2, de UC-011', 'paso 2 (de UC-011)', 'extensiones 1a, 2a, 2b, 3a, 3b y 2a de UC-011', 'Schritt 2 der Beschreibung UC-011', 'paso 2 de [UC-011](./UC-011.md)', 'paso 2 del caso de uso **[UC-011](./UC-011.md)**',
+    'paso 2 del caso de uso «Reservar 24 h» (UC-011)', 'Schritt 2 des Use Case Nr. UC-011', 'paso 2 descrito en UC-011', 'paso 2 de `reserva`, UC-011',
+  ])('スペイン語・フランス語・ドイツ語・ポルトガル語の「%s」のように、同じ文の後ろに別の UC が出てくる番号は、参照にしない', (markdown) => {
+    expect(targets(markdown)).toEqual([page(openHut.path)]);
+  });
+
+  it.each(['No passo 2 do fluxo básico', 'paso 2 del **flujo básico**', 'Führe Schritt 2 aus', 'paso 2 del formulario A4', 'Schritt 2 in UTF-8', 'paso 2 de UC-010', 'Vuelve al paso 2. Lee UC-099'])(
+    '「%s」のように、同じ文の後ろに別の UC が無ければ、いま読んでいる UC の番号とする',
+    (markdown) => {
+      expect(targets(markdown)).toEqual([step('2')]);
+    },
+  );
+
+  it('前の文に書いた UC は、後ろに出てくる UC とみなさない', () => {
+    expect(targets('Lee UC-011. Vuelve al paso 2')).toEqual([page(openHut.path), step('2')]);
+  });
+
+  it('名前のすぐ後ろの番号は、同じ文の後ろに別の UC があっても、前の UC の番号とする', () => {
+    expect(targets('UC-011 paso 1, UC-099')).toEqual([page(openHut.path), step('1', openHut.path)]);
+  });
+
+  it.each(['UC-011的2a', 'UC-011의 2a'])('語の付かない番号でも、「%s」は、名前の出た UC の拡張', (markdown) => {
+    expect(targets(markdown)).toEqual([page(openHut.path), extension('2a', openHut.path)]);
+  });
+
+  it.each(['UC-011 步骤 1', 'UC-011 단계 1'])('「%s」の UC の番号は、「ステップ」の語の前に書いた番号とみなさない', (markdown) => {
+    expect(targets(markdown)).toEqual([page(openHut.path), step('1', openHut.path)]);
+  });
+
+  it('日本語では、「ステップ」の前に数があっても、後ろの番号を読む', () => {
+    expect(targets('残り 2 ステップ 3')).toEqual([step('3')]);
+  });
+
+  it('英語の文では、後ろに別の UC があっても、いま読んでいる UC の番号とする', () => {
+    expect(targets('In step 2 do UC-011 first')).toEqual([step('2'), page(openHut.path)]);
+    expect(targets('See 2a in UC-011')).toEqual([extension('2a'), page(openHut.path)]);
+    expect(targets('In extension 2a de-duplication runs as in UC-011')).toEqual([extension('2a'), page(openHut.path)]);
+  });
+
+  it.each(['you', 'yet'])('UC の名前と番号の間に「%s」があれば、いま読んでいる UC の番号とする', (word) => {
+    expect(targets(`UC-011 ${word} step 2`)).toEqual([page(openHut.path), step('2')]);
+  });
+
+  it.each(['extensions', 'Schritte', 'pasos'])('「%s」のあとに拡張の番号が長く並んでも、止まらずに読む', (word) => {
+    const ids = Array.from({ length: 60 }, (_, index) => `${Math.floor(index / 3) + 1}${'abc'.charAt(index % 3)}`).join(', ');
+
+    expect(targets(`See ${word} ${ids} de la`)).toEqual([extension('2a')]);
+  });
+
+  it.each(['UC-011 の中のステップ 2', 'UC-011 の中、ステップ 2'])('「%s」の「中」に、中国語のつなぎの語を当てず、いま読んでいる UC の番号とする', (markdown) => {
+    expect(targets(markdown)).toEqual([page(openHut.path), step('2')]);
+  });
+
+  it('語の付かない番号は、同じ文の前の番号と同じ言語として読み、次の文には持ち越さない', () => {
+    expect(targets('paso 1 luego 2a de UC-011')).toEqual([page(openHut.path)]);
+    expect(targets('Schritt 1. See 2a in UC-011')).toEqual([step('1'), extension('2a'), page(openHut.path)]);
+  });
+
+  it('次の文に書いた UC は、前の文の番号の持ち主とみなさない', () => {
+    expect(targets('Vuelve al paso 2 de este flujo. Lee UC-011')).toEqual([step('2'), page(openHut.path)]);
+  });
+
+  it('語の付かない番号には、中国語のつなぎの語を当てない', () => {
+    expect(targets('UC-011 中 2a')).toEqual([page(openHut.path), extension('2a')]);
+  });
+
+  it('後ろが、UC の名前の無い外部のページへのリンクなら、いま読んでいる UC の番号とする', () => {
+    expect(targets('paso 2 de la [guía](https://example.com/)')).toEqual([step('2'), { kind: 'external', href: 'https://example.com/' }]);
+  });
+
+  it('並べる語が長く続いても、止まらずに読む', () => {
+    expect(targets(`UC-011 ${'ou '.repeat(40)}x step 2`)).toEqual([page(openHut.path), step('2')]);
+  });
+
+  it.each(['2단계 3회 반복한다', '2 단계 3회 반복한다', '第2步骤3次', '第 2 步驟 3 次'])('番号が「ステップ」の語の前にある「%s」の 3 は、ステップの番号とみなさない', (markdown) => {
+    expect(targets(markdown)).toEqual([]);
+  });
+
+  it.each(['UC-011 Erweiterung 2a', 'UC-011 extensión 2a', 'UC-011 extension 2a', 'UC-011 extensão 2a', 'UC-011的扩展2a', 'UC-011的擴充2a', 'UC-011의 확장 2a'])('「%s」は、名前の出た UC の拡張', (markdown) => {
+    expect(targets(markdown)).toEqual([page(openHut.path), extension('2a', openHut.path)]);
+  });
+
+  it.each(['UC-011 Schritt 1 und Schritt 2', 'UC-011的步骤1和步骤2', 'UC-011 中的步骤1和步骤2', 'UC-011的步骤1或者步骤2', 'UC-011의 단계 1과 단계 2', 'UC-011의 단계 1 혹은 단계 2'])('「%s」の 2 つの番号は、どちらも名前の出た UC のもの', (markdown) => {
+    expect(targets(markdown)).toEqual([page(openHut.path), step('1', openHut.path), step('2', openHut.path)]);
+  });
+
   it('空白の無い Step2 も、ステップの番号とする', () => {
     expect(targets('Step2 へ戻る。next_step2 は変数。')).toEqual([step('2')]);
   });
