@@ -32,6 +32,6 @@ export const zhHant: Vocabulary = {
   stepWords: ['步驟'],
   extensionWords: ['擴充', '擴展'],
   ownerSuffixes: ['的', '中', '裡'],
-  namesOwnerAfterNumber: false,
+  anyLaterUseCaseMayOwnNumber: false,
   referenceConjunctions: ['或者', '和', '與', '及', '或'],
 };

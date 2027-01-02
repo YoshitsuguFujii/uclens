@@ -32,6 +32,6 @@ export const zhHans: Vocabulary = {
   stepWords: ['步骤'],
   extensionWords: ['扩展'],
   ownerSuffixes: ['的', '中', '里'],
-  namesOwnerAfterNumber: false,
+  anyLaterUseCaseMayOwnNumber: false,
   referenceConjunctions: ['或者', '和', '与', '及', '或'],
 };

@@ -23,6 +23,6 @@ export const en: Vocabulary = {
   stepWords: ['step', 'steps'],
   extensionWords: ['extension', 'extensions'],
   ownerSuffixes: [],
-  namesOwnerAfterNumber: false,
+  anyLaterUseCaseMayOwnNumber: false,
   referenceConjunctions: [],
 };

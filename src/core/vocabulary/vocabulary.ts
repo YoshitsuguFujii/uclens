@@ -27,8 +27,8 @@ export type Vocabulary = {
   extensionWords: string[];
   /** UC の名前と、その UC の番号をつなぐ語（「UC-001 の拡張 2a」の「の」）。 */
   ownerSuffixes: string[];
-  /** 「paso 2 de UC-001」のように、番号の後ろに、その番号の UC を書く言語か。 */
-  namesOwnerAfterNumber: boolean;
+  /** 「paso 2 de UC-001」のように、同じ文で番号の後ろに出てくる UC を、つなぐ語を問わず、その番号の UC かもしれないとみなす言語か。 */
+  anyLaterUseCaseMayOwnNumber: boolean;
   /** 文中で、番号を並べる語。 */
   referenceConjunctions: string[];
 };

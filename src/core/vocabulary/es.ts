@@ -32,6 +32,6 @@ export const es: Vocabulary = {
   stepWords: ['paso', 'pasos'],
   extensionWords: ['extensión', 'extensiones'],
   ownerSuffixes: [],
-  namesOwnerAfterNumber: true,
+  anyLaterUseCaseMayOwnNumber: true,
   referenceConjunctions: ['y', 'e', 'o', 'u'],
 };

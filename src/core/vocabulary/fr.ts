@@ -32,6 +32,6 @@ export const fr: Vocabulary = {
   stepWords: ['étape', 'étapes'],
   extensionWords: ['extension', 'extensions'],
   ownerSuffixes: [],
-  namesOwnerAfterNumber: true,
+  anyLaterUseCaseMayOwnNumber: true,
   referenceConjunctions: ['et', 'ou'],
 };

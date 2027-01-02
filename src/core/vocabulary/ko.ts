@@ -32,6 +32,6 @@ export const ko: Vocabulary = {
   stepWords: ['단계'],
   extensionWords: ['확장'],
   ownerSuffixes: ['의'],
-  namesOwnerAfterNumber: false,
+  anyLaterUseCaseMayOwnNumber: false,
   referenceConjunctions: ['와', '과', '및', '또는', '혹은'],
 };

@@ -150,10 +150,27 @@ describe('文中の番号', () => {
     expect(targets('残り 2 ステップ 3')).toEqual([step('3')]);
   });
 
-  it('英語の文では、後ろに別の UC があっても、いま読んでいる UC の番号とする', () => {
-    expect(targets('In step 2 do UC-011 first')).toEqual([step('2'), page(openHut.path)]);
-    expect(targets('See 2a in UC-011')).toEqual([extension('2a'), page(openHut.path)]);
-    expect(targets('In extension 2a de-duplication runs as in UC-011')).toEqual([extension('2a'), page(openHut.path)]);
+  it.each([
+    'step 2 of UC-011', 'Step 2 in UC-011', 'step 2 of use case UC-011', 'step 2 of the use case UC-011', 'step 2 of Use Case UC-011', 'step 2 of the UC-011', 'step 2\nof UC-011',
+    'steps 1, 2 of UC-011', 'steps 1–3 of UC-011', 'steps 1-3 of UC-011', 'steps 1/2 of UC-011', 'steps 1 and 2 of UC-011', 'steps 1, 2, and 3 of UC-011', 'steps 1 to 3 of UC-011', 'steps 1 through 3 of UC-011', 'steps 1 & 2 of UC-011', 'step 1 or step 2 of UC-011', 'step 2 and extension 2a of UC-011',
+    'extension 2a of UC-011', '2a in UC-011',
+    'step 2 of **UC-011**', '**step 2** of UC-011', 'step 2 of [UC-011](./UC-011.md)', 'step 2 of [Open the hut](./UC-011.md)',
+  ])('英語の「%s」のように、番号（並べ書きを含む）のすぐ後ろに of か in で別の UC が続けば、その番号は参照にしない', (markdown) => {
+    expect(targets(markdown)).toEqual([page(openHut.path)]);
+  });
+
+  it.each([
+    ['In step 2 do UC-011 first', step('2')],
+    ['Return to step 2 and run UC-011', step('2')],
+    ['Return to step 2 and check step 3 of UC-011', step('2')],
+    ['Repeat step 2 of this flow, then run UC-011', step('2')],
+    ['In extension 2a de-duplication runs as in UC-011', extension('2a')],
+  ])('英語の「%s」のように、後ろの別の UC が of か in で番号に続いていなければ、いま読んでいる UC の番号とする', (markdown, number) => {
+    expect(targets(markdown)).toEqual([number, page(openHut.path)]);
+  });
+
+  it.each(['step 2 of UC-010', 'step 2 of UTF-8'])('英語の「%s」のように、of の後ろが別の UC でなければ、いま読んでいる UC の番号とする', (markdown) => {
+    expect(targets(markdown)).toEqual([step('2')]);
   });
 
   it.each(['you', 'yet'])('UC の名前と番号の間に「%s」があれば、いま読んでいる UC の番号とする', (word) => {
@@ -172,7 +189,7 @@ describe('文中の番号', () => {
 
   it('語の付かない番号は、同じ文の前の番号と同じ言語として読み、次の文には持ち越さない', () => {
     expect(targets('paso 1 luego 2a de UC-011')).toEqual([page(openHut.path)]);
-    expect(targets('Schritt 1. See 2a in UC-011')).toEqual([step('1'), extension('2a'), page(openHut.path)]);
+    expect(targets('Schritt 1. See 2a before UC-011')).toEqual([step('1'), extension('2a'), page(openHut.path)]);
   });
 
   it('次の文に書いた UC は、前の文の番号の持ち主とみなさない', () => {
