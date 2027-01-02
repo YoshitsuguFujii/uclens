@@ -19,7 +19,7 @@ import { byNaturalOrder } from './naturalOrder';
 import { useCasePrefix } from './numbering';
 import { parseDocument } from './parseDocument';
 import { collectLinks, type LinkContext, type LinkOccurrence } from './references';
-import type { WorkspaceSnapshot } from './snapshot';
+import type { MarkdownFile, WorkspaceSnapshot } from './snapshot';
 import { levelFromDirectory } from './vocabulary/vocabulary';
 
 export type Workspace = {
@@ -34,12 +34,45 @@ export type Workspace = {
 };
 
 export function buildWorkspace(snapshot: WorkspaceSnapshot): Workspace {
-  const parsed = snapshot.files.map(({ path, text }) => parseDocument({ path: normalizePath(path), text }));
+  return createWorkspaceBuilder()(snapshot);
+}
+
+/**
+ * 戻り値を続けて呼ぶと、パスも中身も前と同じファイルでは、前に解析した文書と本文の木を使う。
+ * README からスコープの名前を読むときと、階層を決める行を読むときは、毎回解析する。
+ */
+export function createWorkspaceBuilder(): (snapshot: WorkspaceSnapshot) => Workspace {
+  let known: ReadonlyMap<string, ParsedFile> = new Map();
+  return (snapshot) => {
+    const files = snapshot.files.map((file) => {
+      const before = known.get(file.path);
+      return before?.text === file.text ? before : parseFile(file);
+    });
+    known = new Map(files.map((file) => [file.path, file]));
+    return connectDocuments(snapshot, files);
+  };
+}
+
+type ParsedFile = MarkdownFile & { document: ParsedDocument; parseForLinks: typeof parseMarkdown };
+
+function parseFile({ path, text }: MarkdownFile): ParsedFile {
+  let tree: Root | undefined;
+  return {
+    path,
+    text,
+    document: parseDocument({ path: normalizePath(path), text }),
+    // リンクの行き先はほかの文書でも変わるので、リンクそのものは使い回せない。リンクを集める処理は木を書き換えるので、複製を渡す
+    parseForLinks: (source) => structuredClone((tree ??= parseMarkdown(source))),
+  };
+}
+
+function connectDocuments(snapshot: WorkspaceSnapshot, files: ParsedFile[]): Workspace {
+  const parsed = files.map(({ document }) => document);
   const index = buildIndex(snapshot, parsed);
   const parsedUseCases = parsed.filter((document) => document.kind === 'useCase');
   const useCases = placeUseCases(parsedUseCases, index.rootPath, contentsByDirectory(parsed));
   const placementByDirectory = placementsByDirectory(useCases);
-  const outlinks = parsed.map((document) => ({ document, links: collectLinks(document.source, { document, index }) }));
+  const outlinks = files.map(({ document, parseForLinks }) => ({ document, links: collectLinks(document.source, { document, index }, parseForLinks) }));
   return {
     rootPath: index.rootPath,
     useCases: useCases.toSorted((a, b) => byNaturalOrder(a.id, b.id) || byNaturalOrder(a.path, b.path)),

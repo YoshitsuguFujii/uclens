@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixtureSnapshot } from '../../fixtures';
 import type { MarkdownFile } from './snapshot';
-import { buildWorkspace, entryDocument, surroundingsOf, unreadablePaths } from './workspace';
+import { buildWorkspace, createWorkspaceBuilder, entryDocument, surroundingsOf, unreadablePaths } from './workspace';
 
 const demo = buildWorkspace(fixtureSnapshot);
 const demoPath = (id: string) => {
@@ -10,7 +10,8 @@ const demoPath = (id: string) => {
   return useCase.path;
 };
 
-const build = (files: MarkdownFile[]) => buildWorkspace({ rootPath: '/work/use-cases', coverage: 'directory', files, unloaded: [] });
+const snapshotOf = (files: MarkdownFile[]) => ({ rootPath: '/work/use-cases', coverage: 'directory' as const, files, unloaded: [] });
+const build = (files: MarkdownFile[]) => buildWorkspace(snapshotOf(files));
 const useCase = (id: string, level: string, body: string): MarkdownFile => ({
   path: `${id}.md`,
   text: `# ${id}: 名前\n\n- レベル: ${level}\n\n## 主成功シナリオ\n\n${body}`,
@@ -411,4 +412,28 @@ it('書き出した HTML では、見つからないファイルへのリンク�
   const files = [{ path: 'README.md', text: '[料金](./fee.md) [理由](/work/use-cases/reasons.md)' }];
 
   expect(buildWorkspace({ rootPath: null, coverage: 'directory', files, unloaded: [] }).problems).toEqual([]);
+});
+
+describe('読み直し', () => {
+  const referrer = { path: 'note.md', text: '# メモ\n\n[手順](./UC-1.md)を見る。' };
+  const target = useCase('UC-1', '要約', '1. 頼む。');
+  const relationsAndProblems = ({ relations, problems }: ReturnType<typeof buildWorkspace>) => ({ relations, problems });
+
+  it('中身の変わっていない文書のリンクも、ほかの文書が増えたり消えたりすれば、行き先が変わる', () => {
+    const rebuild = createWorkspaceBuilder();
+    const reference = { kind: 'reference', from: 'note.md', to: 'UC-1.md' };
+
+    expect(relationsAndProblems(rebuild(snapshotOf([referrer, target])))).toEqual({ relations: [reference], problems: [] });
+    expect(relationsAndProblems(rebuild(snapshotOf([referrer])))).toMatchObject({ relations: [], problems: [{ path: 'note.md' }] });
+    expect(relationsAndProblems(rebuild(snapshotOf([referrer, target])))).toEqual({ relations: [reference], problems: [] });
+  });
+
+  it('同じパスの文書の中身が変われば、変わったあとの内容になる', () => {
+    const rebuild = createWorkspaceBuilder();
+    rebuild(snapshotOf([referrer, target]));
+
+    const { useCases, relations } = rebuild(snapshotOf([{ ...referrer, text: '# メモ' }, { ...target, text: target.text.replace('名前', '荷上げ') }]));
+    expect(useCases.map(({ title }) => title)).toEqual(['荷上げ']);
+    expect(relations).toEqual([]);
+  });
 });

@@ -41,6 +41,17 @@ it('最初に読み込み、変化の知らせのたびに読み直す', async (
   expect(actions.slice(1)).toMatchObject([{ kind: 'loaded', openedPath: '/other' }]);
 });
 
+it('読み直しても、中身の変わっていない文書は解析し直さない', async () => {
+  const { actions, emit } = follow([loadedAt('/docs'), loadedAt('/docs')]);
+  await settle();
+  emit({ kind: 'changed' });
+  await settle();
+
+  const [first, second] = actions.map((action) => (action.kind === 'loaded' ? action.workspace.useCases[0]?.sections : undefined));
+  expect(first).toBeDefined();
+  expect(second).toBe(first);
+});
+
 it('ほかの場所を開けなかった知らせは、読み直さずに渡す', async () => {
   const { actions, emit } = follow([loadedAt('/docs')]);
   await settle();
