@@ -23,6 +23,6 @@ export const ja: Vocabulary = {
   stepWords: ['ステップ'],
   extensionWords: ['拡張'],
   ownerSuffixes: ['の'],
-  namesOwnerAfterNumber: false,
+  anyLaterUseCaseMayOwnNumber: false,
   referenceConjunctions: ['と', 'および', 'または'],
 };

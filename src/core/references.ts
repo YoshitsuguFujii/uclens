@@ -233,7 +233,7 @@ class ReferenceLinker {
 
   /** 「paso 2 del caso de uso UC-001」は UC-001 の番号。続く言葉の意味までは読まず、どちらの番号か言い切れないものも含める。 */
   #mayBelongToLaterUseCase(numberStart: number, vocabulary: Vocabulary | null): boolean {
-    if (!vocabulary?.namesOwnerAfterNumber) return false;
+    if (!vocabulary?.anyLaterUseCaseMayOwnNumber) return false;
     const nameStart = this.#block.otherUseCasePositions.find((position) => position > numberStart);
     return nameStart !== undefined && !SENTENCE_END.test(this.#block.text.slice(numberStart, nameStart));
   }
