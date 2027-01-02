@@ -494,6 +494,23 @@ describe('拡張', () => {
     ]);
   });
 
+  it('ハイフンで範囲を書いた番号は、範囲の最初のステップの拡張になり、番号は書かれたまま残る', () => {
+    const useCase = parseUseCase(withExtensions('9-10a. やめた:\n  9-10a1. 確かめる。\n  9-10a1a. 続けると答えた:'));
+
+    expect(sectionOf(useCase, 'extensions')?.lines).toMatchObject([
+      { id: '9-10a', kind: 'condition', anchor: '9', branch: '9-10a', depth: 0, text: 'やめた:' },
+      { id: '9-10a1', kind: 'step', anchor: '9', branch: '9-10a', depth: 1 },
+      { id: '9-10a1a', kind: 'condition', anchor: '9', branch: '9-10a', depth: 2 },
+    ]);
+  });
+
+  it('範囲の番号を多く並べた続きの行も、待たせずに読む', { timeout: 2000 }, () => {
+    const continuation = `${Array(26).fill('1-2b').join(', ')} でも同じ。`;
+    const useCase = parseUseCase(withExtensions(`2a. 日程が無い:\n  ${continuation}`));
+
+    expect(sectionOf(useCase, 'extensions')?.lines).toMatchObject([{ id: '2a', text: `日程が無い:\n${continuation}` }]);
+  });
+
   it('入れ子の拡張が離れた場所に書かれていても、原文の順に並べる', () => {
     const useCase = parseUseCase(withExtensions('*a. やめた:\n  *a1. 確かめる。\n  *a2. 消す。\n  *a1a. 続けると答えた:\n    *a1a1. 残す。'));
 
@@ -538,13 +555,16 @@ describe('拡張', () => {
     ['元になる条件が無い', '2a1. システムは、近い日を示す。', { kind: 'missingBranch', id: '2a1', branch: '2a' }],
     ['同じ番号が 2 回ある', '2a. 日程が無い:\n2a. 小屋が閉まっている:', { kind: 'repeatedExtension', id: '2a' }],
     ['拡張の途中に段落がある', '2a. 日程が無い:\n\n途中の説明。\n\n2c. 雨:', { kind: 'paragraphBetweenNumbers' }],
-    ['番号が範囲で書かれている', '2a. 日程が無い:\n  2a1. 近い日を示す。\n2〜3b. どちらか:\n  2〜3b1. 残す。\n3a. 雨:', { kind: 'unreadableNumber', number: '2〜3b' }],
-    ['空行のあとの番号が範囲で書かれている', '2a. 日程が無い:\n\n2-3b. どちらか:', { kind: 'unreadableNumber', number: '2-3b' }],
+    ['番号の範囲が「〜」で書かれている', '2a. 日程が無い:\n  2a1. 近い日を示す。\n2〜3b. どちらか:\n  2〜3b1. 残す。\n3a. 雨:', { kind: 'unreadableNumber', number: '2〜3b' }],
+    ['空行のあとの番号の範囲が「〜」で書かれている', '2a. 日程が無い:\n\n2〜3b. どちらか:', { kind: 'unreadableNumber', number: '2〜3b' }],
+    ['範囲の終わりが始まりより前にある', '2a. 日程が無い:\n10-9b. どちらか:', { kind: 'unreadableNumber', number: '10-9b' }],
+    ['範囲の始まりと終わりが同じ', '2a. 日程が無い:\n3-3b. どちらか:', { kind: 'unreadableNumber', number: '3-3b' }],
     ['最初の番号が、並べて書かれている', '1a、2a. 日程が無い:\n2b. 雨:', { kind: 'unreadableNumber', number: '1a、2a' }],
     ['番号が強調されている', '2a. 日程が無い:\n**2b.** 雨:', { kind: 'unreadableNumber', number: '2b' }],
-    ['箇条書きの番号が範囲で書かれている', '- 2a. 日程が無い:\n- 2〜3b. 雨:', { kind: 'unreadableNumber', number: '2〜3b' }],
+    ['箇条書きの番号の範囲が「〜」で書かれている', '- 2a. 日程が無い:\n- 2〜3b. 雨:', { kind: 'unreadableNumber', number: '2〜3b' }],
     ['番号の行がコメントになっている', '2a. 日程が無い:\n<!--\n2b. 廃止:\n-->\n3a. 雨:', { kind: 'commentInNumbers' }],
     ['条件の番号に区切りが無い', '2a. 日程が無い:\n  2a1. 近い日を示す。\n2b 雨が降る:', { kind: 'unreadableNumber', number: '2b' }],
+    ['範囲の条件の番号に区切りが無い', '2a. 日程が無い:\n2-3b 雨が降る:', { kind: 'unreadableNumber', number: '2-3b' }],
     ['条件の番号の区切りに、英字がじかに続く', '2a. 日程が無い:\n  2a1. 近い日を示す。\n2b.SMS が届かない:\n  1. 再送する。', { kind: 'unreadableNumber', number: '2b' }],
     ['どのステップでも起きる条件の番号の区切りに、英字がじかに続く', '2a. 日程が無い:\n*a.GPS が切れる:', { kind: 'unreadableNumber', number: '*a' }],
     ['エスケープした * の番号の区切りに、英字がじかに続く', '2a. 日程が無い:\n\\*a.GPS が切れる:', { kind: 'unreadableNumber', number: '*a' }],

@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import type { ExtensionLine, Step, UseCase } from '../core/model';
 import type { Branch, ScenarioLayout } from '../core/scenario';
 import { togglesBranch } from './branches';
@@ -54,8 +54,9 @@ export function ScenarioFlow({ steps, branches, useCase, disclosure }: ScenarioF
 }
 
 function BranchList({ list, useCase, disclosure }: { list: Branch[]; useCase: UseCase; disclosure: BranchDisclosure }) {
+  const longestIdLength = Math.max(...list.map(({ condition }) => condition.id.length));
   return (
-    <ul className="my-1 ml-[3px]">
+    <ul className="my-1 ml-[3px]" style={{ '--branch-id-width': `max(1.8em, ${longestIdLength}ch)` } as CSSProperties}>
       {list.map((branch) => (
         <li key={branch.condition.id} className="branch">
           <BranchView branch={branch} useCase={useCase} disclosure={disclosure} />
@@ -77,7 +78,7 @@ function BranchView({ branch: { condition, lines }, useCase, disclosure }: { bra
         className={`flex items-baseline gap-2 rounded-md px-2 py-px hover:bg-branch-surface ${isOpen ? 'font-semibold' : ''}`}
         onClick={handleClick}
       >
-        <button type="button" aria-expanded={isOpen} className="min-w-[1.8em] flex-none font-semibold text-branch tabular-nums">
+        <button type="button" aria-expanded={isOpen} className="min-w-(--branch-id-width) flex-none font-semibold text-branch tabular-nums">
           <span>{condition.id}</span>
         </button>
         <div className="min-w-0">

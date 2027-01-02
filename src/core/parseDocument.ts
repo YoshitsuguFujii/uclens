@@ -4,7 +4,7 @@ import { readForeignLevelUnderEnglishLabel, readLevelField } from './levelField'
 import { directoryOf } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { fieldsOf, type Field, type Level, type ParsedDocument, type Section, type UnparsedReason } from './model';
-import { describeExtensionId, END_OF_USE_CASE_ID, endOfNumber, EXTENSION_ID, isAutoNumbered, unreadableNumber, USE_CASE_ID } from './numbering';
+import { describeExtensionId, END_OF_USE_CASE_ID, endOfNumber, EXTENSION_ID, hasInvalidRange, isAutoNumbered, unreadableNumber, USE_CASE_ID } from './numbering';
 import {
   dedent,
   isCodeFence,
@@ -185,7 +185,7 @@ function parseExtensions(heading: string, lines: string[]): Section | UnparsedRe
   const block = readNumberedLines(lines, {
     match: (line) => {
       const [, id, text] = EXTENSION_LINE.exec(line) ?? [];
-      return id !== undefined && text !== undefined ? { id, text } : null;
+      return id !== undefined && text !== undefined && !hasInvalidRange(id) ? { id, text } : null;
     },
     unreadable: (line) => {
       if (!BULLET.test(line.trimStart())) return unreadableNumber(line);

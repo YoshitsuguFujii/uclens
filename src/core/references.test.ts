@@ -51,6 +51,17 @@ describe('文中の番号', () => {
     ]);
   });
 
+  it('範囲の拡張の番号は、全体で 1 つの参照にし、その番号の拡張が無ければ参照にしない', () => {
+    const withRange = { files: [{ ...orderSupplies, text: `${orderSupplies.text}\n1-3a. やめた:` }] };
+
+    expect(targets('1-3a のあと、ステップ 1-3 へ進む', orderSupplies.path, withRange)).toEqual([extension('1-3a'), step('1')]);
+    expect(targets('1-2a のとおりにする', orderSupplies.path, withRange)).toEqual([]);
+  });
+
+  it('ほかの UC の名前の前に範囲の番号を多く並べた文も、待たせずに読む', { timeout: 2000 }, () => {
+    expect(targets(`${Array(26).fill('1-2b').join(', ')} also apply to UC-011`)).toEqual([page(openHut.path)]);
+  });
+
   it('並べて書かれたステップの番号を、1 つずつ参照にする', () => {
     expect(targets('ステップ 1・2〜3 を繰り返す')).toEqual([step('1'), step('2'), step('3')]);
   });

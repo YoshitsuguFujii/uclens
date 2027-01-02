@@ -49,6 +49,14 @@ it('フローでは、対応するステップの枝と、どのステップで�
   expect(extensionLines?.map(({ id }) => id)).toEqual(['3a', '3a1']);
 });
 
+it('フローでは、範囲の拡張を、範囲の最初のステップの枝にだけ、ほかの拡張と原文の順に並べる', () => {
+  const { branches, extensionLines } = layOutScenario(useCaseWith(STEPS, '## 拡張\n\n1-2a. やめた:\n  1-2a1. 消す。\n1a. 日程が無い:'), 'flow');
+
+  expect(idsOf(branches?.atStep.get('1'))).toEqual([['1-2a', '1-2a1'], ['1a']]);
+  expect(branches?.atStep.get('2')).toBeUndefined();
+  expect(extensionLines).toBeNull();
+});
+
 it('ステップを読めないときは、フローでも拡張を原文の順で節に並べる', () => {
   const layout = layOutScenario(useCaseWith(EXTENSIONS), 'flow');
 

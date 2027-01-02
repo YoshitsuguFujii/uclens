@@ -2,7 +2,7 @@ import type { FootnoteDefinition, FootnoteReference, Html, Link, LinkReference, 
 import { mayBeUseCase, resolveHref, type DocumentIndex } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { topOf, type Destination, type LinkTarget, type ParsedDocument } from './model';
-import { EXTENSION_ID, isAutoNumbered, NUMBER_SEPARATORS, USE_CASE_ID, useCasePrefix } from './numbering';
+import { EXTENSION_ID, isAutoNumbered, NUMBER_SEPARATORS, NUMBER_WITHOUT_RANGE, USE_CASE_ID, useCasePrefix } from './numbering';
 import { en } from './vocabulary/en';
 import { JAPANESE_AND_ENGLISH, VOCABULARIES, type Vocabulary } from './vocabulary/vocabulary';
 
@@ -105,7 +105,7 @@ const SENTENCE_END = /[;:!?。；：！？]|(?<!(?<!\p{L})\p{L}{1,3})\.(?=\s|$)/
 
 /** 英語の「steps 1 and 2 of the use case UC-001」の、番号から UC の名前の手前まで。 */
 const ENGLISH_NUMBERS_OF_OWNER = new RegExp(
-  String.raw`^${NUMBER}(?:(?:\s*[,/${NUMBER_SEPARATORS}-]\s*|\s+)(?:(?:and|or|to|through|&)\s+)?(?:(?:${anyOf([...en.stepWords, ...en.extensionWords])})\s+)?${NUMBER})*\s+(?:of|in)\s+(?:the\s+)?(?:use\s+case\s+)?$`,
+  String.raw`^${NUMBER_WITHOUT_RANGE}(?:(?:\s*[,/${NUMBER_SEPARATORS}-]\s*|\s+)(?:(?:and|or|to|through|&)\s+)?(?:(?:${anyOf([...en.stepWords, ...en.extensionWords])})\s+)?${NUMBER_WITHOUT_RANGE})*\s+(?:of|in)\s+(?:the\s+)?(?:use\s+case\s+)?$`,
   'iu',
 );
 
