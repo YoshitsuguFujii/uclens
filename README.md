@@ -19,17 +19,12 @@ It never modifies your Markdown and never connects to the network.
 
 UC Lens supports these languages, both for its own buttons, menus, and messages and for the use cases it reads.
 
-| Language | Native name |
-|---|---|
-| English | English |
-| Japanese | 日本語 |
-| Simplified Chinese | 简体中文 |
-| Traditional Chinese | 繁體中文 |
-| Korean | 한국어 |
-| Spanish | Español |
-| French | Français |
-| German | Deutsch |
-| Portuguese | Português |
+<table>
+  <tr>
+    <th>Languages</th>
+    <td>English / 日本語 / 简体中文 / 繁體中文 / 한국어 / Español / Français / Deutsch / Português</td>
+  </tr>
+</table>
 
 The app follows the language set in macOS, and an exported HTML file follows the browser.
 
