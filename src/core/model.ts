@@ -19,7 +19,7 @@ export type Step = { number: string; text: string; detail: string };
 export type ExtensionLine = {
   id: string;
   kind: 'condition' | 'step';
-  /** 主成功シナリオの番号。範囲の拡張（2-5a）は最初のステップ、どのステップでも起きる拡張は '*'。 */
+  /** 主成功シナリオの番号。範囲の拡張（2-5a）は範囲の最初のステップ、どのステップでも起きる拡張は '*'。 */
   anchor: string;
   /** 根元の条件の番号（2b2a1 なら 2b）。 */
   branch: string;

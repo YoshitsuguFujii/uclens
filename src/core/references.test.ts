@@ -51,7 +51,7 @@ describe('文中の番号', () => {
     ]);
   });
 
-  it('範囲の拡張の番号は、全体で 1 つの参照にし、その番号の拡張が無ければ参照にしない', () => {
+  it('ハイフンの範囲は、拡張の番号なら全体で 1 つの参照に（その拡張が無ければ参照にしない）、ステップの番号なら最初の番号だけを参照にする', () => {
     const withRange = { files: [{ ...orderSupplies, text: `${orderSupplies.text}\n1-3a. やめた:` }] };
 
     expect(targets('1-3a のあと、ステップ 1-3 へ進む', orderSupplies.path, withRange)).toEqual([extension('1-3a'), step('1')]);

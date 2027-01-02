@@ -152,7 +152,7 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 | Number and name | A level 1 heading: `UC-003: Reserve a book` |
 | Fields | A list under that heading: `- Level: User goal` |
 | Steps | A numbered list under `## Main Success Scenario` |
-| Extensions | Lines under `## Extensions` that start with `2a.`, `2a1.`, `2a1a.`, or `*a.`. An extension of a range of steps written with a hyphen, such as `2-5a.`, branches from the first step (2) |
+| Extensions | Lines under `## Extensions` that start with `2a.`, `2a1.`, `2a1a.`, or `*a.`. An extension of a range of steps written with a hyphen, such as `2-5a.`, branches from the first step of the range (2) |
 | Parent and child | `- Parent use case: [UC-001](…) step 2`. If it is missing, the relation is inferred from links in the parent's steps |
 | Scope name | `` - `directory-name`: Name `` in the README. If it is missing, the directory name is used |
 | Category | A directory below the scope directory that contains use cases, other than a level directory. Its directory name is shown as is |

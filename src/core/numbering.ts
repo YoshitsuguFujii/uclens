@@ -13,7 +13,7 @@ export function useCasePrefix(id: string): string {
 /** 主成功シナリオの番号か * のあとに、条件（英字）とステップ（数字）が交互に続く。 */
 const EXTENSION_ID_WITHOUT_RANGE = String.raw`(?:\*|\d+)[A-Za-z](?:\d+[A-Za-z])*\d*`;
 
-/** 2-5a のように、主成功シナリオの番号が範囲のものも含む。 */
+/** 2-5a のように、主成功シナリオの番号が - の範囲のものも含む。 */
 export const EXTENSION_ID = String.raw`(?:\d+-(?=\d))?${EXTENSION_ID_WITHOUT_RANGE}`;
 
 /** - で番号を区切る式には、これを使う。EXTENSION_ID では 1-2a の読み方が 2 通りになり、並んだ数に対して、調べる組み合わせが指数的に増える。 */
