@@ -17,13 +17,16 @@ It never modifies your Markdown and never connects to the network.
 
 ## Languages
 
-UC Lens supports nine languages, both for its own buttons, menus, and messages and for the use cases it reads:
+UC Lens supports these languages, both for its own buttons, menus, and messages and for the use cases it reads.
 
-English, 日本語 (Japanese), 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), 한국어 (Korean), Español (Spanish), Français (French), Deutsch (German), Português (Portuguese)
+<table>
+  <tr>
+    <th>Languages</th>
+    <td>English / 日本語 / 简体中文 / 繁體中文 / 한국어 / Español / Français / Deutsch / Português</td>
+  </tr>
+</table>
 
-The app follows the language set in macOS, and an exported HTML file follows the browser. Both pick the first of your preferred languages that they support, and use English when they support none of them. A use case is read in the language it is written in, whatever language the app is displayed in. See [What it reads](#what-it-reads).
-
-The commands in the terminal are in English and Japanese only. They follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set, and use English for any other locale.
+The app follows the language set in macOS, and an exported HTML file follows the browser.
 
 ## Install
 
