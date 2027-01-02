@@ -13,9 +13,17 @@ A macOS desktop app for reading use cases written in Markdown, in the style of [
 - Groups use cases by business area, based on directories, and filters them by tag or text
 - Updates the view when a file changes
 
-It never modifies your Markdown and never connects to the network. It reads use cases written in the languages listed under [What it reads](#what-it-reads).
+It never modifies your Markdown and never connects to the network.
 
-Its own buttons, menus, and messages are in English, Japanese, Chinese (Simplified and Traditional), Korean, Spanish, French, German, and Portuguese. The app follows the language set in macOS, an exported HTML file follows the browser, and the commands in the terminal follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set. The app and the HTML file pick the first of your preferred languages that they support, and use English when they support none of them. The commands are in English and Japanese only, and use English for any other locale.
+## Languages
+
+UC Lens supports nine languages, both for its own buttons, menus, and messages and for the use cases it reads:
+
+English, 日本語 (Japanese), 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), 한국어 (Korean), Español (Spanish), Français (French), Deutsch (German), Português (Portuguese)
+
+The app follows the language set in macOS, and an exported HTML file follows the browser. Both pick the first of your preferred languages that they support, and use English when they support none of them. A use case is read in the language it is written in, whatever language the app is displayed in. See [What it reads](#what-it-reads).
+
+The commands in the terminal are in English and Japanese only. They follow the locale (`LC_ALL`, `LC_MESSAGES`, then `LANG`), or macOS if no locale is set, and use English for any other locale.
 
 ## Install
 
@@ -149,7 +157,7 @@ No special syntax is needed. See the [sample use cases](./examples/en/README.md)
 
 Headings may be numbered, as in `## 3. Main Success Scenario`. A section that cannot be read is shown as plain Markdown together with the reason.
 
-Labels, headings, and goal levels can be written in English, Japanese, Chinese (Simplified and Traditional), Korean, Spanish, French, German, or Portuguese, whatever language the app is displayed in. One folder can mix use cases in different languages. The recognized words are listed in `src/core/vocabulary/`, one file per language. Text that uses other words is shown as written. Under the label `レベル`, only Japanese and English level names are read. Under `Level`, names in other languages are read only if neither the field in Japanese or English nor the directory name gives a level.
+Labels, headings, and goal levels can be written in any of the [supported languages](#languages). One folder can mix use cases in different languages. The recognized words are listed in `src/core/vocabulary/`, one file per language. Text that uses other words is shown as written. Under the label `レベル`, only Japanese and English level names are read. Under `Level`, names in other languages are read only if neither the field in Japanese or English nor the directory name gives a level.
 
 A step number in a sentence becomes a link when it follows the word for "step", as in `step 2`, `paso 2`, or `步骤2`. A number written before the word, as in `3단계`, does not become a link. Neither does a number after the word for "step" in Spanish, French, German, or Portuguese if another use case comes later in the same sentence, as in `paso 2 de UC-001`. In English, a number does not become a link when another use case follows it directly after `of` or `in`, as in `step 2 of UC-001`.
 
