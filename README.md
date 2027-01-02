@@ -151,7 +151,7 @@ Headings may be numbered, as in `## 3. Main Success Scenario`. A section that ca
 
 Labels, headings, and goal levels can be written in English, Japanese, Chinese (Simplified and Traditional), Korean, Spanish, French, German, or Portuguese, whatever language the app is displayed in. One folder can mix use cases in different languages. The recognized words are listed in `src/core/vocabulary/`, one file per language. Text that uses other words is shown as written. Under the label `レベル`, only Japanese and English level names are read. Under `Level`, names in other languages are read only if neither the field in Japanese or English nor the directory name gives a level.
 
-A step number in a sentence becomes a link when it follows the word for "step", as in `step 2`, `paso 2`, or `步骤2`. A number written before the word, as in `3단계`, does not become a link. Neither does a number after the word for "step" in Spanish, French, German, or Portuguese if another use case comes later in the same sentence, as in `paso 2 de UC-001`.
+A step number in a sentence becomes a link when it follows the word for "step", as in `step 2`, `paso 2`, or `步骤2`. A number written before the word, as in `3단계`, does not become a link. Neither does a number after the word for "step" in Spanish, French, German, or Portuguese if another use case comes later in the same sentence, as in `paso 2 de UC-001`. In English, a number does not become a link when another use case follows it directly after `of` or `in`, as in `step 2 of UC-001`.
 
 ### Goal levels
 

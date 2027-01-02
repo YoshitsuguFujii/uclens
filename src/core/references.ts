@@ -3,6 +3,7 @@ import { mayBeUseCase, resolveHref, type DocumentIndex } from './links';
 import { parseInlineMarkdown, parseMarkdown, plainText, withoutComments } from './mdast';
 import { topOf, type Destination, type LinkTarget, type ParsedDocument } from './model';
 import { EXTENSION_ID, isAutoNumbered, NUMBER_SEPARATORS, USE_CASE_ID, useCasePrefix } from './numbering';
+import { en } from './vocabulary/en';
 import { JAPANESE_AND_ENGLISH, VOCABULARIES, type Vocabulary } from './vocabulary/vocabulary';
 
 export type LinkContext = { document: ParsedDocument; index: DocumentIndex };
@@ -101,6 +102,12 @@ function wholeWord(word: string): string {
 
 /** 「Nr. UC-001」のような、短い略語の点は数えない。 */
 const SENTENCE_END = /[;:!?。；：！？]|(?<!(?<!\p{L})\p{L}{1,3})\.(?=\s|$)/u;
+
+/** 英語の「steps 1 and 2 of the use case UC-001」の、番号から UC の名前の手前まで。 */
+const ENGLISH_NUMBERS_OF_OWNER = new RegExp(
+  String.raw`^${NUMBER}(?:(?:\s*[,/${NUMBER_SEPARATORS}-]\s*|\s+)(?:(?:and|or|to|through|&)\s+)?(?:(?:${anyOf([...en.stepWords, ...en.extensionWords])})\s+)?${NUMBER})*\s+(?:of|in)\s+(?:the\s+)?(?:use\s+case\s+)?$`,
+  'iu',
+);
 
 /** 段落などの文字を、強調やリンクをまたいでつないだもの。 */
 type Block = { text: string; starts: Map<Nodes, number>; otherUseCasePositions: number[] };
@@ -231,11 +238,15 @@ class ReferenceLinker {
     return SENTENCE_END.test(following) ? null : vocabulary;
   }
 
-  /** 「paso 2 del caso de uso UC-001」は UC-001 の番号。続く言葉の意味までは読まず、どちらの番号か言い切れないものも含める。 */
+  /**
+   * 「paso 2 del caso de uso UC-001」は UC-001 の番号。続く言葉の意味までは読まず、どちらの番号か言い切れないものも含める。
+   * 英語は「In step 2 do UC-001」のように、いま読んでいる UC の番号のことも多いので、of か in でじかに続くものだけにする。
+   */
   #mayBelongToLaterUseCase(numberStart: number, vocabulary: Vocabulary | null): boolean {
-    if (!vocabulary?.anyLaterUseCaseMayOwnNumber) return false;
     const nameStart = this.#block.otherUseCasePositions.find((position) => position > numberStart);
-    return nameStart !== undefined && !SENTENCE_END.test(this.#block.text.slice(numberStart, nameStart));
+    if (nameStart === undefined) return false;
+    const between = this.#block.text.slice(numberStart, nameStart);
+    return ENGLISH_NUMBERS_OF_OWNER.test(between) || (vocabulary?.anyLaterUseCaseMayOwnNumber === true && !SENTENCE_END.test(between));
   }
 
   #startOfBlock() {
